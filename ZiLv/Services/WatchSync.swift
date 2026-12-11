@@ -30,6 +30,7 @@ enum WatchPayloadMapper {
             met: pe.met,
             isStrength: ex.isStrength,
             weightStep: [.dumbbell, .kettlebell].contains(ex.equipment) ? 1 : 2.5,
+            scheme: pe.scheme == .straight ? nil : pe.scheme,
             healthActivityRaw: ex.healthType.rawValue,
             prescription: pe.prescription)
     }

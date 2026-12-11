@@ -21,7 +21,8 @@ final class PhoneSessionBridge {
     static func watchExercises(_ list: [SessionExercise]) -> [WatchFinishedExercise] {
         list.map { e in
             WatchFinishedExercise(id: e.id, name: e.name, recordType: WatchRecordType(rawValue: e.recordType.rawValue) ?? .weightReps,
-                                  restSeconds: e.restSeconds, sets: e.sets.map(WatchPayloadMapper.dto))
+                                  restSeconds: e.restSeconds, sets: e.sets.map(WatchPayloadMapper.dto),
+                                  scheme: e.scheme == .straight ? nil : e.scheme)
         }
     }
 
@@ -39,6 +40,7 @@ final class PhoneSessionBridge {
             base.id = w.id
             base.name = w.name
             base.restSeconds = w.restSeconds
+            base.scheme = w.scheme ?? .straight
             base.sets = w.sets.map { d in
                 WorkoutSet(id: d.id, kind: SetKind(rawValue: d.kind.rawValue) ?? .working, weight: d.weight, reps: d.reps,
                            seconds: d.seconds, distanceKm: d.distanceKm, done: d.done)

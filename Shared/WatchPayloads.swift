@@ -70,6 +70,8 @@ struct WatchPlanExercise: Codable, Hashable, Identifiable, Sendable {
     var isStrength: Bool
     /// 加减重量的步长（哑铃/壶铃 1kg，其余 2.5kg）
     var weightStep: Double = 2.5
+    /// 训练方式（旧数据没有 = 常规组）
+    var scheme: TrainingScheme? = nil
     /// 力量增长建议（iPhone 按历史计算，只是建议）
     var adviceTitle: String? = nil
     var adviceReason: String? = nil
@@ -83,6 +85,17 @@ struct WatchPlanExercise: Codable, Hashable, Identifiable, Sendable {
 
     /// 开始训练时这个动作的初始组：按计划组数生成，优先带入上次同一组的成绩
     func initialSets(previous: [WatchSetDTO]) -> [WatchSetDTO] {
+        // 非常规训练方式：按上次成绩估算 1RM，预测目标次数下的重量再生成各组（之后可以改）
+        if let scheme, scheme != .straight, recordType == .weightReps, sets > 0 {
+            let e1 = TrainingScheme.e1RM(previous.filter { $0.kind == .working }.map { ($0.weight, $0.reps) })
+            let unit = WeightUnit.current
+            let step = unit.coarseStep(kgStep: weightStep)
+            let round: (Double) -> Double = { kg in unit.kgFromInput((unit.fromKg(kg) / step).rounded() * step) }
+            let base = round(TrainingScheme.predictedWeight(e1RM: e1, reps: max(reps, 1)))
+            return scheme.sets(baseWeight: base, reps: max(reps, 1), sets: sets, round: round).map {
+                WatchSetDTO(kind: $0.kind, weight: $0.weight, reps: $0.reps)
+            }
+        }
         // 每次训练按上次实际做的组数和组类型（热身、递减等）开始；没有记录时按计划
         let count = previous.isEmpty ? max(sets, 1) : previous.count
         return (0..<count).map { i in
@@ -159,6 +172,7 @@ struct WatchFinishedExercise: Codable, Hashable, Identifiable, Sendable {
     var recordType: WatchRecordType
     var restSeconds: Int
     var sets: [WatchSetDTO]
+    var scheme: TrainingScheme? = nil
 
     var doneSets: [WatchSetDTO] { sets.filter(\.done) }
     var volume: Double { sets.reduce(0) { $0 + $1.volume } }

@@ -286,6 +286,13 @@ struct PlanDayDetailView: View {
             guard let ex = ExerciseLibrary.named(pe.name) else { return nil }
             if pe.sets > 0 {
                 let reps = Int(pe.reps.prefix { $0.isNumber }) ?? 0
+                if pe.scheme != .straight, ex.recordType == .weightReps {
+                    var se = SessionExercise(exercise: ex, sets: SchemePlanner.sets(for: ex, scheme: pe.scheme, reps: max(reps, 1),
+                                                                                     sets: pe.sets, sessions: sessions))
+                    se.restSeconds = pe.restSeconds
+                    se.scheme = pe.scheme
+                    return se
+                }
                 // 有上次记录：按上次实际做的组（组数、热身 / 递减等类型、重量、次数），可以直接改
                 if let last = SessionStore.history(of: ex.name, in: sessions).first?.exercise {
                     var se = SessionExercise(exercise: ex, sets: last.doneSets.map { p in

@@ -79,7 +79,7 @@ final class WatchStore {
         let previous = plan?.previousSets ?? [:]
         let exercises = day.exercises.map {
             WatchFinishedExercise(name: $0.name, recordType: $0.recordType, restSeconds: $0.restSeconds,
-                                  sets: $0.initialSets(previous: previous[$0.name] ?? []))
+                                  sets: $0.initialSets(previous: previous[$0.name] ?? []), scheme: $0.scheme)
         }
         let t = InProgressTraining(title: day.title, weekdayIndex: day.weekdayIndex, activityTypeRaw: day.activityTypeRaw,
                                    startedAt: .now, exercises: exercises, plan: day.exercises, previousSets: previous)
@@ -222,8 +222,17 @@ final class WatchStore {
             for j in t.exercises[e].sets.indices where j > i && !t.exercises[e].sets[j].done && t.exercises[e].sets[j].weight == 0 {
                 t.exercises[e].sets[j].weight = w
             }
-            // 跳到下一组；这个动作做完了就跳到下一个没做完的动作
-            if let next = t.exercises[e].sets.firstIndex(where: { !$0.done }) {
+            // 超级组：接着做下一个动作的同一轮（不休息）；做完下一个动作再回到超级组的第一个动作
+            if t.exercises[e].scheme == .superset, e + 1 < t.exercises.count,
+               let j = t.exercises[e + 1].sets.firstIndex(where: { !$0.done }) {
+                t.current = e + 1
+                t.currentSet = j
+                rest = 0
+            } else if e > 0, t.exercises[e - 1].scheme == .superset,
+                      let j = t.exercises[e - 1].sets.firstIndex(where: { !$0.done }) {
+                t.current = e - 1
+                t.currentSet = j
+            } else if let next = t.exercises[e].sets.firstIndex(where: { !$0.done }) {
                 t.currentSet = next
             } else if let ne = Self.nextUnfinished(after: e, in: t.exercises) {
                 t.current = ne

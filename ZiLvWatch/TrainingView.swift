@@ -202,6 +202,11 @@ private struct SetEntryPage: View {
     private func hint(_ t: InProgressTraining) -> String {
         let ex = t.exercises[t.current]
         if let a = store.currentAdvice?.adviceTitle { return "↑ " + a }
+        if let sc = ex.scheme, sc != .straight {
+            if sc == .superset, t.current + 1 < t.exercises.count { return "超级组 → 接着做 \(t.exercises[t.current + 1].name)" }
+            if let prev = t.previousSets[ex.name], !prev.isEmpty { return sc.title + " · 上次 " + prev[min(t.currentSet, prev.count - 1)].summary(ex.recordType) }
+            return sc.title
+        }
         if let prev = t.previousSets[ex.name], !prev.isEmpty {
             let p = t.currentSet < prev.count ? prev[t.currentSet] : prev[prev.count - 1]
             return "上次 " + p.summary(ex.recordType)
