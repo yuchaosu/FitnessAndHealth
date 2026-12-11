@@ -10,7 +10,7 @@ struct RestTimerView: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             Color.black.ignoresSafeArea()
-            HeartRateBadge(bpm: store.workout.heartRate).padding(.trailing, 6).padding(.top, 2).zIndex(1)
+            HeartRateBadge(bpm: store.displayHeartRate).padding(.trailing, 6).padding(.top, 2).zIndex(1)
             if let end = store.restEnd {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     let left = max(0, end.timeIntervalSince(ctx.date))

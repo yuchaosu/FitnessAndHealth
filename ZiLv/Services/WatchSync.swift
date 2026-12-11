@@ -169,19 +169,49 @@ final class WatchSync: NSObject, WCSessionDelegate {
     }
 
     /// 把当前计划和各动作上次的成绩发给手表（只保留最新一份）
+    /// 最近一次发给手表的计划和 iPhone 训练状态（applicationContext 每次要带上全部内容）
+    @ObservationIgnored private var contextPlan: Data?
+    @ObservationIgnored private var contextPhoneLive: Data?
+
+    private func updateContext() {
+        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else {
+            Self.log.info("applicationContext 未发送：激活 \(self.session?.activationState.rawValue ?? -1)，配对 \(self.session?.isPaired ?? false)，已安装 \(self.session?.isWatchAppInstalled ?? false)")
+            return
+        }
+        var message: [String: Any] = [:]
+        if let contextPlan { message[WatchPlanPayload.contextKey] = contextPlan }
+        if let contextPhoneLive { message[PhoneLive.stateKey] = contextPhoneLive }
+        try? session.updateApplicationContext(message)
+    }
+
+    /// iPhone 训练状态发给手表：可连接时即时发送；同时放进 applicationContext，手表打开 App 时也能接上
+    func sendPhoneLive(_ s: WatchLiveState) {
+        guard let data = WatchCoding.encode(s) else { return }
+        Self.log.info("iPhone 训练状态 → 手表：\(s.exercises.count) 个动作，\(data.count) 字节，可连接 \(self.session?.isReachable ?? false)")
+        contextPhoneLive = data
+        updateContext()
+        guard let session, session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage([PhoneLive.stateKey: data], replyHandler: nil, errorHandler: nil)
+    }
+
+    func sendPhoneLiveEnded(uid: String) {
+        contextPhoneLive = nil
+        updateContext()
+        guard let session, session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage([PhoneLive.endedKey: uid], replyHandler: nil, errorHandler: nil)
+    }
+
     func pushPlan(context: ModelContext) {
         guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         try? context.save()
         var plans = (try? context.fetch(FetchDescriptor<WorkoutPlan>(predicate: #Predicate { $0.isActive }))) ?? []
         plans.sort { $0.createdAt > $1.createdAt }
-        var message: [String: Any] = [:]
+        contextPlan = nil
         if let plan = plans.first {
             let sessions = (try? context.fetch(FetchDescriptor<WorkoutSession>())) ?? []
-            if let data = WatchCoding.encode(WatchPayloadMapper.payload(plan: plan, sessions: sessions)) {
-                message[WatchPlanPayload.contextKey] = data
-            }
+            contextPlan = WatchCoding.encode(WatchPayloadMapper.payload(plan: plan, sessions: sessions))
         }
-        try? session.updateApplicationContext(message)
+        updateContext()
     }
 
     /// 把户外路线发给手表（排队传输，手表不在身边时下次连接送达）
@@ -360,6 +390,14 @@ final class WatchSync: NSObject, WCSessionDelegate {
     /// 手表在 iPhone 可连接时用 sendMessage 即时发来的训练：处理后回执，手表据此确认送达
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                              replyHandler: @escaping ([String: Any]) -> Void) {
+        // 手表对 iPhone 训练的操作
+        if let cd = message[PhoneLive.commandKey] as? Data {
+            Task { @MainActor in
+                if let c = WatchCoding.decode(WatchLiveCommand.self, from: cd) { _ = PhoneSessionBridge.shared.handle(c) }
+                replyHandler(["ok": true])
+            }
+            return
+        }
         let data = message[WatchFinishedSession.userInfoKey] as? Data
         Self.log.info("didReceiveMessage：\(data?.count ?? 0) 字节")
         if let od = message[WatchOutdoorResult.messageKey] as? Data {

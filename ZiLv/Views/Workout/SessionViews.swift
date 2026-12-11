@@ -70,13 +70,14 @@ struct SessionView: View {
                 NavigationStack {
                     ExerciseLibraryView(profile: profile, onPick: { e in
                         exercises.append(SessionExercise(exercise: e))
+                        prefillFromHistory()
                         showPicker = false
                     })
                 }
             }
             .sheet(item: Binding(get: { replacing.map { ReplaceBox(id: $0) } }, set: { if $0 == nil { replacing = nil } })) { box in
                 NavigationStack {
-                    ExerciseLibraryView(profile: profile, onPick: { e in replace(box.id, with: e); replacing = nil })
+                    ExerciseLibraryView(profile: profile, onPick: { e in replace(box.id, with: e); prefillFromHistory(); replacing = nil })
                         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { replacing = nil } } }
                 }
             }
@@ -88,16 +89,36 @@ struct SessionView: View {
             .confirmationDialog("放弃后这次训练不会保存", isPresented: $confirmDiscard, titleVisibility: .visible) {
                 Button("放弃训练", role: .destructive) {
                     if live.isRecording(session.uid) { live.discard() }
+                    PhoneSessionBridge.shared.ended(uid: session.uid)
                     context.delete(session); dismiss()
                 }
             }
             .onAppear {
-                guard !loaded else { return }
-                loaded = true
-                exercises = session.exercises
+                if !loaded {
+                    loaded = true
+                    exercises = session.exercises
+                    if session.isActive { prefillFromHistory() }
+                }
+                // 手表上对这场训练的操作直接改这里的数据
+                if session.isActive {
+                    PhoneSessionBridge.shared.handler = { c in applyRemote(c) }
+                    publishToWatch(force: true)
+                }
             }
-            .onChange(of: exercises) { _, new in session.exercises = new }
-            .onChange(of: restEnd) { _, end in RestNotifier.schedule(at: end) }
+            .onDisappear {
+                PhoneSessionBridge.shared.handler = nil
+                PhoneSessionBridge.shared.restEnd = restEnd
+                PhoneSessionBridge.shared.restTotal = restTotal
+            }
+            .onChange(of: exercises) { _, new in session.exercises = new; publishToWatch() }
+            .onChange(of: restEnd) { _, end in RestNotifier.schedule(at: end); publishToWatch(force: true) }
+            .task(id: session.isActive) {
+                // 训练进行中每 5 秒刷新一次手表（用时、心率）
+                while session.isActive, !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(5))
+                    publishToWatch(force: true)
+                }
+            }
         }
     }
 
@@ -192,6 +213,47 @@ struct SessionView: View {
         return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) : String(format: "%02d:%02d", s / 60, s % 60)
     }
 
+    /// 还没做、也没填的组：直接填入上次同一组的重量和次数（之后可以随手改）
+    private func prefillFromHistory() {
+        for e in exercises.indices {
+            for i in exercises[e].sets.indices {
+                let s = exercises[e].sets[i]
+                guard !s.done, let p = SessionStore.previousSet(exercises[e].name, index: i, sessions: sessions, excluding: session.uid) else { continue }
+                switch exercises[e].recordType {
+                case .weightReps:
+                    // 重量还没填（计划只给了次数）：重量和次数都按上次
+                    guard s.weight == 0 else { continue }
+                    exercises[e].sets[i].weight = p.weight
+                    if p.reps > 0 { exercises[e].sets[i].reps = p.reps }
+                case .reps:
+                    if s.reps == 0 && p.reps > 0 { exercises[e].sets[i].reps = p.reps }
+                case .time:
+                    if p.seconds > 0 && s.seconds == 0 { exercises[e].sets[i].seconds = p.seconds }
+                case .distanceTime:
+                    if s.distanceKm == 0 { exercises[e].sets[i].distanceKm = p.distanceKm }
+                }
+            }
+        }
+    }
+
+    private func publishToWatch(force: Bool = false) {
+        guard session.isActive else { return }
+        let recording = live.isRecording(session.uid)
+        PhoneSessionBridge.shared.publish(session: session, exercises: exercises, restEnd: restEnd, restTotal: restTotal,
+                                          heartRate: recording ? (live.heartRate ?? 0) : 0,
+                                          energy: recording ? live.activeEnergy : 0, force: force)
+    }
+
+    /// 执行手表发来的操作
+    private func applyRemote(_ c: WatchLiveCommand) {
+        if case .finish = c { finish(); return }
+        var end = restEnd, total = restTotal
+        PhoneSessionBridge.apply(c, to: &exercises, restEnd: &end, restTotal: &total)
+        restTotal = total
+        restEnd = end
+        publishToWatch(force: true)
+    }
+
     private func move(_ id: UUID, by delta: Int) {
         guard let i = exercises.firstIndex(where: { $0.id == id }) else { return }
         let j = i + delta
@@ -226,6 +288,7 @@ struct SessionView: View {
     private func finish() {
         hideKeyboard()
         session.exercises = exercises
+        PhoneSessionBridge.shared.ended(uid: session.uid)
         if session.isActive {
             guard !finishing else { return }
             finishing = true
@@ -245,6 +308,8 @@ struct SessionView: View {
                 }
                 summary = SessionStore.finish(session, profile: profile, sessions: sessions,
                                               context: context, health: health, measured: measured)
+                // 手表下次训练也带出这次的成绩
+                WatchSync.shared.pushPlan(context: context)
             }
         } else {
             SessionStore.refreshRecord(for: session, records: records, profile: profile, sessions: sessions)
@@ -331,7 +396,7 @@ struct ExerciseCard: View {
 
             HStack {
                 Text("组").frame(width: 30)
-                Text("上次").frame(maxWidth: .infinity)
+                Spacer()
                 ForEach(columns, id: \.self) { Text($0).frame(width: 64) }
                 Image(systemName: "checkmark").frame(width: 34)
             }
@@ -455,10 +520,7 @@ struct SetRow: View {
             }
             .buttonStyle(.borderless)
 
-            Text(previous.map { $0.summary(recordType) } ?? "—")
-                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .onTapGesture { if let previous { fill(from: previous) } }
+            Spacer(minLength: 0)
 
             switch recordType {
             case .weightReps:
