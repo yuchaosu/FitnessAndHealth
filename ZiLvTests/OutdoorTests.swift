@@ -184,3 +184,86 @@ final class RouteImporterTests: XCTestCase {
         XCTAssertEqual(r.points[0].time, pts[0].time)
     }
 }
+
+final class OutdoorServiceTests: XCTestCase {
+    func testElevationParseAndInterpolate() {
+        XCTAssertEqual(ElevationService.parse(Data(#"{"elevation":[38.0,120.5]}"#.utf8)), [38, 120.5])
+        XCTAssertEqual(ElevationService.parse(Data("oops".utf8)), [])
+        let pts = (0..<5).map { GeoPoint(lat: 30, lon: 120 + Double($0) * 0.001) }
+        let out = ElevationService.interpolate(pts, cumulative: GeoMath.cumulative(pts), sampleIdx: [0, 4], eles: [100, 200])
+        XCTAssertEqual(out.map { $0.ele ?? -1 }, [100, 125, 150, 175, 200].map(Double.init), accuracy: 0.5)
+    }
+
+    func testWeatherParse() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let t0 = 1_800_000_000 - 1800
+        let json = """
+        {"current":{"temperature_2m":21.4,"apparent_temperature":20.1,"weather_code":61,"wind_speed_10m":12,"wind_gusts_10m":55},
+         "hourly":{"time":[\(t0),\(t0 + 3600),\(t0 + 7200)],"temperature_2m":[21,20,18],"precipitation_probability":[10,70,40],"weather_code":[2,61,61]},
+         "daily":{"sunrise":[\(t0 - 20000)],"sunset":[\(1_800_000_000 + 3000)]}}
+        """
+        let w = try XCTUnwrap(WeatherService.parse(Data(json.utf8), now: now))
+        XCTAssertEqual(w.temperature, 21.4)
+        XCTAssertEqual(w.summary, "雨")
+        XCTAssertEqual(w.hours.count, 3)
+        XCTAssertEqual(w.maxRainChance, 70)
+        let warn = w.warnings(now: now)
+        XCTAssertTrue(warn.contains { $0.contains("降水概率 70%") })
+        XCTAssertTrue(warn.contains { $0.contains("阵风") })
+        XCTAssertTrue(warn.contains { $0.contains("日落") })
+        XCTAssertNil(WeatherService.parse(Data("{}".utf8)))
+    }
+
+    func testTileMath() {
+        // 北京香山附近：15 级中心图块 26959/12406（与标准 slippy map 公式一致）
+        let keys = MapTileStore.tiles(along: [GeoPoint(lat: 39.99, lon: 116.19)], zooms: 15...15)
+        XCTAssertEqual(keys.count, 9, "14 级以上沿线两侧各一块")
+        XCTAssertTrue(keys.contains("15/26959/12406"), "\(keys)")
+        // 10 公里路线的离线包规模合理
+        let route = (0..<100).map { GeoPoint(lat: 39.95 + Double($0) * 0.0009, lon: 116.19) }
+        let n = MapTileStore.tiles(along: route).count
+        XCTAssertGreaterThan(n, 30)
+        XCTAssertLessThan(n, MapTileStore.maxTilesPerPack)
+    }
+
+    func testPackDeletionKeepsSharedTiles() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = MapTileStore(root: dir)
+        for k in ["1/0/0", "1/0/1", "1/1/1"] { try Data([1, 2, 3]).write(to: store.fileURL(k)) }
+        try Data([9]).write(to: store.fileURL("2/0/0"))   // 浏览缓存
+        let packs = [MapTileStore.Pack(id: "a", name: "A", createdAt: .now, tiles: ["1/0/0", "1/0/1"], bytes: 6),
+                     MapTileStore.Pack(id: "b", name: "B", createdAt: .now, tiles: ["1/0/1", "1/1/1"], bytes: 6)]
+        try JSONEncoder().encode(packs).write(to: dir.appendingPathComponent("packs.json"))
+        XCTAssertEqual(store.browseCacheBytes().count, 1)
+        store.delete(packIDs: ["a"])
+        XCTAssertNil(store.cached("1/0/0"), "只属于 A 的图块删除")
+        XCTAssertNotNil(store.cached("1/0/1"), "B 也在用的图块保留")
+        XCTAssertEqual(store.packs.map(\.id), ["b"])
+        store.clearBrowseCache()
+        XCTAssertNil(store.cached("2/0/0"))
+        XCTAssertNotNil(store.cached("1/1/1"))
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    func testRouteModelTotalsAndPayload() {
+        let path = (0..<11).map { GeoPoint(lat: 30, lon: 120 + Double($0) * 0.001, ele: 100 + Double($0) * 10) }
+        let r = OutdoorRoute(name: "测试", path: path, mode: .oneWay, source: .planned)
+        XCTAssertEqual(r.ascentM, 100, accuracy: 1)
+        XCTAssertTrue(r.hasElevation)
+        let one = r.totals
+        r.mode = .outAndBack
+        XCTAssertEqual(r.totals.distance, one.distance * 2, accuracy: 0.1)
+        XCTAssertEqual(r.totals.ascent, 100, accuracy: 1)
+        let p = r.watchPayload(activityRaw: 24)
+        XCTAssertEqual(p.points.count, 21)
+        XCTAssertEqual(p.turnaroundIndex, 10)
+        XCTAssertEqual(p.distanceM, r.totals.distance, accuracy: 0.1)
+        let big = OutdoorRoute(name: "长", path: (0..<5000).map { GeoPoint(lat: 30 + Double($0) * 0.0001, lon: 120) }, mode: .loop, source: .imported)
+        XCTAssertLessThanOrEqual(big.watchPayload(activityRaw: 24).points.count, 601)
+    }
+}
+
+private func XCTAssertEqual(_ a: [Double], _ b: [Double], accuracy: Double, file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertEqual(a.count, b.count, file: file, line: line)
+    for (x, y) in zip(a, b) { XCTAssertEqual(x, y, accuracy: accuracy, file: file, line: line) }
+}

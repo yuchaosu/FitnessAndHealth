@@ -10,7 +10,8 @@ struct ZiLvApp: App {
     // （显式创建容器，以便手表同步在后台收到训练时也能写入）
     private let container: ModelContainer = {
         let schema = Schema([UserProfile.self, FoodEntry.self, WorkoutRecord.self,
-                             WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self])
+                             WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self,
+                             OutdoorRoute.self])
         do { return try ModelContainer(for: schema) } catch { fatalError("无法打开数据库：\(error)") }
     }()
 
