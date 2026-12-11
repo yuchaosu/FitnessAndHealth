@@ -10,6 +10,8 @@ struct TodayView: View {
     private var plans: [WorkoutPlan]
     @State private var date = Date.now
     @State private var showProfile = false
+    /// 首页圆环是否把运动消耗加回饮食预算（记住用户选择）
+    @AppStorage("ring_counts_exercise") private var countsExercise = true
 
     private var dayFoods: [FoodEntry] { foods.filter { Calendar.current.isDate($0.date, inSameDayAs: date) } }
     private var dayWorkouts: [WorkoutRecord] { workouts.filter { Calendar.current.isDate($0.date, inSameDayAs: date) } }
@@ -20,7 +22,7 @@ struct TodayView: View {
             $0 + Nutrition(calories: $1.calories, protein: $1.protein, carbs: $1.carbs, fat: $1.fat)
         }
         let burned = dayWorkouts.reduce(0) { $0 + $1.calories }
-        let budget = targets.calories + burned
+        let budget = targets.calories + (countsExercise ? burned : 0)
         let remaining = budget - intake.calories
 
         NavigationStack {
@@ -29,6 +31,11 @@ struct TodayView: View {
                     DaySwitcher(date: $date)
 
                     Card {
+                        Picker("预算方式", selection: $countsExercise) {
+                            Text("计入运动").tag(true)
+                            Text("不计运动").tag(false)
+                        }
+                        .pickerStyle(.segmented)
                         HStack(spacing: 20) {
                             ZStack {
                                 RingView(progress: budget > 0 ? intake.calories / budget : 0)
@@ -44,9 +51,13 @@ struct TodayView: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 stat("饮食目标", targets.calories, "target")
                                 stat("已摄入", intake.calories, "fork.knife")
-                                stat("运动消耗", burned, "flame")
+                                stat(countsExercise ? "运动消耗" : "运动消耗（未计入）", burned, "flame")
                             }
                         }
+                        Text(countsExercise
+                             ? "预算 = 饮食目标 + 运动消耗，运动多消耗的可以多吃。"
+                             : "预算只按饮食目标，运动消耗不加回来，直接变成额外的热量缺口。")
+                            .font(.caption2).foregroundStyle(.secondary)
                         Divider()
                         HStack(spacing: 12) {
                             MacroBar(title: "蛋白质", value: intake.protein, target: targets.protein, color: .proteinColor)
