@@ -49,7 +49,7 @@ enum PlanGenerator {
         """
         summary += progressionAdvice(o.goal, level: o.experience)
 
-        if o.goal == .loseFat, profile.weightKg > profile.targetWeightKg {
+        if o.goal == .loseFat || o.goal == .recomp, profile.weightKg > profile.targetWeightKg {
             let baseline = CalorieCalculator.dailyBaseline(body, activity: profile.activity)
             let weeklyDeficit = (baseline - targets.calories) * 7 + weeklyBurn
             if weeklyDeficit > 0 {
@@ -88,6 +88,17 @@ enum PlanGenerator {
             case 4: return [.upper, .lower, .upper, .lower]
             case 5: return [.push, .pull, .legs, .upper, .lower]
             default: return [.push, .pull, .legs, .push, .pull, .legs]
+            }
+        case .recomp:
+            // 减脂增肌：以力量训练为主，配少量有氧
+            let a = Session.strengthPlusCardio("全身力量 A + 有氧", [.squat, .horizontalPush, .horizontalPull, .core])
+            let b = Session.strengthPlusCardio("全身力量 B + 有氧", [.hinge, .verticalPush, .verticalPull, .lunge, .core])
+            switch days {
+            case 2: return [a, b]
+            case 3: return [.fullBody(0), .fullBody(1), a]
+            case 4: return [.upper, .lower, .upper, b]
+            case 5: return [.push, .pull, .legs, .upper, .liss]
+            default: return [.push, .pull, .legs, .upper, .lower, .liss]
             }
         case .loseFat:
             let a = Session.strengthPlusCardio("全身力量 A + 有氧", [.squat, .horizontalPush, .horizontalPull, .core])
@@ -265,6 +276,8 @@ enum PlanGenerator {
         case .gainMuscle:
             return compound ? Rx(sets: 3 + extra, reps: level == .advanced ? "6-8 次" : "8-10 次", rest: 120)
                             : Rx(sets: 3, reps: "10-15 次", rest: 75)
+        case .recomp:
+            return compound ? Rx(sets: 3 + extra, reps: "8-10 次", rest: 90) : Rx(sets: 3, reps: "10-12 次", rest: 60)
         case .loseFat:
             return Rx(sets: 3, reps: "12-15 次", rest: 45)
         case .keepFit:
@@ -298,6 +311,8 @@ enum PlanGenerator {
         switch goal {
         case .gainMuscle:
             return "进阶：采用双重递增——先在重量不变时把次数做到区间上限，再加重 2.5-5%。每 6-8 周安排 1 周减量（组数减半）。每周增重 0.25-0.5% 体重为宜。"
+        case .recomp:
+            return "进阶：以力量训练为主，用双重递增让力量持续上升；蛋白质每公斤体重约 2 g，热量只留小缺口。体重变化会很慢，主要看腰围下降、力量上升；每 4 周评估一次，力量下滑就把缺口调小。"
         case .loseFat:
             return "进阶：力量训练尽量维持重量以保留肌肉；有氧每 2 周增加 5 分钟或提高强度。每周减重 0.5-1% 体重为宜，连续 2 周体重不降再下调 100-150 千卡。"
         case .keepFit:

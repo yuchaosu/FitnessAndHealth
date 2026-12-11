@@ -84,6 +84,7 @@ struct ProfileDraft {
     var minutes = 45
     var hasGym = true
     var customCalories: Double = 0
+    var weeklyRate: Double = 0.5
 
     init() {}
     init(_ p: UserProfile) {
@@ -91,6 +92,7 @@ struct ProfileDraft {
         targetWeightKg = p.targetWeightKg; goal = p.goal; activity = p.activity; experience = p.experience
         trainingDays = p.trainingDaysPerWeek; minutes = p.minutesPerSession; hasGym = p.hasGymAccess
         customCalories = p.customCalorieTarget
+        weeklyRate = p.weeklyRateKg
     }
 
     func apply(to p: UserProfile) {
@@ -98,6 +100,7 @@ struct ProfileDraft {
         p.targetWeightKg = targetWeightKg; p.goal = goal; p.activity = activity; p.experience = experience
         p.trainingDaysPerWeek = trainingDays; p.minutesPerSession = minutes; p.hasGymAccess = hasGym
         p.customCalorieTarget = customCalories
+        p.weeklyRateKg = goal.rateOptions.contains(weeklyRate) ? weeklyRate : goal.defaultRate
     }
 }
 
@@ -119,6 +122,15 @@ struct ProfileFormSections: View {
         Section("目标与习惯") {
             Picker("健身目的", selection: $draft.goal) {
                 ForEach(FitnessGoal.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+            }
+            .onChange(of: draft.goal) { _, g in
+                if !g.rateOptions.contains(draft.weeklyRate) { draft.weeklyRate = g.defaultRate }
+            }
+            if !draft.goal.rateOptions.isEmpty {
+                Picker(draft.goal.rateTitle, selection: $draft.weeklyRate) {
+                    ForEach(draft.goal.rateOptions, id: \.self) { Text(FitnessGoal.rateLabel($0)).tag($0) }
+                }
+                .pickerStyle(.segmented)
             }
             Picker("日常活动量", selection: $draft.activity) {
                 ForEach(ActivityLevel.allCases) { Text($0.title).tag($0) }

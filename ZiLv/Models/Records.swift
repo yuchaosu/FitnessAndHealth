@@ -19,6 +19,8 @@ final class UserProfile {
     var customCalorieTarget: Double
     /// 最近一次体脂率（%），来自体脂秤；-1 表示未知
     var bodyFatPercent: Double = -1
+    /// 每周体重变化速度（kg/周，减脂 / 减脂增肌为减重，增肌为增重）
+    var weeklyRateKg: Double = 0.5
 
     init(name: String = "我",
          sex: Sex = .male,

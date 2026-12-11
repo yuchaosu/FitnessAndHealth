@@ -7,11 +7,12 @@ enum Sex: String, Codable, CaseIterable, Identifiable {
 }
 
 enum FitnessGoal: String, Codable, CaseIterable, Identifiable {
-    case loseFat, gainMuscle, keepFit, endurance
+    case loseFat, recomp, gainMuscle, keepFit, endurance
     var id: String { rawValue }
     var title: String {
         switch self {
         case .loseFat: return "减脂"
+        case .recomp: return "减脂增肌"
         case .gainMuscle: return "增肌"
         case .keepFit: return "塑形 / 保持健康"
         case .endurance: return "提升耐力"
@@ -20,11 +21,33 @@ enum FitnessGoal: String, Codable, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .loseFat: return "flame"
+        case .recomp: return "arrow.triangle.2.circlepath"
         case .gainMuscle: return "dumbbell"
         case .keepFit: return "figure.cooldown"
         case .endurance: return "figure.run"
         }
     }
+
+    /// 每周体重变化速度的可选值（kg/周）；空数组表示这个目的不按速度计算
+    var rateOptions: [Double] {
+        switch self {
+        case .loseFat: return [0.25, 0.5, 0.75, 1.0]
+        case .recomp: return [0, 0.25, 0.5]
+        case .gainMuscle: return [0.1, 0.25, 0.5]
+        case .keepFit, .endurance: return []
+        }
+    }
+    var defaultRate: Double {
+        switch self {
+        case .loseFat: return 0.5
+        case .recomp: return 0.25
+        case .gainMuscle: return 0.25
+        case .keepFit, .endurance: return 0
+        }
+    }
+    /// 速度选项的标题
+    var rateTitle: String { self == .gainMuscle ? "每周增重" : "每周减重" }
+    static func rateLabel(_ r: Double) -> String { r == 0 ? "保持体重" : "\(r.cleanString) kg" }
 }
 
 enum ActivityLevel: String, Codable, CaseIterable, Identifiable {

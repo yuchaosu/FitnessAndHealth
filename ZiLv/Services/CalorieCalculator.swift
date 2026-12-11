@@ -85,30 +85,93 @@ enum CalorieCalculator {
         }
     }
 
-    /// 根据目标给出每日摄入与三大营养素建议
-    static func targets(for profile: UserProfile) -> MacroTargets {
+    /// 每日热量调整的计算过程（用于显示说明）
+    struct TargetPlan {
+        /// 不运动时一天的消耗
+        var baseline: Double
+        /// 按速度应调整的热量（负 = 缺口，正 = 盈余）
+        var requested: Double
+        /// 实际每日目标
+        var calories: Double
+        /// 因安全下限被封顶
+        var capped: Bool
+        /// 已达到目标体重，转为保持
+        var atGoal: Bool
+        /// 按实际热量差估算达到目标体重的周数
+        var weeksToGoal: Double?
+        /// 手动设置了每日摄入
+        var custom: Bool
+    }
+
+    /// 1 kg 体重约 7700 千卡；每周 r kg 对应每天 r × 7700 ÷ 7 千卡
+    static let kcalPerKgPerDay = 7700.0 / 7
+
+    static func targetPlan(for profile: UserProfile) -> TargetPlan {
         let body = profile.body
         let baseline = dailyBaseline(body, activity: profile.activity)
         let floor = max(bmr(body), profile.sex == .male ? 1500 : 1200)
+        let goal = profile.goal
+        let rate = goal.rateOptions.contains(profile.weeklyRateKg) ? profile.weeklyRateKg : goal.defaultRate
+        let gap = profile.weightKg - profile.targetWeightKg   // 正 = 还要减
+        var requested = 0.0
+        var atGoal = false
+        switch goal {
+        case .loseFat, .recomp:
+            if gap > 0.05 { requested = -rate * kcalPerKgPerDay } else { atGoal = true }
+        case .gainMuscle:
+            if gap < -0.05 { requested = rate * kcalPerKgPerDay } else { atGoal = true }
+        case .keepFit:
+            requested = 0
+        case .endurance:
+            requested = 100
+        }
+        var kcal = baseline + requested
+        var capped = false
+        if requested < 0, kcal < floor { kcal = floor; capped = true }
+        let custom = profile.customCalorieTarget > 0
+        if custom { kcal = profile.customCalorieTarget }
+        let delta = kcal - baseline
+        var weeks: Double?
+        if !atGoal, abs(gap) > 0.05, (gap > 0 && delta < -50) || (gap < 0 && delta > 50) {
+            weeks = abs(gap) * 7700 / (abs(delta) * 7)
+        }
+        return TargetPlan(baseline: baseline, requested: requested, calories: kcal, capped: capped,
+                          atGoal: atGoal, weeksToGoal: weeks, custom: custom)
+    }
 
-        var kcal: Double
+    /// 一句话说明每日目标是怎么来的
+    static func explanation(for profile: UserProfile) -> String {
+        let p = targetPlan(for: profile)
+        let base = "日常消耗 \(Int(p.baseline)) 千卡"
+        if p.custom { return "已手动设置每日摄入 \(Int(p.calories)) 千卡（\(base)）。" }
+        if p.atGoal { return "已达到目标体重，按保持体重计算：\(base)。" }
+        var text: String
+        let rate = FitnessGoal.rateLabel(profile.weeklyRateKg)
+        switch p.requested {
+        case ..<0:
+            text = "\(base) − 缺口 \(Int(-p.requested)) 千卡（每周减 \(rate)）"
+            if p.capped {
+                text += "；按这个速度需要每天 \(Int(p.baseline + p.requested)) 千卡，已按安全下限 \(Int(p.calories)) 千卡封顶"
+            }
+        case 0:
+            text = profile.goal == .recomp ? "\(base)，保持体重、靠力量训练和高蛋白改善体成分" : "保持\(base)"
+        default:
+            text = profile.goal == .gainMuscle ? "\(base) + 盈余 \(Int(p.requested)) 千卡（每周增 \(rate)）" : "\(base) + \(Int(p.requested)) 千卡"
+        }
+        if let w = p.weeksToGoal { text += "，约 \(Int(w.rounded(.up))) 周达到目标体重" }
+        return text + "。"
+    }
+
+    /// 根据目标给出每日摄入与三大营养素建议
+    static func targets(for profile: UserProfile) -> MacroTargets {
+        let body = profile.body
+        let kcal = targetPlan(for: profile).calories
         let proteinPerKg: Double
         switch profile.goal {
-        case .loseFat:
-            kcal = max(floor, baseline - 500)
-            proteinPerKg = 1.8
-        case .gainMuscle:
-            kcal = baseline + 300
-            proteinPerKg = 1.8
-        case .keepFit:
-            kcal = baseline
-            proteinPerKg = 1.4
-        case .endurance:
-            kcal = baseline + 100
-            proteinPerKg = 1.4
+        case .recomp: proteinPerKg = 2.0
+        case .loseFat, .gainMuscle: proteinPerKg = 1.8
+        case .keepFit, .endurance: proteinPerKg = 1.4
         }
-        if profile.customCalorieTarget > 0 { kcal = profile.customCalorieTarget }
-
         let protein = proteinPerKg * body.weightKg
         let fatRatio = profile.goal == .endurance ? 0.22 : 0.27
         let fat = kcal * fatRatio / 9

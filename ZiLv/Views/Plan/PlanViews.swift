@@ -113,8 +113,9 @@ struct PlanSetupView: View {
 
     private var goalDescription: String {
         switch goal {
-        case .loseFat: return "力量训练保留肌肉 + 有氧/HIIT 扩大热量缺口，饮食每日约少 500 千卡。"
-        case .gainMuscle: return "分化训练、渐进超负荷，饮食热量略有盈余（+300 千卡），高蛋白。"
+        case .loseFat: return "力量训练保留肌肉 + 有氧/HIIT 扩大热量缺口，饮食按每周减重速度留出缺口。"
+        case .recomp: return "以力量训练为主、少量有氧，饮食小缺口 + 高蛋白，同时减脂和增肌。"
+        case .gainMuscle: return "分化训练、渐进超负荷，饮食按每周增重速度略有盈余，高蛋白。"
         case .keepFit: return "全身力量 + 有氧 + 柔韧，均衡发展，饮食维持热量平衡。"
         case .endurance: return "以跑步为主，80/20 强度分配，搭配跑者力量与交叉训练。"
         }

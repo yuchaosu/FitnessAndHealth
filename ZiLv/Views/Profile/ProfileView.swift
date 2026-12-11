@@ -42,7 +42,11 @@ struct ProfileView: View {
                         LabeledContent("体脂率", value: String(format: "%.1f%%", profile.bodyFatPercent))
                     }
                     LabeledContent("日常消耗（不含运动）", value: "\(Int(CalorieCalculator.dailyBaseline(body, activity: profile.activity))) 千卡/天")
-                    LabeledContent("每日摄入目标", value: "\(Int(targets.calories)) 千卡")
+                    VStack(alignment: .leading, spacing: 4) {
+                        LabeledContent("每日摄入目标", value: "\(Int(targets.calories)) 千卡")
+                        Text(CalorieCalculator.explanation(for: profile))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                     LabeledContent("蛋白 / 碳水 / 脂肪", value: "\(Int(targets.protein)) / \(Int(targets.carbs)) / \(Int(targets.fat)) g")
                     NumberField(title: "每日运动目标", value: $exerciseGoal, unit: "千卡", range: 50...3000)
                 } header: {

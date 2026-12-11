@@ -230,7 +230,7 @@ enum Comparator {
         if let cw = c.weightChange, let pw = p.weightChange {
             let better: Bool?
             switch goal {
-            case .loseFat: better = abs(cw - pw) < 0.2 ? nil : cw < pw
+            case .loseFat, .recomp: better = abs(cw - pw) < 0.2 ? nil : cw < pw
             case .gainMuscle: better = abs(cw - pw) < 0.2 ? nil : cw > pw
             default: better = abs(abs(cw) - abs(pw)) < 0.2 ? nil : abs(cw) < abs(pw)
             }
@@ -343,9 +343,9 @@ enum DietAnalyzer {
             let rice = kcalGap / 116 * 100 / 150
             out.append("\(kind.next)\(perDay)少吃约 \(Int(kcalGap)) 千卡，大约相当于 \(rice.cleanStringOne) 碗米饭或 \(Int(kcalGap / 90)) 勺油。")
         } else if kcalGap < -targets.calories * 0.1 {
-            if goal == .loseFat && avg.calories < targets.calories * 0.8 {
+            if (goal == .loseFat || goal == .recomp) && avg.calories < targets.calories * 0.8 {
                 out.append("摄入明显低于目标，长期过低易掉肌肉、代谢下降，\(kind.next)\(perDay)可增加约 \(Int(-kcalGap)) 千卡，优先加蛋白质和蔬菜。")
-            } else if goal != .loseFat {
+            } else if goal != .loseFat && goal != .recomp {
                 out.append("\(kind.next)\(perDay)多吃约 \(Int(-kcalGap)) 千卡，例如加一份燕麦牛奶（约 250 千卡）或一个香蕉 + 一把坚果。")
             }
         }
@@ -418,10 +418,10 @@ enum ExerciseAnalyzer {
             let list = missing.prefix(3).map { "\($0.title)（\(suggestionFor[$0] ?? "")）" }
             out.append("\(kind.current)未练到：\(list.joined(separator: "、"))，\(kind.next)补上以保持平衡。")
         }
-        if profile.goal == .loseFat && s.strengthSessions == 0 && s.sessions > 0 {
+        if (profile.goal == .loseFat || profile.goal == .recomp) && s.strengthSessions == 0 && s.sessions > 0 {
             out.append("减脂期只做有氧容易流失肌肉，每周至少安排 2 次力量训练。")
         }
-        if profile.goal == .gainMuscle && s.strengthSessions < s.sessions / 2 {
+        if (profile.goal == .gainMuscle || profile.goal == .recomp) && s.strengthSessions < s.sessions / 2 {
             out.append("增肌目标下力量训练占比偏低，有氧控制在每周 2-3 次、每次 20-30 分钟。")
         }
         if s.avgDailyMinutes * 7 < 150 {

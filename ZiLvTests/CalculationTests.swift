@@ -207,3 +207,58 @@ final class CalculationTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(t.calories, 1200)
     }
 }
+
+/// 每日饮食目标按每周速度计算
+final class WeeklyRateTargetTests: XCTestCase {
+    private func profile(_ goal: FitnessGoal, weight: Double, target: Double, rate: Double, sex: Sex = .male,
+                         activity: ActivityLevel = .moderate) -> UserProfile {
+        let p = UserProfile(sex: sex, heightCm: 176, weightKg: weight, targetWeightKg: target, goal: goal, activity: activity)
+        p.weeklyRateKg = rate
+        return p
+    }
+
+    func testLoseFatDeficitFollowsRate() {
+        let p = profile(.loseFat, weight: 80, target: 72, rate: 0.5)
+        let plan = CalorieCalculator.targetPlan(for: p)
+        XCTAssertEqual(plan.requested, -550, accuracy: 0.5)
+        XCTAssertEqual(plan.calories, plan.baseline - 550, accuracy: 0.5)
+        XCTAssertFalse(plan.capped)
+        // 8 kg × 7700 ÷ (550 × 7) ≈ 16 周
+        XCTAssertEqual(plan.weeksToGoal ?? 0, 16, accuracy: 0.1)
+        p.weeklyRateKg = 1.0
+        XCTAssertLessThan(CalorieCalculator.targetPlan(for: p).calories, plan.calories)
+    }
+
+    func testSafetyFloorCaps() {
+        let p = profile(.loseFat, weight: 50, target: 45, rate: 1.0, sex: .female, activity: .sedentary)
+        let plan = CalorieCalculator.targetPlan(for: p)
+        XCTAssertTrue(plan.capped)
+        XCTAssertGreaterThanOrEqual(plan.calories, 1200)
+        XCTAssertTrue(CalorieCalculator.explanation(for: p).contains("封顶"))
+    }
+
+    func testAtGoalMaintains() {
+        let p = profile(.loseFat, weight: 70, target: 72, rate: 0.5)
+        let plan = CalorieCalculator.targetPlan(for: p)
+        XCTAssertTrue(plan.atGoal)
+        XCTAssertEqual(plan.calories, plan.baseline, accuracy: 0.5)
+    }
+
+    func testRecompSmallDeficitHighProtein() {
+        let p = profile(.recomp, weight: 80, target: 76, rate: 0.25)
+        XCTAssertEqual(CalorieCalculator.targetPlan(for: p).requested, -275, accuracy: 0.5)
+        XCTAssertEqual(CalorieCalculator.targets(for: p).protein, 160, accuracy: 0.5)   // 2.0 g/kg
+        p.weeklyRateKg = 0
+        XCTAssertEqual(CalorieCalculator.targetPlan(for: p).requested, 0)
+    }
+
+    func testGainSurplus() {
+        let p = profile(.gainMuscle, weight: 65, target: 70, rate: 0.25)
+        XCTAssertEqual(CalorieCalculator.targetPlan(for: p).requested, 275, accuracy: 0.5)
+    }
+
+    func testInvalidRateFallsBackToDefault() {
+        let p = profile(.gainMuscle, weight: 65, target: 70, rate: 0.75)   // 0.75 不是增肌的选项
+        XCTAssertEqual(CalorieCalculator.targetPlan(for: p).requested, 0.25 * 1100, accuracy: 0.5)
+    }
+}
