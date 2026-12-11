@@ -313,4 +313,4 @@ project.yml         XcodeGen 工程配置（权限说明、HealthKit 能力等�
 
 ## 许可证
 
-版权所有，保留所有权利（见 [LICENSE](LICENSE)）：代码仅供查看，未经书面许可不得复制、修改、分发或商用。内置食物配图来自 Wikimedia Commons（CC0 / 公有领域 / CC BY / CC BY-SA，作者与许可见 App 内「图片来源与许可」）；快餐营养数据来自各餐厅官网，版权归各餐厅所有。
+版权所有，保留所有权利（见 [LICENSE](LICENSE)）：代码仅供查看，未经书面许可不得复制、修改、分发或商用。内置食物配图来自 Wikimedia Commons（CC0 / 公有领域 / CC BY / CC BY-SA，作者与许可见 App 内「数据与图片来源」）；快餐营养数据来自各餐厅官网，版权归各餐厅所有。
