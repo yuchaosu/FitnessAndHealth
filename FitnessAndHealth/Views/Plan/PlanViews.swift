@@ -158,6 +158,7 @@ struct PlanDayDetailView: View {
     @Environment(HealthKitManager.self) private var health
     @Environment(\.dismiss) private var dismiss
     @State private var done: Set<UUID> = []
+    @State private var session: WorkoutSession?
 
     var body: some View {
         List {
@@ -189,21 +190,47 @@ struct PlanDayDetailView: View {
                     if plan.isCompleted(date) {
                         Label("这天的训练已完成", systemImage: "checkmark.seal.fill").foregroundStyle(Color.mint1)
                     } else {
+                        Button { startSession() } label: {
+                            Label("开始训练（逐组记录）", systemImage: "play.fill")
+                        }
+                        .disabled(!Calendar.current.isDateInToday(date))
                         Button {
                             complete()
                         } label: {
-                            Label(done.isEmpty ? "全部完成并记录" : "记录已勾选的 \(done.count) 个动作",
+                            Label(done.isEmpty ? "已练完，直接全部记录" : "记录已勾选的 \(done.count) 个动作",
                                   systemImage: "checkmark.seal")
                         }
                         .disabled(date > .now)
                     }
                 } footer: {
-                    Text("完成后会自动生成运动记录（同步到\"健康\"）并计入当天的热量预算。")
+                    Text("「开始训练」会带出今天的动作和组数，逐组填写重量和次数；完成后生成运动记录、同步\"健康\"并计入热量预算。")
                 }
             }
         }
         .navigationTitle(day.title)
         .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(item: $session) { s in SessionView(session: s, profile: profile) }
+    }
+
+    private func startSession() {
+        let exercises: [SessionExercise] = day.exercises.compactMap { pe in
+            guard let ex = ExerciseLibrary.named(pe.name) else { return nil }
+            if pe.sets > 0 {
+                let reps = Int(pe.reps.prefix { $0.isNumber }) ?? 0
+                var se = SessionExercise(exercise: ex, sets: (0..<pe.sets).map { _ in WorkoutSet(reps: reps) })
+                se.restSeconds = pe.restSeconds
+                if ex.recordType == .time {
+                    se.sets = se.sets.map { var s = $0; s.reps = 0; s.seconds = Double(reps); return s }
+                }
+                return se
+            }
+            // 有氧/拉伸：一组，按计划时长
+            return SessionExercise(exercise: ex, sets: [WorkoutSet(seconds: pe.durationMinutes * 60)])
+        }
+        let s = WorkoutSession(title: day.title, exercises: exercises)
+        context.insert(s)
+        plan.completedDays.append(DayKey.string(from: date))
+        session = s
     }
 
     private func complete() {

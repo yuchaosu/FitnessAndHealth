@@ -1,0 +1,126 @@
+import Foundation
+import SwiftData
+
+enum SetKind: String, Codable, CaseIterable {
+    case warmup, working, drop, failure
+    var short: String {
+        switch self {
+        case .warmup: return "热"
+        case .working: return ""
+        case .drop: return "递"
+        case .failure: return "竭"
+        }
+    }
+    var title: String {
+        switch self {
+        case .warmup: return "热身组"
+        case .working: return "正式组"
+        case .drop: return "递减组"
+        case .failure: return "力竭组"
+        }
+    }
+    var next: SetKind {
+        let all = SetKind.allCases
+        return all[(all.firstIndex(of: self)! + 1) % all.count]
+    }
+}
+
+struct WorkoutSet: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var kind: SetKind = .working
+    var weight: Double = 0
+    var reps: Int = 0
+    var seconds: Double = 0
+    var distanceKm: Double = 0
+    var done = false
+
+    /// 容量（重量 × 次数），热身组不计
+    var volume: Double { kind == .warmup || !done ? 0 : weight * Double(reps) }
+    /// Epley 公式估算 1RM
+    var estimated1RM: Double {
+        guard weight > 0, reps > 0, kind != .warmup else { return 0 }
+        return reps == 1 ? weight : weight * (1 + Double(reps) / 30)
+    }
+
+    func summary(_ type: RecordType) -> String {
+        switch type {
+        case .weightReps: return "\(weight.cleanString)kg×\(reps)"
+        case .reps: return "\(reps)次"
+        case .time: return "\(Int(seconds))秒"
+        case .distanceTime: return "\(distanceKm.cleanString)km/\(Int(seconds / 60))分"
+        }
+    }
+}
+
+struct SessionExercise: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var name: String
+    var recordType: RecordType
+    var met: Double
+    var musclesRaw: [String]
+    var sets: [WorkoutSet]
+    var restSeconds: Int
+    var note: String = ""
+
+    init(exercise: Exercise, sets: [WorkoutSet] = [WorkoutSet()]) {
+        name = exercise.name
+        recordType = exercise.recordType
+        met = exercise.met
+        musclesRaw = exercise.muscles.map(\.rawValue)
+        self.sets = sets
+        restSeconds = exercise.isStrength ? (exercise.equipment == .bodyweight ? 60 : 90) : 30
+    }
+
+    var doneSets: [WorkoutSet] { sets.filter(\.done) }
+    var volume: Double { sets.reduce(0) { $0 + $1.volume } }
+    var best1RM: Double { doneSets.map(\.estimated1RM).max() ?? 0 }
+    var maxWeight: Double { doneSets.filter { $0.kind != .warmup }.map(\.weight).max() ?? 0 }
+    var muscles: [Muscle] { musclesRaw.compactMap(Muscle.init(rawValue:)) }
+
+    /// 估算这个动作花的时间（分钟）：计时类按实际秒数，其余每组约 45 秒 + 组间休息
+    var estimatedMinutes: Double {
+        let n = Double(doneSets.count)
+        switch recordType {
+        case .time, .distanceTime: return doneSets.reduce(0) { $0 + $1.seconds } / 60 + n * Double(restSeconds) / 60
+        default: return n * (45 + Double(restSeconds)) / 60
+        }
+    }
+}
+
+/// 一次训练（训记式：一次训练包含多个动作，每个动作多组）
+@Model
+final class WorkoutSession {
+    var uid: String
+    var startedAt: Date
+    var endedAt: Date?
+    var title: String
+    var note: String
+    var exercisesData: Data
+    /// 结束后生成的运动记录（用于日历、热量、同步"健康"）
+    var recordUID: String?
+
+    init(title: String = "", exercises: [SessionExercise] = [], startedAt: Date = .now) {
+        self.uid = UUID().uuidString
+        self.startedAt = startedAt
+        self.title = title
+        self.note = ""
+        self.exercisesData = (try? JSONEncoder().encode(exercises)) ?? Data()
+    }
+
+    var exercises: [SessionExercise] {
+        get { (try? JSONDecoder().decode([SessionExercise].self, from: exercisesData)) ?? [] }
+        set { exercisesData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
+
+    var isActive: Bool { endedAt == nil }
+    var duration: TimeInterval { (endedAt ?? .now).timeIntervalSince(startedAt) }
+    var totalVolume: Double { exercises.reduce(0) { $0 + $1.volume } }
+    var doneSetCount: Int { exercises.reduce(0) { $0 + $1.doneSets.count } }
+
+    var displayTitle: String {
+        if !title.isEmpty { return title }
+        let parts = exercises.compactMap { ExerciseLibrary.named($0.name)?.bodyPart }
+        let names = Array(NSOrderedSet(array: parts.map(\.title))) as? [String] ?? []
+        return names.isEmpty ? "训练" : names.prefix(3).joined(separator: "+") + "训练"
+    }
+}

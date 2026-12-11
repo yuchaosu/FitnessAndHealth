@@ -6,8 +6,12 @@ struct WorkoutListView: View {
     @Environment(\.modelContext) private var context
     @Environment(HealthKitManager.self) private var health
     @Query(sort: \WorkoutRecord.date, order: .reverse) private var records: [WorkoutRecord]
+    @Query(sort: \WorkoutSession.startedAt, order: .reverse) private var sessions: [WorkoutSession]
     @State private var showPicker = false
     @State private var importMessage: String?
+    @State private var openSession: WorkoutSession?
+
+    private var activeSession: WorkoutSession? { sessions.first { $0.isActive } }
 
     private var grouped: [(Date, [WorkoutRecord])] {
         Dictionary(grouping: records) { $0.date.startOfDay }
@@ -18,14 +22,59 @@ struct WorkoutListView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    if let active = activeSession {
+                        Button { openSession = active } label: {
+                            HStack {
+                                Image(systemName: "timer").font(.title2)
+                                VStack(alignment: .leading) {
+                                    Text("继续训练：\(active.displayTitle)").font(.headline)
+                                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                                        Text("已进行 \(SessionView.clock(active.duration)) · \(active.doneSetCount) 组")
+                                            .font(.caption.monospacedDigit())
+                                    }
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                            }
+                            .foregroundStyle(.white)
+                        }
+                        .listRowBackground(Color.mint1)
+                    } else {
+                        Button { startSession() } label: {
+                            Label("开始训练", systemImage: "play.fill").font(.headline)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .foregroundStyle(.white)
+                        .listRowBackground(Color.mint1)
+                    }
+                    NavigationLink { ExerciseLibraryView(profile: profile) } label: {
+                        Label("动作库", systemImage: "books.vertical")
+                    }
+                    NavigationLink { BodyPartStatsView(sessions: sessions) } label: {
+                        Label("部位训练统计", systemImage: "chart.bar.xaxis")
+                    }
+                    NavigationLink { BarPathHomeView() } label: {
+                        Label("杠铃轨迹分析", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    }
+                }
                 weekSummary
                 ForEach(grouped, id: \.0) { day, items in
                     Section {
                         ForEach(items) { r in
-                            WorkoutRow(record: r)
+                            if let uid = r.sessionUID, let s = sessions.first(where: { $0.uid == uid }) {
+                                Button { openSession = s } label: { WorkoutRow(record: r) }
+                                    .foregroundStyle(.primary)
+                            } else {
+                                NavigationLink { WorkoutEditView(record: r, profile: profile) } label: { WorkoutRow(record: r) }
+                            }
                         }
                         .onDelete { idx in
-                            for i in idx { RecordStore.deleteWorkout(items[i], context: context, health: health) }
+                            for i in idx {
+                                let r = items[i]
+                                if let uid = r.sessionUID, let s = sessions.first(where: { $0.uid == uid }) { context.delete(s) }
+                                RecordStore.deleteWorkout(r, context: context, health: health)
+                            }
                         }
                     } header: {
                         HStack {
@@ -50,16 +99,23 @@ struct WorkoutListView: View {
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button { showPicker = true } label: { Image(systemName: "plus") }
+                    Button { showPicker = true } label: { Label("快速记录有氧/运动", systemImage: "plus") }
                 }
             }
             .sheet(isPresented: $showPicker) {
                 ExercisePickerView(profile: profile)
             }
+            .fullScreenCover(item: $openSession) { s in SessionView(session: s, profile: profile) }
             .alert("导入结果", isPresented: Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
                 Button("好") {}
             } message: { Text(importMessage ?? "") }
         }
+    }
+
+    private func startSession() {
+        let s = WorkoutSession()
+        context.insert(s)
+        openSession = s
     }
 
     @ViewBuilder
@@ -132,15 +188,25 @@ struct WorkoutRow: View {
     }
 }
 
+/// 快速记录有氧、球类、柔韧等（力量训练请用「开始训练」逐组记录）
 struct ExercisePickerView: View {
     @Bindable var profile: UserProfile
     @Environment(\.dismiss) private var dismiss
+    @Query(sort: \CustomExercise.createdAt, order: .reverse) private var customs: [CustomExercise]
     @State private var query = ""
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(ExerciseCategory.allCases) { cat in
+                let mine = customs.map(\.asExercise).filter { !$0.isStrength && (query.isEmpty || $0.name.contains(query)) }
+                if !mine.isEmpty {
+                    Section("我的动作") {
+                        ForEach(mine) { ex in
+                            NavigationLink(ex.name) { WorkoutLogView(exercise: ex, profile: profile) { dismiss() } }
+                        }
+                    }
+                }
+                ForEach(ExerciseCategory.allCases.filter { $0 != .strength }) { cat in
                     let items = ExerciseLibrary.byCategory(cat).filter { query.isEmpty || $0.name.contains(query) }
                     if !items.isEmpty {
                         Section(cat.title) {
@@ -237,6 +303,7 @@ struct WorkoutLogView: View {
                                       durationMinutes: effectiveMinutes, met: met, calories: calories,
                                       sets: exercise.isStrength ? sets : 0, reps: exercise.isStrength ? reps : 0,
                                       weightKg: weight, distanceKm: distance, note: note)
+                if let c = exercise.custom { r.musclesRaw = c.musclesRaw }
                 RecordStore.addWorkout(r, exercise: exercise, context: context, health: health)
                 onSaved()
             }

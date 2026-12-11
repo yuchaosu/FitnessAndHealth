@@ -95,6 +95,13 @@ enum MuscleMap {
     /// 一条运动记录练到的肌群及强度（0-1）。
     /// 训练计划生成的记录名称是课程名，具体动作写在备注里，因此也扫描备注。
     static func muscles(for record: WorkoutRecord) -> [Muscle: Double] {
+        if !record.musclesRaw.isEmpty {
+            var out: [Muscle: Double] = [:]
+            for (i, raw) in record.musclesRaw.enumerated() {
+                if let m = Muscle(rawValue: raw) { out[m] = i == 0 ? 1.0 : 0.6 }
+            }
+            return out
+        }
         var names = [record.exerciseName]
         if table[record.exerciseName] == nil {
             names += table.keys.filter { record.note.contains($0) }
