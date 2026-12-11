@@ -142,6 +142,7 @@
 		67A4D88E4C4409697ABFDB90 /* PlanEditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E107C9D80045C84A0603C50 /* PlanEditTests.swift */; };
 		684CD0A48A0A0AF8EAC0A13E /* food_butter.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 2B50B4FD833241F57F7ABFEE /* food_butter.jpg */; };
 		6885BBA2BCB9ABF512AC0BDC /* food_bell_pepper.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 169F551C403771DFA161A986 /* food_bell_pepper.jpg */; };
+		694657873921C7D3BDB2102F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7BB355D357D9B59CCB4B00FC /* Assets.xcassets */; };
 		69B6E5F8D6FE1A2F47CB2F62 /* food_baozi_pork.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1AA61923618030DDB31262BC /* food_baozi_pork.jpg */; };
 		6A3B1203F7E85700A74B5AB4 /* PhoneConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 693EE5B80909176994A8FA46 /* PhoneConnector.swift */; };
 		6BB7E3C3CB060C7EF5164522 /* WatchPayloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BF3F4DAFE0846D0DCE21856 /* WatchPayloads.swift */; };
@@ -501,6 +502,7 @@
 		7B8289779704585F14C03F1A /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 		7BA9B28B98A80E68B83B540A /* food_red_wine.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_red_wine.jpg; sourceTree = "<group>"; };
 		7BB0B009234CD1BB5742B60B /* food_images.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = food_images.json; sourceTree = "<group>"; };
+		7BB355D357D9B59CCB4B00FC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		801FE5B9CBF7846ECC92A853 /* food_kung_pao_chicken.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_kung_pao_chicken.jpg; sourceTree = "<group>"; };
 		80D24ED7818EDCFD19128547 /* food_yuba.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_yuba.jpg; sourceTree = "<group>"; };
 		80E5521F6F2FF5A96D210DF0 /* food_malatang.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_malatang.jpg; sourceTree = "<group>"; };
@@ -718,6 +720,7 @@
 		380C7D9AF40DADAFCEA796CE /* FitnessAndHealthWatch */ = {
 			isa = PBXGroup;
 			children = (
+				7BB355D357D9B59CCB4B00FC /* Assets.xcassets */,
 				AEA78FEC1BF6759A5B4BF604 /* FitnessAndHealthWatch.entitlements */,
 				1411C0A0F854701232A2484A /* Info.plist */,
 				693EE5B80909176994A8FA46 /* PhoneConnector.swift */,
@@ -1212,6 +1215,7 @@
 			buildConfigurationList = 4441CE2AACBF9828A2A6ADDA /* Build configuration list for PBXNativeTarget "FitnessAndHealthWatch" */;
 			buildPhases = (
 				D89E490EF38C40DF00300D48 /* Sources */,
+				D4D157DE0D9F3EC3F119E5DB /* Resources */,
 			);
 			buildRules = (
 			);
@@ -1485,6 +1489,14 @@
 				2794B074EA6C6A193FA3F820 /* food_zongzi.jpg in Resources */,
 				6FDB652524BBA802BE7CF843 /* mcdonalds.json in Resources */,
 				30B5D9910EE42AC751ACB7EB /* popeyes.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D4D157DE0D9F3EC3F119E5DB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				694657873921C7D3BDB2102F /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

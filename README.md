@@ -1,6 +1,6 @@
 <div align="center">
 
-# 轻记健康
+# 紫律
 
 **个人自用的 iOS 饮食 + 训练记录 App**
 

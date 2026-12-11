@@ -11,7 +11,7 @@ struct OnboardingView: View {
             Form {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("欢迎使用轻记健康").font(.title2.bold())
+                        Text("欢迎使用紫律").font(.title2.bold())
                         Text("填写基础信息，用于计算基础代谢、运动消耗和每日饮食目标。所有数据仅保存在本机。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }

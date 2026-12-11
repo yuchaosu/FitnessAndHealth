@@ -149,7 +149,7 @@ final class WatchSync: NSObject, WCSessionDelegate {
             // 手表已把体能训练写入「健康」：只引用，不重复写入，删除记录时也不删手表的数据
             let measured = f.activeEnergyKcal > 0
                 ? MeasuredWorkout(calories: f.activeEnergyKcal, healthWorkoutID: hid,
-                                  source: .external("Apple Watch（轻记健康）"), averageHeartRate: f.averageHeartRate)
+                                  source: .external("Apple Watch（紫律）"), averageHeartRate: f.averageHeartRate)
                 : nil
             _ = SessionStore.finish(s, profile: profile, sessions: sessions, context: context, health: health,
                                     measured: measured)
@@ -184,18 +184,18 @@ final class WatchSync: NSObject, WCSessionDelegate {
     /// 请手表立即补发待同步的训练（手表 App 需要在前台或可被唤醒）
     func requestWatchSync() {
         guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else {
-            syncHint = "没有找到已配对并安装了轻记健康的 Apple Watch"
+            syncHint = "没有找到已配对并安装了紫律的 Apple Watch"
             return
         }
         guard session.isReachable else {
-            syncHint = "手表暂时连不上。请在 Apple Watch 上打开轻记健康，并让手表靠近 iPhone，训练会自动同步。"
+            syncHint = "手表暂时连不上。请在 Apple Watch 上打开紫律，并让手表靠近 iPhone，训练会自动同步。"
             return
         }
         session.sendMessage([WatchSyncRequest.key: WatchSyncRequest.flushPending], replyHandler: { reply in
             Self.log.info("手表已响应同步请求：\(reply, privacy: .public)")
         }, errorHandler: { error in
             Task { @MainActor in
-                self.syncHint = "同步请求没有送到手表（\(error.localizedDescription)）。请在 Apple Watch 上打开轻记健康后再试。"
+                self.syncHint = "同步请求没有送到手表（\(error.localizedDescription)）。请在 Apple Watch 上打开紫律后再试。"
             }
         })
     }

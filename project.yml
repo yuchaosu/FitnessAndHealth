@@ -27,7 +27,7 @@ targets:
     info:
       path: FitnessAndHealth/Info.plist
       properties:
-        CFBundleDisplayName: 轻记健康
+        CFBundleDisplayName: 紫律
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # iOS 26+ 在 iPhone 上运行体能训练会话（锁屏后继续实时记录）
@@ -58,7 +58,7 @@ targets:
     info:
       path: FitnessAndHealthWatch/Info.plist
       properties:
-        CFBundleDisplayName: 轻记健康
+        CFBundleDisplayName: 紫律
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.ycsu.FitnessAndHealth
         WKBackgroundModes: [workout-processing]
@@ -67,6 +67,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ycsu.FitnessAndHealth.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "4"
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES

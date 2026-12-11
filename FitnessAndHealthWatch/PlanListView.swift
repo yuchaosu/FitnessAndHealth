@@ -54,7 +54,7 @@ struct PlanListView: View {
     private var pendingBanner: some View {
         Button {
             let reachable = PhoneConnector.shared.syncNow()
-            syncHint = reachable ? "正在同步…" : "请打开 iPhone 上的轻记健康，并让手表靠近 iPhone"
+            syncHint = reachable ? "正在同步…" : "请打开 iPhone 上的紫律，并让手表靠近 iPhone"
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Label("\(store.pendingSyncCount) 条训练待同步到 iPhone", systemImage: "arrow.triangle.2.circlepath")
