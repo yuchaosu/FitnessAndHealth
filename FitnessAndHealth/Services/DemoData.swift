@@ -69,7 +69,59 @@ enum DemoData {
             }
         }
         profile.weightKg = (weight * 10).rounded() / 10
+        seedTraining(context, start: start)
+        seedFood(context)
         try? context.save()
+    }
+
+    /// 力量训练历史：每周两练，重量逐步上升
+    @MainActor
+    private static func seedTraining(_ context: ModelContext, start: Date) {
+        let plan: [(String, Double, Int)] = [("深蹲", 60, 8), ("卧推", 45, 8), ("高位下拉", 40, 10), ("罗马尼亚硬拉", 50, 10)]
+        var day = start.adding(days: 300)
+        var i = 0.0
+        while day < Date.now.adding(days: -1) {
+            let ex: [SessionExercise] = plan.map { name, base, reps in
+                let w = (base + i * 1.25).rounded()
+                var sets = [WorkoutSet(kind: .warmup, weight: (w * 0.5).rounded(), reps: 10, done: true)]
+                sets += (0..<3).map { k in WorkoutSet(weight: w, reps: reps - k, done: true) }
+                return SessionExercise(exercise: ExerciseLibrary.named(name)!, sets: sets)
+            }
+            let start = Calendar.current.date(bySettingHour: 19, minute: 0, second: 0, of: day)!
+            let s = WorkoutSession(title: "", exercises: ex, startedAt: start)
+            s.endedAt = start.addingTimeInterval(55 * 60)
+            context.insert(s)
+            day = day.adding(days: Int(i) % 2 == 0 ? 3 : 4)
+            i += 1
+        }
+        // 一个进行中的训练，方便预览训练模式
+        if UserDefaults.standard.string(forKey: "debugScreen") == "session" {
+            let ex = [SessionExercise(exercise: ExerciseLibrary.named("深蹲")!,
+                                      sets: [WorkoutSet(kind: .warmup, weight: 40, reps: 10, done: true),
+                                             WorkoutSet(weight: 80, reps: 8, done: true), WorkoutSet(), WorkoutSet()]),
+                      SessionExercise(exercise: ExerciseLibrary.named("卧推")!, sets: [WorkoutSet(), WorkoutSet(), WorkoutSet()])]
+            context.insert(WorkoutSession(title: "腿 + 胸", exercises: ex, startedAt: .now.addingTimeInterval(-18 * 60)))
+        }
+    }
+
+    @MainActor
+    private static func seedFood(_ context: ModelContext) {
+        func ing(_ name: String, _ variant: String, _ amount: Double, grams: Bool = false) -> Ingredient {
+            let f = FoodDatabase.named(name)!
+            return f.ingredient(variant: f.variant(variant), amount: amount, inGrams: grams)
+        }
+        let items = [ing("牛肉（瘦）", "生", 500, grams: true), ing("番茄", "生", 3), ing("土豆", "生", 1),
+                     ing("食用油", "", 2), ing("白糖", "", 1)]
+        let r = Recipe(name: "番茄牛腩", ingredients: items, servings: 3)
+        context.insert(r)
+        for (k, d) in [(0.9, -9), (1.0, -2)] {
+            let b = RecipeBatch(ingredients: items.map { var x = $0; x.amount = (x.amount * k).rounded(); return x },
+                                servings: 3, cookedAt: .now.adding(days: d))
+            context.insert(b)
+            b.recipe = r
+        }
+        context.insert(CustomFood(name: "鸡胸肉肠", brand: "某品牌", per100: Per100(kcal: 120, protein: 18, carbs: 4, fat: 3.5),
+                                  sodiumMg: 680, sugar: 1.5, unit: "根", unitGrams: 60, source: .label))
     }
 }
 /// Xcode 预览用的内存数据库（不落盘），预览画布中修改代码会实时重绘
@@ -77,7 +129,7 @@ enum DemoData {
 enum PreviewData {
     static let container: ModelContainer = {
         let c = try! ModelContainer(for: UserProfile.self, FoodEntry.self, WorkoutRecord.self,
-                                    WeightRecord.self, WorkoutPlan.self,
+                                    WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self,
                                     configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         DemoData.populate(c.mainContext)
         return c

@@ -8,31 +8,62 @@
 
 /* Begin PBXBuildFile section */
 		0254D642EF5272A3F9A02AED /* DietView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C4DAA48B82CE50BE4DD1035 /* DietView.swift */; };
+		04E83FD1868685218AD7BF5D /* BarPathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E951E6B7542CF916A367512 /* BarPathTests.swift */; };
 		05F2DE802D659D794A898013 /* CalendarComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9705F06ADF9495FB54E12751 /* CalendarComponents.swift */; };
+		0664C7FA4878E02D7A8DCF1A /* CustomExercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = A955CD73BEEAEE85710204AF /* CustomExercise.swift */; };
 		0680F41C718B4541E5E495FD /* HealthKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17AACFFBDF1EEEDC2831BFE1 /* HealthKitManager.swift */; };
+		0907224AF1196944A88E815E /* ExerciseGuides.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE5F110612C73F165091A97F /* ExerciseGuides.swift */; };
+		0A1C00442837298D1769E096 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A7DF18FC875EC3F247EC46 /* SessionStore.swift */; };
 		0E16EE037676B9E18CD49C25 /* WorkoutViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 023F101560BF92577756DADC /* WorkoutViews.swift */; };
+		106D71663590A69DF6616784 /* BarPathTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41E8DB74096DEBEFBD3F44F6 /* BarPathTracker.swift */; };
 		11D354D118A682CC7135AED9 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75ECEB58AE9F877702129FFD /* OnboardingView.swift */; };
+		1A5B35B4C0229DFB0949D822 /* BarPathResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0C80D71F2831B8097ADC9C /* BarPathResultView.swift */; };
 		25C4A95397222172ED93BCEC /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AB3256057D0AB56F219223A /* KeychainStore.swift */; };
+		2C0D67C01153C142B45F4D05 /* CycleModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43FFAAEDFF3C865996044A7A /* CycleModels.swift */; };
+		2CCFDA48DFB299266886429C /* RecipeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 558C5255C69BA1C3C9705999 /* RecipeViews.swift */; };
+		2D71FEA620B5FAA7910CF431 /* BodyMapRenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0AF5515D30B3767AC83AFAB /* BodyMapRenderTests.swift */; };
+		32492715776AC10692FE1292 /* CycleTips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A32E99BD06D2730CB1819F4 /* CycleTips.swift */; };
 		3FA6CE277534DC287FB28BC7 /* Enums.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3C946FACBC9ECD3017FCA32 /* Enums.swift */; };
 		42D2AB9D26103670FF1BAEF0 /* CalorieCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E8A8E75CF57DFBBFEAF3DD /* CalorieCalculator.swift */; };
-		4F5FF168B1D685DA125E3D9A /* RecipeParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A3CDAC8C6E4ACD9A3194A6 /* RecipeParser.swift */; };
+		42E994AAB8A9A5C947445C92 /* CyclePhaseBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CC4C054D5014F80A6BD6C5B /* CyclePhaseBadge.swift */; };
+		433C8C5859C5E449D9229A14 /* OpenFoodFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAC590236E5F77A1A846045 /* OpenFoodFacts.swift */; };
+		4957D9A687429BF2B535B279 /* WorkoutSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35E328C0C3A72F5C15153CEB /* WorkoutSession.swift */; };
+		49A34241C15AD074E2FA5D80 /* CycleCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C850A472B20741050E49090 /* CycleCalendarView.swift */; };
+		4FBD1E5B47B4CB1A446CF588 /* LabelScanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1EE299BB4B1E597763B277 /* LabelScanViews.swift */; };
+		55BFBF11D377B9B2D52D8EA5 /* BarPathMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A545C62A29E3B6D341F8D175 /* BarPathMetrics.swift */; };
 		5712765AE75CD56B6689F122 /* Records.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210382F123CA651D162C7407 /* Records.swift */; };
+		5BA351D43DBD1F6D159C1D90 /* ExerciseLibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2460587B15E289A554BA6592 /* ExerciseLibraryViews.swift */; };
 		6183F3EED522EB9EE0BBFC9B /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1FEDF455EE1E79045F716B8 /* Components.swift */; };
 		648223E7221BA96E4800BA39 /* AIFoodViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCD07E8EA904796E76B22907 /* AIFoodViews.swift */; };
 		6CB9EF3488AAE5041A6CB37A /* CalculationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 691A145E5742D0E9632A8DBB /* CalculationTests.swift */; };
+		7F06A86BCDC496B812835AA3 /* BodyMapPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2C411078875FCC59ED7CBE /* BodyMapPaths.swift */; };
 		81A4F19998AF45E46D52DC5B /* SummaryParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5117016AF4612F0487E7B24C /* SummaryParts.swift */; };
+		82563C1EFB911C45C22E9897 /* CycleHealthSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E01AE8862B4E7877DC55F81 /* CycleHealthSync.swift */; };
+		893B3C7597333AA302C54EEC /* CyclePredictor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1A18C47D9369B7EAAFD540 /* CyclePredictor.swift */; };
+		8B150302B87368DDBC8FBFB7 /* CycleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AAF4D9B7AAC6B5236E58FF7 /* CycleStore.swift */; };
+		8D45659954725DA35C0ECFCA /* Ingredient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B90E8E81670EC8A6F96EC314 /* Ingredient.swift */; };
 		944F2B49591C5B6CBD309EFA /* MuscleMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06E127DE1B967360F326B7C4 /* MuscleMap.swift */; };
 		95632DEA21A7AD88ABBE6633 /* ExerciseLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6FECF75FD34E42A1F463188 /* ExerciseLibrary.swift */; };
 		9B7B4F0E5F9F67682F1615A1 /* StatsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6607150ED9815DD916B550A5 /* StatsEngine.swift */; };
+		9C294FFFEEF7BD81021D24CA /* NutritionLabelParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C5518C5F429788FE3163A4D /* NutritionLabelParser.swift */; };
+		9EEB41C253EC8CAA375DF76E /* BarPathModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A673A8C2137531B0AFC0D98 /* BarPathModel.swift */; };
 		9F990F96E6A7C2DC9A272F83 /* PlanGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5910AE6242619BC4795128F7 /* PlanGenerator.swift */; };
 		A25026E37B82C3A687AD9B25 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B8289779704585F14C03F1A /* ProfileView.swift */; };
+		AB54A6C66C9AAF91513AC695 /* IngredientEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4308C4F99F7792CC0396192B /* IngredientEditor.swift */; };
+		AFCB2B9DC959B1B14EF548C8 /* CycleDayEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3A50E9B5B90786EE4E51835 /* CycleDayEditor.swift */; };
+		B2F0C080E622713A362943C1 /* CycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15712AFD98B7AF405D115F04 /* CycleTests.swift */; };
 		B4AE5089A06CCF842EAA24E3 /* BodyMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92729C693F7043374AF384A4 /* BodyMapView.swift */; };
+		B539794C723B44BE8C9AA51E /* CycleHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 956263A1D5D67B14ADD92E9E /* CycleHomeView.swift */; };
 		B598B2003C2790B34BDE11EF /* FoodAIAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC58D60AF0618319584F7CC /* FoodAIAnalyzer.swift */; };
 		BD5090B4C732042AE4CE9217 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 65C7852CE91EB74B9BEB5A98 /* Assets.xcassets */; };
 		BE6EB6CB9698F6FC132B8B3C /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B749A84B381E10193F32DC4E /* CalendarView.swift */; };
+		C7C6D4C0BDCD66583E4A0B8B /* BodyPartStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B6B5869172AE9288C416020 /* BodyPartStatsView.swift */; };
+		D145D95C0CC6F7C4FCBF376B /* SessionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C3A58085A3735E273E228AF /* SessionViews.swift */; };
 		D2721C8E230235053CDDFD65 /* FoodSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E36F4A1ED7901CC93F96ABE1 /* FoodSearchView.swift */; };
+		D42D30B5621D49902F2F9374 /* CycleCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC1C5EAD13E3237DDEE834F1 /* CycleCards.swift */; };
 		DB4E8B5466272D50A5C5E7F8 /* PlanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3275D640B2335D30EA73147 /* PlanViews.swift */; };
 		DD28415437621D922BDA45AA /* FitnessAndHealthApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05CCDC0F66635731313D2C90 /* FitnessAndHealthApp.swift */; };
+		EB3D78FB13A9C67996B56416 /* BarPathHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 725B3410BFDC8D342C31069A /* BarPathHomeView.swift */; };
 		F027D833DF321AC763DBBCE0 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAADD7F401CD47275B2FFAA7 /* TodayView.swift */; };
 		F05741777FC06896C84A0B9A /* RecordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BECBE9438CF08424C318DD5 /* RecordStore.swift */; };
 		FBC3B112C96B4B67B894E6A0 /* FoodDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = E328C413C86BA79601C0D877 /* FoodDatabase.swift */; };
@@ -53,36 +84,67 @@
 		023F101560BF92577756DADC /* WorkoutViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutViews.swift; sourceTree = "<group>"; };
 		05CCDC0F66635731313D2C90 /* FitnessAndHealthApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessAndHealthApp.swift; sourceTree = "<group>"; };
 		06E127DE1B967360F326B7C4 /* MuscleMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscleMap.swift; sourceTree = "<group>"; };
+		0A673A8C2137531B0AFC0D98 /* BarPathModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarPathModel.swift; sourceTree = "<group>"; };
 		0AB3256057D0AB56F219223A /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		0C4DAA48B82CE50BE4DD1035 /* DietView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DietView.swift; sourceTree = "<group>"; };
+		0CC4C054D5014F80A6BD6C5B /* CyclePhaseBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CyclePhaseBadge.swift; sourceTree = "<group>"; };
+		15712AFD98B7AF405D115F04 /* CycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleTests.swift; sourceTree = "<group>"; };
 		17AACFFBDF1EEEDC2831BFE1 /* HealthKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitManager.swift; sourceTree = "<group>"; };
+		1AAF4D9B7AAC6B5236E58FF7 /* CycleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleStore.swift; sourceTree = "<group>"; };
 		210382F123CA651D162C7407 /* Records.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Records.swift; sourceTree = "<group>"; };
+		2460587B15E289A554BA6592 /* ExerciseLibraryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLibraryViews.swift; sourceTree = "<group>"; };
 		2BECBE9438CF08424C318DD5 /* RecordStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordStore.swift; sourceTree = "<group>"; };
+		2C850A472B20741050E49090 /* CycleCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleCalendarView.swift; sourceTree = "<group>"; };
 		2CC58D60AF0618319584F7CC /* FoodAIAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodAIAnalyzer.swift; sourceTree = "<group>"; };
+		35E328C0C3A72F5C15153CEB /* WorkoutSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSession.swift; sourceTree = "<group>"; };
+		3A2C411078875FCC59ED7CBE /* BodyMapPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyMapPaths.swift; sourceTree = "<group>"; };
+		3A32E99BD06D2730CB1819F4 /* CycleTips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleTips.swift; sourceTree = "<group>"; };
+		41E8DB74096DEBEFBD3F44F6 /* BarPathTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarPathTracker.swift; sourceTree = "<group>"; };
+		4308C4F99F7792CC0396192B /* IngredientEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngredientEditor.swift; sourceTree = "<group>"; };
+		43FFAAEDFF3C865996044A7A /* CycleModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleModels.swift; sourceTree = "<group>"; };
+		4B6B5869172AE9288C416020 /* BodyPartStatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyPartStatsView.swift; sourceTree = "<group>"; };
+		4C3A58085A3735E273E228AF /* SessionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionViews.swift; sourceTree = "<group>"; };
+		4E951E6B7542CF916A367512 /* BarPathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarPathTests.swift; sourceTree = "<group>"; };
 		5117016AF4612F0487E7B24C /* SummaryParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryParts.swift; sourceTree = "<group>"; };
+		558C5255C69BA1C3C9705999 /* RecipeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeViews.swift; sourceTree = "<group>"; };
 		5910AE6242619BC4795128F7 /* PlanGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanGenerator.swift; sourceTree = "<group>"; };
 		65C7852CE91EB74B9BEB5A98 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		6607150ED9815DD916B550A5 /* StatsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsEngine.swift; sourceTree = "<group>"; };
 		691A145E5742D0E9632A8DBB /* CalculationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculationTests.swift; sourceTree = "<group>"; };
+		725B3410BFDC8D342C31069A /* BarPathHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarPathHomeView.swift; sourceTree = "<group>"; };
 		75ECEB58AE9F877702129FFD /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		7B8289779704585F14C03F1A /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		8E01AE8862B4E7877DC55F81 /* CycleHealthSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleHealthSync.swift; sourceTree = "<group>"; };
 		92729C693F7043374AF384A4 /* BodyMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyMapView.swift; sourceTree = "<group>"; };
+		956263A1D5D67B14ADD92E9E /* CycleHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleHomeView.swift; sourceTree = "<group>"; };
 		9705F06ADF9495FB54E12751 /* CalendarComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarComponents.swift; sourceTree = "<group>"; };
+		9C5518C5F429788FE3163A4D /* NutritionLabelParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionLabelParser.swift; sourceTree = "<group>"; };
 		9CD5C9E064801D5591293473 /* FitnessAndHealth.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FitnessAndHealth.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3A50E9B5B90786EE4E51835 /* CycleDayEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleDayEditor.swift; sourceTree = "<group>"; };
+		A545C62A29E3B6D341F8D175 /* BarPathMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarPathMetrics.swift; sourceTree = "<group>"; };
+		A955CD73BEEAEE85710204AF /* CustomExercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomExercise.swift; sourceTree = "<group>"; };
+		AA0C80D71F2831B8097ADC9C /* BarPathResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarPathResultView.swift; sourceTree = "<group>"; };
+		AE5F110612C73F165091A97F /* ExerciseGuides.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseGuides.swift; sourceTree = "<group>"; };
 		B749A84B381E10193F32DC4E /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
+		B90E8E81670EC8A6F96EC314 /* Ingredient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ingredient.swift; sourceTree = "<group>"; };
 		B933A63A8E3121A214A94D70 /* FitnessAndHealth.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FitnessAndHealth.entitlements; sourceTree = "<group>"; };
+		BC1C5EAD13E3237DDEE834F1 /* CycleCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleCards.swift; sourceTree = "<group>"; };
+		C0AF5515D30B3767AC83AFAB /* BodyMapRenderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyMapRenderTests.swift; sourceTree = "<group>"; };
 		C3275D640B2335D30EA73147 /* PlanViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanViews.swift; sourceTree = "<group>"; };
 		C4E8A8E75CF57DFBBFEAF3DD /* CalorieCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalorieCalculator.swift; sourceTree = "<group>"; };
+		CB1A18C47D9369B7EAAFD540 /* CyclePredictor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CyclePredictor.swift; sourceTree = "<group>"; };
 		D3C946FACBC9ECD3017FCA32 /* Enums.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enums.swift; sourceTree = "<group>"; };
 		DCD07E8EA904796E76B22907 /* AIFoodViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIFoodViews.swift; sourceTree = "<group>"; };
+		DE1EE299BB4B1E597763B277 /* LabelScanViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanViews.swift; sourceTree = "<group>"; };
 		E1FEDF455EE1E79045F716B8 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		E328C413C86BA79601C0D877 /* FoodDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodDatabase.swift; sourceTree = "<group>"; };
 		E36F4A1ED7901CC93F96ABE1 /* FoodSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodSearchView.swift; sourceTree = "<group>"; };
 		E6FECF75FD34E42A1F463188 /* ExerciseLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLibrary.swift; sourceTree = "<group>"; };
-		E9A3CDAC8C6E4ACD9A3194A6 /* RecipeParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeParser.swift; sourceTree = "<group>"; };
+		E7A7DF18FC875EC3F247EC46 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
 		F6B759FB1C4D5EC657D832DD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		F7E745C18AADA25D4B29BAE7 /* FitnessAndHealthTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FitnessAndHealthTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FAADD7F401CD47275B2FFAA7 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		FDAC590236E5F77A1A846045 /* OpenFoodFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenFoodFacts.swift; sourceTree = "<group>"; };
 		FEBD30B0B477B6588DDB5A7D /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -101,12 +163,24 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
+		17F023666C3ACC95FC30C27A /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				C97E2366CE74A44EED8DC9AB /* BarPath */,
+				5F7F31A9159C062E80474279 /* Cycle */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
 		31D1DF591CD0F463A901036A /* Diet */ = {
 			isa = PBXGroup;
 			children = (
 				DCD07E8EA904796E76B22907 /* AIFoodViews.swift */,
 				0C4DAA48B82CE50BE4DD1035 /* DietView.swift */,
 				E36F4A1ED7901CC93F96ABE1 /* FoodSearchView.swift */,
+				4308C4F99F7792CC0396192B /* IngredientEditor.swift */,
+				DE1EE299BB4B1E597763B277 /* LabelScanViews.swift */,
+				558C5255C69BA1C3C9705999 /* RecipeViews.swift */,
 			);
 			path = Diet;
 			sourceTree = "<group>";
@@ -114,8 +188,11 @@
 		3E5F789683375C986ADC2F8A /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				A955CD73BEEAEE85710204AF /* CustomExercise.swift */,
 				D3C946FACBC9ECD3017FCA32 /* Enums.swift */,
+				B90E8E81670EC8A6F96EC314 /* Ingredient.swift */,
 				210382F123CA651D162C7407 /* Records.swift */,
+				35E328C0C3A72F5C15153CEB /* WorkoutSession.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -126,6 +203,23 @@
 				05CCDC0F66635731313D2C90 /* FitnessAndHealthApp.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		5F7F31A9159C062E80474279 /* Cycle */ = {
+			isa = PBXGroup;
+			children = (
+				2C850A472B20741050E49090 /* CycleCalendarView.swift */,
+				BC1C5EAD13E3237DDEE834F1 /* CycleCards.swift */,
+				A3A50E9B5B90786EE4E51835 /* CycleDayEditor.swift */,
+				8E01AE8862B4E7877DC55F81 /* CycleHealthSync.swift */,
+				956263A1D5D67B14ADD92E9E /* CycleHomeView.swift */,
+				43FFAAEDFF3C865996044A7A /* CycleModels.swift */,
+				0CC4C054D5014F80A6BD6C5B /* CyclePhaseBadge.swift */,
+				CB1A18C47D9369B7EAAFD540 /* CyclePredictor.swift */,
+				1AAF4D9B7AAC6B5236E58FF7 /* CycleStore.swift */,
+				3A32E99BD06D2730CB1819F4 /* CycleTips.swift */,
+			);
+			path = Cycle;
 			sourceTree = "<group>";
 		};
 		730E7607639866F2E0C250D9 /* Profile */ = {
@@ -140,6 +234,9 @@
 		7BC4CD584C7239FE90F38D6F /* Workout */ = {
 			isa = PBXGroup;
 			children = (
+				4B6B5869172AE9288C416020 /* BodyPartStatsView.swift */,
+				2460587B15E289A554BA6592 /* ExerciseLibraryViews.swift */,
+				4C3A58085A3735E273E228AF /* SessionViews.swift */,
 				023F101560BF92577756DADC /* WorkoutViews.swift */,
 			);
 			path = Workout;
@@ -154,9 +251,11 @@
 				17AACFFBDF1EEEDC2831BFE1 /* HealthKitManager.swift */,
 				0AB3256057D0AB56F219223A /* KeychainStore.swift */,
 				06E127DE1B967360F326B7C4 /* MuscleMap.swift */,
+				9C5518C5F429788FE3163A4D /* NutritionLabelParser.swift */,
+				FDAC590236E5F77A1A846045 /* OpenFoodFacts.swift */,
 				5910AE6242619BC4795128F7 /* PlanGenerator.swift */,
-				E9A3CDAC8C6E4ACD9A3194A6 /* RecipeParser.swift */,
 				2BECBE9438CF08424C318DD5 /* RecordStore.swift */,
+				E7A7DF18FC875EC3F247EC46 /* SessionStore.swift */,
 				6607150ED9815DD916B550A5 /* StatsEngine.swift */,
 			);
 			path = Services;
@@ -181,6 +280,7 @@
 		ADC7E5CEFD5CCF58A942B42E /* Calendar */ = {
 			isa = PBXGroup;
 			children = (
+				3A2C411078875FCC59ED7CBE /* BodyMapPaths.swift */,
 				92729C693F7043374AF384A4 /* BodyMapView.swift */,
 				9705F06ADF9495FB54E12751 /* CalendarComponents.swift */,
 				B749A84B381E10193F32DC4E /* CalendarView.swift */,
@@ -201,10 +301,23 @@
 		C015CB454D8485613A938D24 /* Data */ = {
 			isa = PBXGroup;
 			children = (
+				AE5F110612C73F165091A97F /* ExerciseGuides.swift */,
 				E6FECF75FD34E42A1F463188 /* ExerciseLibrary.swift */,
 				E328C413C86BA79601C0D877 /* FoodDatabase.swift */,
 			);
 			path = Data;
+			sourceTree = "<group>";
+		};
+		C97E2366CE74A44EED8DC9AB /* BarPath */ = {
+			isa = PBXGroup;
+			children = (
+				725B3410BFDC8D342C31069A /* BarPathHomeView.swift */,
+				A545C62A29E3B6D341F8D175 /* BarPathMetrics.swift */,
+				0A673A8C2137531B0AFC0D98 /* BarPathModel.swift */,
+				AA0C80D71F2831B8097ADC9C /* BarPathResultView.swift */,
+				41E8DB74096DEBEFBD3F44F6 /* BarPathTracker.swift */,
+			);
+			path = BarPath;
 			sourceTree = "<group>";
 		};
 		CCB4062FF1D60C30CB49127F /* FitnessAndHealth */ = {
@@ -215,6 +328,7 @@
 				F6B759FB1C4D5EC657D832DD /* Info.plist */,
 				5E16D210336D2DA93BCBE81F /* App */,
 				C015CB454D8485613A938D24 /* Data */,
+				17F023666C3ACC95FC30C27A /* Features */,
 				3E5F789683375C986ADC2F8A /* Models */,
 				82EA9126ABB328A455DBEA8D /* Services */,
 				0F42B1A7DB2A05F00A4C2FC0 /* Views */,
@@ -225,7 +339,10 @@
 		F2F055ED875F33F33B4975F7 /* FitnessAndHealthTests */ = {
 			isa = PBXGroup;
 			children = (
+				4E951E6B7542CF916A367512 /* BarPathTests.swift */,
+				C0AF5515D30B3767AC83AFAB /* BodyMapRenderTests.swift */,
 				691A145E5742D0E9632A8DBB /* CalculationTests.swift */,
+				15712AFD98B7AF405D115F04 /* CycleTests.swift */,
 			);
 			path = FitnessAndHealthTests;
 			sourceTree = "<group>";
@@ -337,32 +454,60 @@
 			buildActionMask = 2147483647;
 			files = (
 				648223E7221BA96E4800BA39 /* AIFoodViews.swift in Sources */,
+				EB3D78FB13A9C67996B56416 /* BarPathHomeView.swift in Sources */,
+				55BFBF11D377B9B2D52D8EA5 /* BarPathMetrics.swift in Sources */,
+				9EEB41C253EC8CAA375DF76E /* BarPathModel.swift in Sources */,
+				1A5B35B4C0229DFB0949D822 /* BarPathResultView.swift in Sources */,
+				106D71663590A69DF6616784 /* BarPathTracker.swift in Sources */,
+				7F06A86BCDC496B812835AA3 /* BodyMapPaths.swift in Sources */,
 				B4AE5089A06CCF842EAA24E3 /* BodyMapView.swift in Sources */,
+				C7C6D4C0BDCD66583E4A0B8B /* BodyPartStatsView.swift in Sources */,
 				05F2DE802D659D794A898013 /* CalendarComponents.swift in Sources */,
 				BE6EB6CB9698F6FC132B8B3C /* CalendarView.swift in Sources */,
 				42D2AB9D26103670FF1BAEF0 /* CalorieCalculator.swift in Sources */,
 				6183F3EED522EB9EE0BBFC9B /* Components.swift in Sources */,
+				0664C7FA4878E02D7A8DCF1A /* CustomExercise.swift in Sources */,
+				49A34241C15AD074E2FA5D80 /* CycleCalendarView.swift in Sources */,
+				D42D30B5621D49902F2F9374 /* CycleCards.swift in Sources */,
+				AFCB2B9DC959B1B14EF548C8 /* CycleDayEditor.swift in Sources */,
+				82563C1EFB911C45C22E9897 /* CycleHealthSync.swift in Sources */,
+				B539794C723B44BE8C9AA51E /* CycleHomeView.swift in Sources */,
+				2C0D67C01153C142B45F4D05 /* CycleModels.swift in Sources */,
+				42E994AAB8A9A5C947445C92 /* CyclePhaseBadge.swift in Sources */,
+				893B3C7597333AA302C54EEC /* CyclePredictor.swift in Sources */,
+				8B150302B87368DDBC8FBFB7 /* CycleStore.swift in Sources */,
+				32492715776AC10692FE1292 /* CycleTips.swift in Sources */,
 				FD2E00780FCC5F5433065F28 /* DemoData.swift in Sources */,
 				0254D642EF5272A3F9A02AED /* DietView.swift in Sources */,
 				3FA6CE277534DC287FB28BC7 /* Enums.swift in Sources */,
+				0907224AF1196944A88E815E /* ExerciseGuides.swift in Sources */,
 				95632DEA21A7AD88ABBE6633 /* ExerciseLibrary.swift in Sources */,
+				5BA351D43DBD1F6D159C1D90 /* ExerciseLibraryViews.swift in Sources */,
 				DD28415437621D922BDA45AA /* FitnessAndHealthApp.swift in Sources */,
 				B598B2003C2790B34BDE11EF /* FoodAIAnalyzer.swift in Sources */,
 				FBC3B112C96B4B67B894E6A0 /* FoodDatabase.swift in Sources */,
 				D2721C8E230235053CDDFD65 /* FoodSearchView.swift in Sources */,
 				0680F41C718B4541E5E495FD /* HealthKitManager.swift in Sources */,
+				8D45659954725DA35C0ECFCA /* Ingredient.swift in Sources */,
+				AB54A6C66C9AAF91513AC695 /* IngredientEditor.swift in Sources */,
 				25C4A95397222172ED93BCEC /* KeychainStore.swift in Sources */,
+				4FBD1E5B47B4CB1A446CF588 /* LabelScanViews.swift in Sources */,
 				944F2B49591C5B6CBD309EFA /* MuscleMap.swift in Sources */,
+				9C294FFFEEF7BD81021D24CA /* NutritionLabelParser.swift in Sources */,
 				11D354D118A682CC7135AED9 /* OnboardingView.swift in Sources */,
+				433C8C5859C5E449D9229A14 /* OpenFoodFacts.swift in Sources */,
 				9F990F96E6A7C2DC9A272F83 /* PlanGenerator.swift in Sources */,
 				DB4E8B5466272D50A5C5E7F8 /* PlanViews.swift in Sources */,
 				A25026E37B82C3A687AD9B25 /* ProfileView.swift in Sources */,
-				4F5FF168B1D685DA125E3D9A /* RecipeParser.swift in Sources */,
+				2CCFDA48DFB299266886429C /* RecipeViews.swift in Sources */,
 				F05741777FC06896C84A0B9A /* RecordStore.swift in Sources */,
 				5712765AE75CD56B6689F122 /* Records.swift in Sources */,
+				0A1C00442837298D1769E096 /* SessionStore.swift in Sources */,
+				D145D95C0CC6F7C4FCBF376B /* SessionViews.swift in Sources */,
 				9B7B4F0E5F9F67682F1615A1 /* StatsEngine.swift in Sources */,
 				81A4F19998AF45E46D52DC5B /* SummaryParts.swift in Sources */,
 				F027D833DF321AC763DBBCE0 /* TodayView.swift in Sources */,
+				4957D9A687429BF2B535B279 /* WorkoutSession.swift in Sources */,
 				0E16EE037676B9E18CD49C25 /* WorkoutViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -371,7 +516,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				04E83FD1868685218AD7BF5D /* BarPathTests.swift in Sources */,
+				2D71FEA620B5FAA7910CF431 /* BodyMapRenderTests.swift in Sources */,
 				6CB9EF3488AAE5041A6CB37A /* CalculationTests.swift in Sources */,
+				B2F0C080E622713A362943C1 /* CycleTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

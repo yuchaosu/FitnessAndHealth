@@ -12,7 +12,7 @@ struct FitnessAndHealthApp: App {
         }
         // 所有数据保存在本机 App 沙盒中的 SwiftData 数据库，不上云
         .modelContainer(for: [UserProfile.self, FoodEntry.self, WorkoutRecord.self,
-                              WeightRecord.self, WorkoutPlan.self])
+                              WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self])
     }
 }
 
@@ -57,6 +57,9 @@ struct MainTabView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await health.refreshToday() } }
         }
+        #if DEBUG
+        .modifier(DebugScreen(profile: profile))
+        #endif
     }
 }
 
@@ -65,5 +68,34 @@ struct MainTabView: View {
     MainTabView(profile: PreviewData.profile)
         .modelContainer(PreviewData.container)
         .environment(HealthKitManager.shared)
+}
+#endif
+
+#if DEBUG
+/// 调试：启动参数 `-debugScreen session|library|recipe|food` 直接打开某个界面，便于截图检查
+private struct DebugScreen: ViewModifier {
+    let profile: UserProfile
+    @State private var screen = UserDefaults.standard.string(forKey: "debugScreen")
+    @Query private var sessions: [WorkoutSession]
+    @Query private var recipes: [Recipe]
+
+    func body(content: Content) -> some View {
+        content.fullScreenCover(isPresented: Binding(get: { screen != nil }, set: { if !$0 { screen = nil } })) {
+            switch screen {
+            case "session":
+                if let s = sessions.first(where: \.isActive) { SessionView(session: s, profile: profile) }
+            case "library":
+                NavigationStack { ExerciseDetailView(exercise: ExerciseLibrary.named("深蹲")!, profile: profile) }
+            case "recipe":
+                if let r = recipes.first {
+                    NavigationStack { BatchEditorView(mode: .newBatch(r), meal: .dinner, date: .now) {} }
+                }
+            case "food":
+                FoodAmountView(ingredient: FoodDatabase.named("鸡腿")!.ingredient(), meal: .lunch, date: .now)
+            default:
+                EmptyView()
+            }
+        }
+    }
 }
 #endif

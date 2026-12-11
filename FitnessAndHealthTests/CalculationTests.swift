@@ -24,27 +24,97 @@ final class CalculationTests: XCTestCase {
         XCTAssertEqual(CalorieCalculator.adjustedMET(for: run, minutes: 60, distanceKm: 10), 10.52, accuracy: 0.05)
     }
 
-    func testRecipeParsing() {
-        let lines = RecipeParser.parse("鸡胸肉 200g\n两个鸡蛋，米饭1碗；油 1勺\n五花肉半斤\n盐 少许")
-        XCTAssertEqual(lines.count, 6)
-        XCTAssertEqual(lines[0].matchedFood, "鸡胸肉")
-        XCTAssertEqual(lines[0].grams, 200)
-        XCTAssertEqual(lines[1].matchedFood, "鸡蛋")
-        XCTAssertEqual(lines[1].grams, 100)
-        XCTAssertEqual(lines[2].matchedFood, "米饭")
-        XCTAssertEqual(lines[2].grams, 150)
-        XCTAssertEqual(lines[3].matchedFood, "食用油")
-        XCTAssertEqual(lines[3].grams, 10)
-        XCTAssertEqual(lines[4].matchedFood, "五花肉")
-        XCTAssertEqual(lines[4].grams, 250)
-        XCTAssertEqual(lines[5].matchedFood, "盐")
+    // MARK: - 食材（规则化）
+
+    func testIngredientUnitsAndVariants() {
+        let egg = FoodDatabase.named("鸡蛋")!
+        var i = egg.ingredient(variant: egg.variant("水煮"), amount: 3)
+        XCTAssertEqual(i.unit, "颗")
+        XCTAssertEqual(i.grams, 150, accuracy: 0.01)
+        XCTAssertEqual(i.nutrition.calories, 155 * 1.5, accuracy: 0.1)
+        i.switchUnit(to: "g")
+        XCTAssertEqual(i.amount, 150)
+        i.switchUnit(to: "颗")
+        XCTAssertEqual(i.amount, 3)
+
+        let leg = FoodDatabase.named("鸡腿")!
+        let skinless = leg.variant("去皮·生")!.per100.kcal
+        let skin = leg.variant("带皮·生")!.per100.kcal
+        XCTAssertLessThan(skinless, skin)
+        XCTAssertEqual(FoodDatabase.bestVariant(of: leg, state: "去皮 熟").label, "去皮·熟")
+        XCTAssertEqual(FoodDatabase.bestVariant(of: egg, state: "煮").label, "水煮")
+        XCTAssertEqual(FoodDatabase.bestVariant(of: FoodDatabase.named("米饭")!, state: "生米").label, "生米")
     }
 
-    func testChineseNumbers() {
-        XCTAssertEqual(RecipeParser.parseNumber("十二"), 12)
-        XCTAssertEqual(RecipeParser.parseNumber("两"), 2)
-        XCTAssertEqual(RecipeParser.parseNumber("一半"), 1.5)
-        XCTAssertEqual(RecipeParser.parseNumber("半"), 0.5)
+    func testAIIngredientMapping() {
+        let items = [
+            AIIngredient(name: "鸡蛋", state: "水煮", amount: 2, unit: "颗", grams: 100,
+                         kcalPer100: 999, proteinPer100: 0, carbsPer100: 0, fatPer100: 0),
+            AIIngredient(name: "神秘酱料", state: "", amount: 30, unit: "g", grams: 30,
+                         kcalPer100: 200, proteinPer100: 1, carbsPer100: 20, fatPer100: 12)
+        ]
+        let mapped = FoodAIAnalyzer.toIngredients(items)
+        // 能匹配本地库时使用本地营养数据，而不是 AI 给的数
+        XCTAssertEqual(mapped[0].per100.kcal, 155)
+        XCTAssertEqual(mapped[0].amountText, "2 颗")
+        XCTAssertEqual(mapped[1].source, .photoAI)
+        XCTAssertEqual(mapped[1].nutrition.calories, 60, accuracy: 0.1)
+    }
+
+    // MARK: - 营养成分表
+
+    func testLabelParsingPer100g() {
+        let lines = ["营养成分表", "项目 每100克 营养素参考值%", "能量 1520千焦 18%", "蛋白质 6.5克 11%",
+                     "脂肪 20.1克 34%", "—饱和脂肪 9.0克", "碳水化合物 55.0克 18%", "—糖 22.0克", "钠 400毫克 20%"]
+        let r = NutritionLabelParser.parse(lines: lines)
+        XCTAssertEqual(r.per100.kcal, 1520 / 4.184, accuracy: 0.5)
+        XCTAssertEqual(r.per100.protein, 6.5)
+        XCTAssertEqual(r.per100.fat, 20.1)
+        XCTAssertEqual(r.per100.carbs, 55.0)
+        XCTAssertEqual(r.sugar, 22.0)
+        XCTAssertEqual(r.sodiumMg, 400)
+        XCTAssertTrue(r.warnings.isEmpty, "\(r.warnings)")
+    }
+
+    func testLabelParsingPerServing() {
+        let lines = ["营养成分表", "项目 每份(25g) NRV%", "能量 500kJ 6%", "蛋白质 3.0g 5%",
+                     "脂肪 6,0g 10%", "碳水化合物 15.5g 5%", "钠 100mg 5%"]
+        let r = NutritionLabelParser.parse(lines: lines)
+        XCTAssertEqual(r.servingGrams, 25)
+        XCTAssertEqual(r.per100.protein, 12, accuracy: 0.01)
+        XCTAssertEqual(r.per100.fat, 24, accuracy: 0.01)
+        XCTAssertEqual(r.sodiumMg ?? 0, 400, accuracy: 0.01)
+    }
+
+    func testOpenFoodFactsParsing() throws {
+        let json = #"{"status":1,"product":{"product_name":"Oat Milk","brands":"Oatly, X","serving_quantity":250,"nutriments":{"energy-kcal_100g":46,"proteins_100g":1,"carbohydrates_100g":6.6,"fat_100g":1.5,"sugars_100g":4,"sodium_100g":0.04}}}"#
+        let r = try OpenFoodFacts.parse(Data(json.utf8), barcode: "123")
+        XCTAssertEqual(r.brand, "Oatly")
+        XCTAssertEqual(r.per100.kcal, 46)
+        XCTAssertEqual(r.sodiumMg ?? 0, 40, accuracy: 0.01)
+        XCTAssertEqual(r.servingGrams, 250)
+        XCTAssertThrowsError(try OpenFoodFacts.parse(Data(#"{"status":0}"#.utf8), barcode: "1"))
+    }
+
+    // MARK: - 训练记录
+
+    func testSetVolumeAnd1RM() {
+        let warm = WorkoutSet(kind: .warmup, weight: 40, reps: 10, done: true)
+        let work = WorkoutSet(kind: .working, weight: 100, reps: 5, done: true)
+        let notDone = WorkoutSet(kind: .working, weight: 100, reps: 5, done: false)
+        XCTAssertEqual(warm.volume, 0)
+        XCTAssertEqual(work.volume, 500)
+        XCTAssertEqual(notDone.volume, 0)
+        XCTAssertEqual(work.estimated1RM, 100 * (1 + 5.0 / 30), accuracy: 0.01)
+        XCTAssertEqual(WorkoutSet(weight: 120, reps: 1, done: true).estimated1RM, 120)
+    }
+
+    func testExerciseLibraryIntegrity() {
+        XCTAssertEqual(Set(ExerciseLibrary.all.map(\.name)).count, ExerciseLibrary.all.count, "动作名重复")
+        for e in ExerciseLibrary.all {
+            XCTAssertNotNil(ExerciseGuides.guide(for: e.name), "缺少注意事项：\(e.name)")
+            if e.isStrength && e.name != "力量训练（综合）" { XCTAssertFalse(e.muscles.isEmpty, "缺少肌群：\(e.name)") }
+        }
     }
 
     func testPlanGeneration() {
