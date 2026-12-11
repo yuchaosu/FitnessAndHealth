@@ -218,18 +218,46 @@ struct WeightEntryView: View {
 
 struct AISettingsView: View {
     @State private var apiKey = KeychainStore.get(FoodAIAnalyzer.apiKeyAccount) ?? ""
-    @AppStorage(FoodAIAnalyzer.modelDefaultsKey) private var model = AIModelOption.opus.rawValue
+    @AppStorage(FoodAIAnalyzer.modelDefaultsKey) private var model = AIModelOption.k31pro.rawValue
+    @AppStorage(FoodAIAnalyzer.regionDefaultsKey) private var region = KimiRegion.global.rawValue
     @State private var saved = false
+    @State private var checking = false
+    @State private var checkResult: String?
+
+    private var selectedRegion: KimiRegion { KimiRegion(rawValue: region) ?? .global }
 
     var body: some View {
         Form {
             Section {
-                SecureField("sk-ant-…", text: $apiKey)
+                Picker("平台", selection: $region) {
+                    ForEach(KimiRegion.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } header: {
+                Text("Kimi 开放平台")
+            } footer: {
+                Text("国际版和中国版是两个独立平台，API Key 不能混用：在哪个平台创建的 Key，就选哪个。")
+            }
+            Section {
+                SecureField("sk-…", text: $apiKey)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button("保存到钥匙串") {
                     KeychainStore.set(apiKey.trimmingCharacters(in: .whitespacesAndNewlines), for: FoodAIAnalyzer.apiKeyAccount)
                     saved = true
+                }
+                Button {
+                    Task { await verify() }
+                } label: {
+                    HStack {
+                        Text("验证 Key 并自动选择平台")
+                        if checking { Spacer(); ProgressView() }
+                    }
+                }
+                .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || checking)
+                if let checkResult {
+                    Text(checkResult).font(.footnote).foregroundStyle(.secondary)
                 }
                 if !apiKey.isEmpty {
                     Button("删除 Key", role: .destructive) {
@@ -237,10 +265,11 @@ struct AISettingsView: View {
                         KeychainStore.set(nil, for: FoodAIAnalyzer.apiKeyAccount)
                     }
                 }
+                Link("去创建 API Key", destination: selectedRegion.consoleURL)
             } header: {
-                Text("Anthropic API Key")
+                Text("Kimi API Key")
             } footer: {
-                Text("在 platform.claude.com 创建 API Key。Key 只保存在本机钥匙串（不随 iCloud 同步）。")
+                Text("Key 只保存在本机钥匙串（不随 iCloud 同步）。拍照识别时，照片和补充说明会发送到 Kimi（Moonshot AI）的服务器。")
             }
             Section {
                 Picker("模型", selection: $model) {
@@ -251,10 +280,24 @@ struct AISettingsView: View {
             } header: {
                 Text("识别模型")
             } footer: {
-                Text("一次拍照识别约消耗 2-3 千个 token。Opus 识别最准；Haiku 费用约为 Opus 的 1/40。")
+                Text("两款模型都支持识图。按 token 计费，价格以开放平台为准。")
             }
         }
         .navigationTitle("AI 识别设置")
         .alert("已保存", isPresented: $saved) { Button("好") {} }
+    }
+
+    /// 验证 Key：自动判断属于国际版还是中国版，验证通过就保存
+    private func verify() async {
+        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        checking = true
+        defer { checking = false }
+        if let r = await FoodAIAnalyzer.detectRegion(apiKey: key) {
+            region = r.rawValue
+            KeychainStore.set(key, for: FoodAIAnalyzer.apiKeyAccount)
+            checkResult = "Key 有效，属于\(r.title)，已自动选择并保存。"
+        } else {
+            checkResult = "两个平台都没有通过验证。请检查 Key 是否完整、是否已停用，以及网络是否正常。"
+        }
     }
 }

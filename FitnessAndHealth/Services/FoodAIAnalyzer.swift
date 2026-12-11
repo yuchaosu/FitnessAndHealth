@@ -1,7 +1,7 @@
 import Foundation
 import UIKit
 
-/// Claude 返回的单个食材（含状态与用量）
+/// 模型返回的单个食材（含状态与用量）
 struct AIIngredient: Codable {
     var name: String
     var state: String
@@ -31,16 +31,34 @@ struct AIPhotoResult: Codable {
     }
 }
 
+/// Kimi（Moonshot AI）开放平台：国际版与中国版是两个独立平台，API Key 不通用
+enum KimiRegion: String, CaseIterable, Identifiable {
+    case global, china
+    var id: String { rawValue }
+    var title: String { self == .global ? "国际版（platform.kimi.ai）" : "中国版（platform.kimi.com）" }
+    var endpoint: URL {
+        URL(string: self == .global ? "https://api.moonshot.ai/v1/chat/completions"
+                                    : "https://api.moonshot.cn/v1/chat/completions")!
+    }
+    /// 列出模型的接口，用来验证 Key 属于哪个平台
+    var modelsURL: URL {
+        URL(string: self == .global ? "https://api.moonshot.ai/v1/models" : "https://api.moonshot.cn/v1/models")!
+    }
+    var consoleURL: URL {
+        URL(string: self == .global ? "https://platform.kimi.ai/console/api-keys"
+                                    : "https://platform.kimi.com/console/api-keys")!
+    }
+}
+
+/// 支持图片输入的 Kimi 模型（官方文档：kimi-k3.1-pro、kimi-k3 支持文本、图片、视频输入）
 enum AIModelOption: String, CaseIterable, Identifiable {
-    case opus = "claude-opus-5-5"
-    case sonnet = "claude-sonnet-5-5"
-    case haiku = "claude-haiku-5-5"
+    case k31pro = "kimi-k3.1-pro"
+    case k3 = "kimi-k3"
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .opus: return "Claude Opus 5.5（最准）"
-        case .sonnet: return "Claude Sonnet 5.5（均衡）"
-        case .haiku: return "Claude Haiku 5.5（最省）"
+        case .k31pro: return "Kimi K3.1 Pro（推荐）"
+        case .k3: return "Kimi K3"
         }
     }
 }
@@ -49,7 +67,8 @@ enum FoodAIError: LocalizedError {
     case missingKey, http(Int, String), refused, emptyResponse, decoding(String)
     var errorDescription: String? {
         switch self {
-        case .missingKey: return "还没有设置 Anthropic API Key。请到「我的 → AI 识别设置」中填写。"
+        case .missingKey: return "还没有设置 Kimi API Key。请到「我的 → AI 识别设置」中填写。"
+        case .http(401, _): return "API Key 无效（HTTP 401）。请确认 Key 正确，并且选择了创建 Key 的那个平台（国际版 / 中国版）。"
         case .http(let code, let msg): return "请求失败（HTTP \(code)）：\(msg)"
         case .refused: return "模型拒绝了这次请求，请换一张照片。"
         case .emptyResponse: return "模型没有返回结果，请重试。"
@@ -59,15 +78,32 @@ enum FoodAIError: LocalizedError {
 }
 
 /// 菜品拍照识别 —— App 中唯一使用 LLM 的功能，可选（未设置 Key 时入口隐藏）。
-/// 只有照片会发送到 Anthropic；结果会落到本地食物库的"食材 + 状态 + 用量"，可逐项修改。
+/// 只有照片和补充说明会发送到 Kimi（Moonshot AI）；结果会落到本地食物库的"食材 + 状态 + 用量"，可逐项修改。
 struct FoodAIAnalyzer {
-    static let apiKeyAccount = "anthropic_api_key"
-    static let modelDefaultsKey = "ai_model"
+    static let apiKeyAccount = "kimi_api_key"
+    static let modelDefaultsKey = "ai_model_kimi"
+    static let regionDefaultsKey = "ai_kimi_region"
 
     static var isConfigured: Bool { !(KeychainStore.get(apiKeyAccount) ?? "").isEmpty }
 
+    /// 用 Key 分别请求国际版、中国版的模型列表：哪边返回 200，Key 就属于哪个平台。
+    /// 只发送 Key 本身（请求头），不发送任何照片或个人数据。
+    static func detectRegion(apiKey: String) async -> KimiRegion? {
+        for region in [KimiRegion.global, .china] {
+            var request = URLRequest(url: region.modelsURL)
+            request.timeoutInterval = 20
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+            if let (_, response) = try? await URLSession.shared.data(for: request),
+               (response as? HTTPURLResponse)?.statusCode == 200 {
+                return region
+            }
+        }
+        return nil
+    }
+
     var apiKey: String? = KeychainStore.get(FoodAIAnalyzer.apiKeyAccount)
-    var model: String = UserDefaults.standard.string(forKey: FoodAIAnalyzer.modelDefaultsKey) ?? AIModelOption.opus.rawValue
+    var model: String = UserDefaults.standard.string(forKey: FoodAIAnalyzer.modelDefaultsKey) ?? AIModelOption.k31pro.rawValue
+    var region: KimiRegion = KimiRegion(rawValue: UserDefaults.standard.string(forKey: FoodAIAnalyzer.regionDefaultsKey) ?? "") ?? .global
 
     private static var systemPrompt: String {
         """
@@ -83,52 +119,67 @@ struct FoodAIAnalyzer {
         - 能按个数计的（鸡蛋、鸡腿、包子）用个数单位，其余用 g（amount 即克数）。
         - 若照片中不是食物，ingredients 返回空数组并在 notes 中说明。
         dish_name 用简短中文概括这餐；notes 用一两句中文说明估算依据或不确定之处。
+
+        只输出一个 JSON 对象，不要输出其他文字，格式如下（数值都用数字，不要带单位）：
+        {"dish_name": "字符串", "confidence": "low|medium|high", "notes": "字符串",
+         "ingredients": [{"name": "字符串", "state": "字符串", "amount": 数字, "unit": "字符串",
+                          "grams": 数字, "kcal_per_100g": 数字, "protein_per_100g": 数字,
+                          "carbs_per_100g": 数字, "fat_per_100g": 数字}]}
         """
+    }
+
+    /// 构造请求（OpenAI 兼容的 Chat Completions；JSON 模式 + 提示词中写明字段）
+    func makeRequest(image: UIImage, hint: String, apiKey: String) throws -> URLRequest {
+        var text = "请把这张照片中的食物拆成食材并估算，按要求输出 JSON。"
+        if !hint.isEmpty { text += "\n补充说明：\(hint)" }
+        let dataURL = "data:image/jpeg;base64," + Self.prepare(image).base64EncodedString()
+        let body: [String: Any] = [
+            "model": model,
+            "messages": [
+                ["role": "system", "content": Self.systemPrompt],
+                ["role": "user", "content": [
+                    ["type": "image_url", "image_url": ["url": dataURL]],
+                    ["type": "text", "text": text]
+                ]]
+            ],
+            "response_format": ["type": "json_object"],
+            // K3 系列始终开启思考，只能调强度；识别菜品用 low 即可，更快更省
+            "reasoning_effort": "low",
+            "max_tokens": 16000
+        ]
+        var request = URLRequest(url: region.endpoint)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 300
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        return request
     }
 
     func analyze(image: UIImage, hint: String) async throws -> AIPhotoResult {
         guard let apiKey, !apiKey.isEmpty else { throw FoodAIError.missingKey }
-        var text = "请把这张照片中的食物拆成食材并估算。"
-        if !hint.isEmpty { text += "\n补充说明：\(hint)" }
-        let content: [[String: Any]] = [
-            ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg",
-                                         "data": Self.prepare(image).base64EncodedString()]],
-            ["type": "text", "text": text]
-        ]
-        var body: [String: Any] = [
-            "model": model,
-            "max_tokens": 16000,
-            "system": Self.systemPrompt,
-            "messages": [["role": "user", "content": content]],
-            "output_config": ["effort": "medium", "format": ["type": "json_schema", "schema": Self.schema]]
-        ]
-        var request = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 300
-        request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
-        request.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
-        if model != AIModelOption.haiku.rawValue {
-            // 主模型被安全分类器拒绝时，服务端自动换用后备模型
-            body["fallbacks"] = "default"
-            request.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
-        }
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
+        let request = try makeRequest(image: image, hint: hint, apiKey: apiKey)
         let (data, response) = try await URLSession.shared.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        return try Self.parse(data: data, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
+    }
+
+    /// 解析 Chat Completions 响应：取 choices[0].message.content（思考过程在 reasoning_content，不使用）
+    static func parse(data: Data, status: Int) throws -> AIPhotoResult {
         guard status == 200 else {
             let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
                 .flatMap { ($0["error"] as? [String: Any])?["message"] as? String }
                 ?? String(data: data, encoding: .utf8) ?? ""
             throw FoodAIError.http(status, message)
         }
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw FoodAIError.emptyResponse }
-        if json["stop_reason"] as? String == "refusal" { throw FoodAIError.refused }
-        let blocks = json["content"] as? [[String: Any]] ?? []
-        guard let out = blocks.first(where: { $0["type"] as? String == "text" })?["text"] as? String,
-              let outData = out.data(using: .utf8) else { throw FoodAIError.emptyResponse }
-        do { return try JSONDecoder().decode(AIPhotoResult.self, from: outData) }
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let choice = (json["choices"] as? [[String: Any]])?.first else { throw FoodAIError.emptyResponse }
+        if choice["finish_reason"] as? String == "content_filter" { throw FoodAIError.refused }
+        guard let content = (choice["message"] as? [String: Any])?["content"] as? String,
+              !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw FoodAIError.emptyResponse }
+        // 万一模型把 JSON 包在 ``` 代码块里，取第一个 { 到最后一个 }
+        var text = content
+        if let a = text.firstIndex(of: "{"), let b = text.lastIndex(of: "}"), a < b { text = String(text[a...b]) }
+        do { return try JSONDecoder().decode(AIPhotoResult.self, from: Data(text.utf8)) }
         catch { throw FoodAIError.decoding(error.localizedDescription) }
     }
 
@@ -152,38 +203,7 @@ struct FoodAIAnalyzer {
         }
     }
 
-    private static let schema: [String: Any] = [
-        "type": "object",
-        "properties": [
-            "dish_name": ["type": "string"],
-            "ingredients": [
-                "type": "array",
-                "items": [
-                    "type": "object",
-                    "properties": [
-                        "name": ["type": "string"],
-                        "state": ["type": "string"],
-                        "amount": ["type": "number"],
-                        "unit": ["type": "string"],
-                        "grams": ["type": "number"],
-                        "kcal_per_100g": ["type": "number"],
-                        "protein_per_100g": ["type": "number"],
-                        "carbs_per_100g": ["type": "number"],
-                        "fat_per_100g": ["type": "number"]
-                    ],
-                    "required": ["name", "state", "amount", "unit", "grams", "kcal_per_100g",
-                                 "protein_per_100g", "carbs_per_100g", "fat_per_100g"],
-                    "additionalProperties": false
-                ]
-            ],
-            "confidence": ["type": "string", "enum": ["low", "medium", "high"]],
-            "notes": ["type": "string"]
-        ],
-        "required": ["dish_name", "ingredients", "confidence", "notes"],
-        "additionalProperties": false
-    ]
-
-    /// 缩放到长边 1568 px 以内（超过会被 API 自动缩小，白白浪费上传流量）
+    /// 缩放到长边 1568 px 以内（足够识别菜品，减少上传流量和图片 token）
     static func prepare(_ image: UIImage) -> Data {
         let maxSide: CGFloat = 1568
         let scale = min(1, maxSide / max(image.size.width, image.size.height))

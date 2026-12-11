@@ -261,6 +261,7 @@
 		D7D981A20AC3C472E9BA75A4 /* food_yogurt.jpg in Resources */ = {isa = PBXBuildFile; fileRef = E456AAF347BAB45917550922 /* food_yogurt.jpg */; };
 		D7EA814E6812A3E28D56D453 /* food_chicken_wings.jpg in Resources */ = {isa = PBXBuildFile; fileRef = D7BB3C10142D4F670DEA84D1 /* food_chicken_wings.jpg */; };
 		D91C70EE307C41DBDDFCF686 /* food_burrito.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 85531DF3B37F7FBC82069473 /* food_burrito.jpg */; };
+		D942BA01A4E5AF37848FDEB9 /* KimiAPITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110C95C295ADB908A741DE54 /* KimiAPITests.swift */; };
 		DACF929FBCD902E36FC1FEE5 /* food_apple.jpg in Resources */ = {isa = PBXBuildFile; fileRef = A541C744B542B25941C3ED16 /* food_apple.jpg */; };
 		DB4E8B5466272D50A5C5E7F8 /* PlanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3275D640B2335D30EA73147 /* PlanViews.swift */; };
 		DC351BB153C800B68E9888A7 /* food_pbj_sandwich.jpg in Resources */ = {isa = PBXBuildFile; fileRef = D76C4D66F267D9C6EDDCC3F4 /* food_pbj_sandwich.jpg */; };
@@ -363,6 +364,7 @@
 		0EA87B022C6E581341FA1641 /* food_mac_and_cheese.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_mac_and_cheese.jpg; sourceTree = "<group>"; };
 		0F7F3A05BA1EAB05946ACF9E /* food_silken_tofu.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_silken_tofu.jpg; sourceTree = "<group>"; };
 		10FB245D96A49A3415844727 /* food_cake.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_cake.jpg; sourceTree = "<group>"; };
+		110C95C295ADB908A741DE54 /* KimiAPITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KimiAPITests.swift; sourceTree = "<group>"; };
 		1244ADA14E11E28D8980C5F1 /* food_flour.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_flour.jpg; sourceTree = "<group>"; };
 		13616423BCC2783F7184DF8B /* food_ginger.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_ginger.jpg; sourceTree = "<group>"; };
 		13A2D509663CC86C93D1DA08 /* food_lettuce.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_lettuce.jpg; sourceTree = "<group>"; };
@@ -1106,6 +1108,7 @@
 				691A145E5742D0E9632A8DBB /* CalculationTests.swift */,
 				15712AFD98B7AF405D115F04 /* CycleTests.swift */,
 				B10DD00FADF9E39922DB6110 /* FoodImageTests.swift */,
+				110C95C295ADB908A741DE54 /* KimiAPITests.swift */,
 				819093006130C800956069E3 /* WatchSyncTests.swift */,
 			);
 			path = FitnessAndHealthTests;
@@ -1535,6 +1538,7 @@
 				6CB9EF3488AAE5041A6CB37A /* CalculationTests.swift in Sources */,
 				B2F0C080E622713A362943C1 /* CycleTests.swift in Sources */,
 				971E8FD5E68F9BE0A22CE7F9 /* FoodImageTests.swift in Sources */,
+				D942BA01A4E5AF37848FDEB9 /* KimiAPITests.swift in Sources */,
 				DE527198E72733FF3B1CDCCD /* WatchSyncTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import PhotosUI
 
-/// 拍照识别（可选的 Claude 功能）：结果拆成规则化食材，可逐项修改状态和用量
+/// 拍照识别（可选的 Kimi 功能）：结果拆成规则化食材，可逐项修改状态和用量
 struct PhotoFoodView: View {
     @State var meal: MealType
     let date: Date
@@ -49,7 +49,7 @@ struct PhotoFoodView: View {
                         .disabled(loading)
                     }
                 } footer: {
-                    Text("照片会发送给 Claude 识别；结果拆成食材，并尽量对应到本地食物库。把餐具一起拍进去，估算更准。")
+                    Text("照片会发送给 Kimi 识别；结果拆成食材，并尽量对应到本地食物库。把餐具一起拍进去，估算更准。")
                 }
 
                 if recognized {
