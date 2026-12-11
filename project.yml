@@ -91,3 +91,9 @@ schemes:
     test:
       targets:
         - ZiLvTests
+  ZiLvWatch:
+    build:
+      targets:
+        ZiLvWatch: all
+    run:
+      config: Debug
