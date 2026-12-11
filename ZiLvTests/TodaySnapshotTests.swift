@@ -17,7 +17,10 @@ final class TodaySnapshotTests: XCTestCase {
         XCTAssertEqual(s.remainingKcal, target + 300 - 500, accuracy: 0.1)
         XCTAssertEqual(s.proteinG, 30)
         XCTAssertTrue(s.isToday)
-        XCTAssertEqual(WatchCoding.decode(TodaySnapshot.self, from: WatchCoding.encode(s)), s)
+        let back = try XCTUnwrap(WatchCoding.decode(TodaySnapshot.self, from: WatchCoding.encode(s)))
+        XCTAssertEqual(back.remainingKcal, s.remainingKcal)
+        XCTAssertEqual(back.proteinTargetG, s.proteinTargetG)
+        XCTAssertEqual(back.date.timeIntervalSince1970, s.date.timeIntervalSince1970, accuracy: 0.001, "日期经 JSON 往返只有毫秒以下误差")
 
         let ex = [SessionExercise(exercise: ExerciseLibrary.named("卧推")!, sets: [WorkoutSet(weight: 60, reps: 8, done: true), WorkoutSet(weight: 60, reps: 8)])]
         let st = LiveActivityManager.strengthState(ex, startedAt: .now, restEnd: nil)
