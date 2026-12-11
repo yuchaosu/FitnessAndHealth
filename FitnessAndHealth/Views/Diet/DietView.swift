@@ -111,6 +111,9 @@ struct FoodEntryRow: View {
     let entry: FoodEntry
     var body: some View {
         HStack {
+            FoodThumbnail(foodName: entry.ingredients.first?.name ?? entry.name,
+                          dishName: entry.name.contains("Popeyes") || entry.name.contains("Five Guys") || entry.name.contains("Cane") || entry.name.contains("McDonald") ? entry.name : nil,
+                          size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)
                 Text("\(Int(entry.grams)) g · \(entry.source.title)").font(.caption).foregroundStyle(.secondary)

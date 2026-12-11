@@ -57,6 +57,7 @@ struct RestaurantMenuView: View {
                     ForEach(items.filter { $0.category == c }) { item in
                         Button { selected = item } label: {
                             HStack {
+                                FoodThumbnail(dishName: item.name, category: item.category, remoteURL: item.imageURL, size: 44)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.displayName).foregroundStyle(.primary)
                                     Text(macroLine(item)).font(.caption).foregroundStyle(.secondary)
@@ -64,7 +65,9 @@ struct RestaurantMenuView: View {
                                 Spacer()
                                 Text("\(Int(item.calories)) 千卡").font(.subheadline.monospacedDigit()).foregroundStyle(.primary)
                             }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -123,6 +126,11 @@ struct RestaurantItemSheet: View {
         NavigationStack {
             Form {
                 Section {
+                    HStack {
+                        Spacer()
+                        FoodThumbnail(dishName: item.name, category: item.category, remoteURL: item.imageURL, size: 120)
+                        Spacer()
+                    }
                     Picker("餐次", selection: $meal) {
                         ForEach(MealType.allCases) { Text($0.title).tag($0) }
                     }

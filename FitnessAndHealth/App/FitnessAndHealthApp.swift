@@ -66,6 +66,10 @@ struct MainTabView: View {
             Tab("计划", systemImage: "list.bullet.clipboard", value: 4) { PlanView(profile: profile) }
         }
         .task {
+            #if DEBUG
+            // 调试截图：`-skipHealthAuth YES` 跳过「健康」授权弹窗
+            if UserDefaults.standard.bool(forKey: "skipHealthAuth") { return }
+            #endif
             if !health.hasRequestedAuthorization { await health.requestAuthorization() }
             await health.refreshToday()
             await BodyImporter.sync(context: context, profile: profile, health: health)
@@ -94,7 +98,7 @@ struct MainTabView: View {
 #endif
 
 #if DEBUG
-/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label` 直接打开某个界面，便于截图检查
+/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label|restaurant|credits` 直接打开某个界面，便于截图检查
 private struct DebugScreen: ViewModifier {
     let profile: UserProfile
     @State private var screen = UserDefaults.standard.string(forKey: "debugScreen")
@@ -119,6 +123,12 @@ private struct DebugScreen: ViewModifier {
                     name: "全麦苏打饼干", brand: "示例",
                     per100: Per100(kcal: 433, protein: 9, carbs: 68, fat: 14), sugar: 6.5, sodiumMg: 720,
                     servingGrams: 30)) { _ in }
+            case "restaurant":
+                if let r = RestaurantMenus.all.first(where: { $0.id == "popeyes" }) {
+                    NavigationStack { RestaurantMenuView(restaurant: r, meal: .lunch, date: .now) {} }
+                }
+            case "credits":
+                NavigationStack { ImageCreditsView() }
             case "food":
                 FoodAmountView(ingredient: FoodDatabase.named("鸡腿")!.ingredient(), meal: .lunch, date: .now)
             default:

@@ -128,6 +128,7 @@ struct ProfileView: View {
 
                 Section {
                     NavigationLink("AI 识别设置") { AISettingsView() }
+                    NavigationLink("图片来源与许可") { ImageCreditsView() }
                 } footer: {
                     Text("所有记录只保存在本机（SwiftData），不上传云端。只有在你使用 AI 识别时，照片或菜谱文字会发送给 Anthropic 进行分析。")
                 }
