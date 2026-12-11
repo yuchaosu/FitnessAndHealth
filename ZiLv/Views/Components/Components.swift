@@ -41,6 +41,47 @@ struct RingView: View {
     }
 }
 
+/// 首页预算圆环：整圈 = 当天预算（饮食目标，计入运动时再加运动消耗）
+/// 紫色 = 目标以内已摄入；浅橙 = 运动换来的额度；深橙 = 已用掉的运动额度；红色 = 超出预算（绕第二圈）
+struct BudgetRing: View {
+    var target: Double
+    var exercise: Double      // 计入预算的运动消耗（不计运动时为 0）
+    var intake: Double
+    var lineWidth: CGFloat = 14
+
+    static let exerciseColor = Color.orange
+    static let overColor = Color.red
+
+    var body: some View {
+        let budget = max(target + exercise, 1)
+        let t = target / budget
+        let eaten = intake / budget
+        ZStack {
+            Circle().stroke(Color.brand.opacity(0.13), lineWidth: lineWidth)
+            if exercise > 0 {
+                arc(from: t, to: 1, Self.exerciseColor.opacity(0.28))
+            }
+            arc(from: 0, to: min(eaten, t), Color.brand)
+            if eaten > t {
+                arc(from: t, to: min(eaten, 1), Self.exerciseColor)
+            }
+            if eaten > 1 {
+                arc(from: 0, to: min(eaten - 1, 1), Self.overColor)
+                    .shadow(color: .black.opacity(0.25), radius: 1.5)
+            }
+        }
+        .animation(.easeOut, value: intake)
+        .animation(.easeOut, value: exercise)
+    }
+
+    private func arc(from a: Double, to b: Double, _ color: Color) -> some View {
+        Circle()
+            .trim(from: max(0, a), to: max(max(0, a), min(1, b)))
+            .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
+            .rotationEffect(.degrees(-90))
+    }
+}
+
 struct MacroBar: View {
     var title: String
     var value: Double

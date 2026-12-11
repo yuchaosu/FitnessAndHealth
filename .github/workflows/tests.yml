@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -28,15 +28,10 @@ jobs:
           xcodebuild -version
           xcrun simctl list devices available | grep -E "iPhone 18 Pro " || true
 
-      - name: 检查工程文件与 project.yml 一致
+      - name: 生成 Xcode 工程（XcodeGen，工程文件不在仓库中）
         run: |
           brew install xcodegen
           xcodegen generate
-          if ! git diff --quiet -- ZiLv.xcodeproj; then
-            echo "::error::ZiLv.xcodeproj 与 project.yml 不一致，请在本地运行 xcodegen generate 后提交"
-            git diff --stat -- ZiLv.xcodeproj
-            exit 1
-          fi
 
       - name: 构建并运行测试
         run: |

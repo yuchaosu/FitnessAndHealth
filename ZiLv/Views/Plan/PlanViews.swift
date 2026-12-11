@@ -20,7 +20,7 @@ struct PlanView: View {
                         Text("根据你的目标（\(profile.goal.title)）、训练经验和可用时间生成一周计划")
                     } actions: {
                         Button("生成计划") { showSetup = true }.buttonStyle(.borderedProminent)
-                        Button("自己安排") { createBlank() }
+                        Button("自定义") { createBlank() }
                     }
                 }
             }
@@ -32,7 +32,7 @@ struct PlanView: View {
                 if !plans.isEmpty {
                     Menu("新计划") {
                         Button { showSetup = true } label: { Label("按目标自动生成", systemImage: "wand.and.stars") }
-                        Button { createBlank() } label: { Label("新建空白计划，自己安排", systemImage: "square.and.pencil") }
+                        Button { createBlank() } label: { Label("自定义", systemImage: "square.and.pencil") }
                     }
                 }
             }

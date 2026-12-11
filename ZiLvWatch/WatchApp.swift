@@ -77,7 +77,7 @@ extension WatchStore {
         case "training", "rest":
             start(day: day)
             toggleCurrentSet()
-            if screen == "rest" { startRest(90) }
+            if screen == "rest" { startRest(90) } else { skipRest() }
         case "summary":
             let ex = day.exercises.prefix(2).map { e in
                 WatchFinishedExercise(name: e.name, recordType: e.recordType, restSeconds: e.restSeconds,

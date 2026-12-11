@@ -1,8 +1,8 @@
 .DS_Store
 build/
 DerivedData/
-*.xcodeproj/xcuserdata/
-*.xcodeproj/project.xcworkspace/xcuserdata/
+# Xcode 工程由 XcodeGen 根据 project.yml 生成，不提交（克隆后先运行 xcodegen generate）
+*.xcodeproj/
 *.xcuserstate
 .claude/
 

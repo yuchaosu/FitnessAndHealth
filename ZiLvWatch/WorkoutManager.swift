@@ -34,6 +34,10 @@ final class WorkoutManager: NSObject {
 
     /// 开始训练（室内）
     func start(activityRaw: UInt, at date: Date) async {
+        #if DEBUG
+        // 截图：`-skipHealthAuth YES` 不启动体能训练会话（避免「健康」授权弹窗）
+        if UserDefaults.standard.bool(forKey: "skipHealthAuth") { return }
+        #endif
         guard HKHealthStore.isHealthDataAvailable(), session == nil else { return }
         await requestAuthorization()
         let config = HKWorkoutConfiguration()

@@ -38,20 +38,20 @@ struct TodayView: View {
                         .pickerStyle(.segmented)
                         HStack(spacing: 20) {
                             ZStack {
-                                RingView(progress: budget > 0 ? intake.calories / budget : 0)
+                                BudgetRing(target: targets.calories, exercise: countsExercise ? burned : 0, intake: intake.calories)
                                 VStack(spacing: 2) {
                                     Text(remaining >= 0 ? "还可以吃" : "已超出").font(.caption).foregroundStyle(.secondary)
                                     Text("\(Int(abs(remaining)))").font(.title.bold().monospacedDigit())
-                                        .foregroundStyle(remaining >= 0 ? Color.primary : Color.orange)
+                                        .foregroundStyle(remaining >= 0 ? Color.primary : BudgetRing.overColor)
                                     Text("千卡").font(.caption2).foregroundStyle(.secondary)
                                 }
                             }
                             .frame(width: 140, height: 140)
 
                             VStack(alignment: .leading, spacing: 10) {
-                                stat("饮食目标", targets.calories, "target")
-                                stat("已摄入", intake.calories, "fork.knife")
-                                stat(countsExercise ? "运动消耗" : "运动消耗（未计入）", burned, "flame")
+                                stat("饮食目标", targets.calories, "target", .secondary)
+                                stat("已摄入", intake.calories, "fork.knife", .brand)
+                                stat(countsExercise ? "运动消耗" : "运动消耗（未计入）", burned, "flame", BudgetRing.exerciseColor)
                             }
                         }
                         Text(countsExercise
@@ -167,9 +167,9 @@ struct TodayView: View {
         }
     }
 
-    private func stat(_ title: String, _ value: Double, _ icon: String) -> some View {
+    private func stat(_ title: String, _ value: Double, _ icon: String, _ color: Color) -> some View {
         HStack {
-            Image(systemName: icon).frame(width: 20).foregroundStyle(Color.brand)
+            Image(systemName: icon).frame(width: 20).foregroundStyle(color)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.caption).foregroundStyle(.secondary)
                 Text("\(Int(value)) 千卡").font(.subheadline.monospacedDigit())

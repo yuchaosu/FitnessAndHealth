@@ -39,6 +39,30 @@ enum DemoData {
             let day = start.adding(days: offset)
             if day > .now { break }
             let progress = Double(offset) / 420 // 越往后越自律
+            if Calendar.current.isDateInToday(day) {
+                // 今天用固定的一份完整食谱和一次跑步，截图里首页的「已摄入」更有代表性
+                let menu: [(MealType, String, Double)] = [
+                    (.breakfast, "鸡蛋", 100), (.breakfast, "牛奶", 250), (.breakfast, "全麦面包", 70),
+                    (.lunch, "米饭", 200), (.lunch, "宫保鸡丁", 220), (.lunch, "清炒时蔬", 200),
+                    (.snack, "苹果", 200),
+                    (.dinner, "米饭", 150), (.dinner, "鸡胸肉（熟）", 150), (.dinner, "西兰花", 200)
+                ]
+                for (meal, name, grams) in menu {
+                    guard let item = FoodDatabase.bestMatch(for: name) else { continue }
+                    let n = item.nutrition(grams: grams)
+                    let hour = [MealType.breakfast: 8, .lunch: 12, .dinner: 19, .snack: 16][meal]!
+                    let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: day)!
+                    context.insert(FoodEntry(date: date, meal: meal, name: item.name, grams: grams, calories: n.calories,
+                                             protein: n.protein, carbs: n.carbs, fat: n.fat, source: .database))
+                }
+                if let run = ExerciseLibrary.named("跑步") {
+                    let kcal = CalorieCalculator.exerciseCalories(met: run.met, minutes: 35, body: profile.body)
+                    let date = Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: day)!
+                    context.insert(WorkoutRecord(date: date, exerciseName: "跑步", category: run.category,
+                                                 durationMinutes: 35, met: run.met, calories: kcal))
+                }
+                continue
+            }
             for (meal, pool, countRange) in meals where Double.random(in: 0...1, using: &rng) < 0.92 {
                 let count = Int(Double.random(in: countRange.lowerBound...countRange.upperBound + 0.99, using: &rng))
                 for _ in 0..<count {

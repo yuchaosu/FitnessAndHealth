@@ -109,6 +109,7 @@ private struct DebugScreen: ViewModifier {
     @State private var screen = UserDefaults.standard.string(forKey: "debugScreen")
     @Query private var sessions: [WorkoutSession]
     @Query private var recipes: [Recipe]
+    @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }) private var plans: [WorkoutPlan]
 
     func body(content: Content) -> some View {
@@ -116,22 +117,45 @@ private struct DebugScreen: ViewModifier {
             screenView
                 // 调试页是直接全屏打开的，没有导航返回，左上角提供关闭按钮
                 .overlay(alignment: .topLeading) {
-                    Button { screen = nil } label: {
-                        Image(systemName: "xmark").font(.body.weight(.semibold))
-                            .frame(width: 36, height: 36)
-                            .background(.regularMaterial, in: Circle())
+                    // 截图时（-screenshotMode YES）不显示关闭按钮
+                    if !UserDefaults.standard.bool(forKey: "screenshotMode") {
+                        Button { screen = nil } label: {
+                            Image(systemName: "xmark").font(.body.weight(.semibold))
+                                .frame(width: 36, height: 36)
+                                .background(.regularMaterial, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.leading, 16)
+                        .accessibilityLabel("关闭调试页")
                     }
-                    .buttonStyle(.plain)
-                    .padding(.leading, 16)
-                    .accessibilityLabel("关闭调试页")
                 }
         }
+    }
+
+    static func sampleSession() -> WorkoutSession {
+        func ex(_ name: String, _ sets: [(Double, Int, Bool)], kind first: SetKind = .working) -> SessionExercise? {
+            guard let e = ExerciseLibrary.named(name) else { return nil }
+            var se = SessionExercise(exercise: e, sets: sets.enumerated().map { i, s in
+                WorkoutSet(kind: i == 0 ? first : .working, weight: s.0, reps: s.1, done: s.2)
+            })
+            se.restSeconds = 120
+            return se
+        }
+        let list = [ex("卧推", [(40, 10, true), (60, 8, true), (60, 8, true), (62.5, 6, false)], kind: .warmup),
+                    ex("哑铃推举", [(16, 10, false), (16, 10, false), (16, 10, false)]),
+                    ex("绳索下压", [(25, 12, false), (25, 12, false), (25, 12, false)])].compactMap { $0 }
+        return WorkoutSession(title: "上肢推", exercises: list, startedAt: .now.addingTimeInterval(-18 * 60))
     }
 
     @ViewBuilder private var screenView: some View {
             switch screen {
             case "session":
-                if let s = sessions.first(where: \.isActive) { SessionView(session: s, profile: profile) }
+                if let s = sessions.first(where: \.isActive) {
+                    SessionView(session: s, profile: profile)
+                } else {
+                    // 没有进行中的训练时生成一场示例（部分组已完成），便于截图
+                    Color.clear.onAppear { context.insert(Self.sampleSession()) }
+                }
             case "library":
                 NavigationStack { ExerciseDetailView(exercise: ExerciseLibrary.named("深蹲")!, profile: profile) }
             case "recipe":

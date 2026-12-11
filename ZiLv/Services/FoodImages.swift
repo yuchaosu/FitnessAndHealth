@@ -133,6 +133,10 @@ struct FoodThumbnail: View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.2))
         .task(id: remoteURL) {
+            #if DEBUG
+            // README 截图：`-noRemoteImages YES` 不加载官网图片（官网图片不能进仓库）
+            if UserDefaults.standard.bool(forKey: "noRemoteImages") { return }
+            #endif
             guard let s = remoteURL, let url = URL(string: s) else { return }
             remote = await RemoteImageCache.load(url)
         }
