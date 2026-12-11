@@ -223,7 +223,10 @@ enum TextRecognizer {
             let request = VNRecognizeTextRequest { req, err in
                 if let err { cont.resume(throwing: err); return }
                 let obs = (req.results as? [VNRecognizedTextObservation]) ?? []
-                cont.resume(returning: groupIntoLines(obs))
+                // Vision 坐标按显示方向归一化；横竖方向对调时宽高也对调
+                let sideways = [.left, .right, .leftMirrored, .rightMirrored].contains(orientation)
+                let w = CGFloat(sideways ? cg.height : cg.width), h = CGFloat(sideways ? cg.width : cg.height)
+                cont.resume(returning: groupIntoLines(obs, aspect: h > 0 ? w / h : 1))
             }
             request.recognitionLevel = .accurate
             request.recognitionLanguages = ["zh-Hans", "en-US"]
@@ -236,23 +239,65 @@ enum TextRecognizer {
     }
 
     /// 成分表是表格：同一行的"项目 / 数值 / NRV%"会被识别成多个文本块，按纵坐标归并成行
-    static func groupIntoLines(_ obs: [VNRecognizedTextObservation]) -> [String] {
-        let items = obs.compactMap { o -> (CGRect, String)? in
+    static func groupIntoLines(_ obs: [VNRecognizedTextObservation], aspect: CGFloat = 1) -> [String] {
+        groupIntoLines(obs.compactMap { o -> TextBlock? in
             guard let t = o.topCandidates(1).first?.string else { return nil }
-            return (o.boundingBox, t)
-        }
-        .sorted { $0.0.midY > $1.0.midY }
+            return TextBlock(text: t, box: o.boundingBox, bottomLeft: o.bottomLeft, bottomRight: o.bottomRight)
+        }, aspect: aspect)
+    }
 
-        var rows: [[(CGRect, String)]] = []
-        for item in items {
-            if let last = rows.last, let ref = last.first,
-               abs(ref.0.midY - item.0.midY) < max(ref.0.height, item.0.height) * 0.6 {
-                rows[rows.count - 1].append(item)
-            } else {
-                rows.append([item])
+    struct TextBlock {
+        var text: String
+        /// Vision 归一化坐标（原点在左下）
+        var box: CGRect
+        var bottomLeft: CGPoint
+        var bottomRight: CGPoint
+    }
+
+    /// 拍歪的照片：同一行左右两端高度不同。估计整张标签的倾斜后，把每块中心沿斜率"拉平"再按纵坐标归行；
+    /// 行的参考高度取已归入块的平均值。
+    /// 估计倾斜（按真实宽高比换算后的 dy/dx，aspect = 宽/高）。短词的角点常是水平的，不可靠；
+    /// 改用"块与块中心连线"投票：同一行左右两块的连线斜率都相同，会聚成众数；跨行的连线斜率分散。
+    /// 只考虑约 ±10° 以内的倾斜。
+    static func estimateSlope(_ blocks: [TextBlock], aspect: CGFloat = 1) -> CGFloat {
+        let binWidth: CGFloat = 0.01, limit: CGFloat = 0.18
+        var votes: [Int: [CGFloat]] = [:]
+        for i in blocks.indices {
+            for j in blocks.indices where j != i {
+                let a = blocks[i].box, b = blocks[j].box
+                let dx = b.midX - a.midX
+                // 只比较水平方向隔得足够开、高度相近（同一字号）的两块
+                guard dx > 0.15, abs(a.height - b.height) < max(a.height, b.height) * 0.5 else { continue }
+                let sl = (b.midY - a.midY) / (dx * aspect)
+                guard abs(sl) < limit else { continue }
+                votes[Int((sl / binWidth).rounded()), default: []].append(sl)
             }
         }
-        return rows.map { $0.sorted { $0.0.minX < $1.0.minX }.map(\.1).joined(separator: " ") }
+        guard let best = votes.max(by: { l, r in
+            // 票数多者胜；票数相同取更接近水平的
+            l.value.count != r.value.count ? l.value.count < r.value.count : abs(l.key) > abs(r.key)
+        }) else { return 0 }
+        // 合并相邻两格的票，取平均
+        let near = (best.key - 1...best.key + 1).flatMap { votes[$0] ?? [] }
+        return near.reduce(0, +) / CGFloat(near.count)
+    }
+
+    static func groupIntoLines(_ blocks: [TextBlock], aspect: CGFloat = 1) -> [String] {
+        let slope = estimateSlope(blocks, aspect: aspect)
+        func level(_ b: TextBlock) -> CGFloat { b.box.midY - slope * b.box.midX * aspect }
+
+        var rows: [(y: CGFloat, height: CGFloat, items: [TextBlock])] = []
+        for b in blocks.sorted(by: { level($0) > level($1) }) {
+            let y = level(b)
+            if let last = rows.last, abs(last.y - y) < max(last.height, b.box.height) * 0.6 {
+                let n = CGFloat(last.items.count)
+                rows[rows.count - 1].y = (last.y * n + y) / (n + 1)
+                rows[rows.count - 1].items.append(b)
+            } else {
+                rows.append((y, b.box.height, [b]))
+            }
+        }
+        return rows.map { $0.items.sorted { $0.box.minX < $1.box.minX }.map(\.text).joined(separator: " ") }
     }
 }
 

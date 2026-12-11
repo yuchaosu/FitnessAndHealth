@@ -1,0 +1,147 @@
+import XCTest
+import UIKit
+@testable import FitnessAndHealth
+
+/// Apple Vision 端到端：渲染营养成分表图片 → VNRecognizeTextRequest 识别 → 按行归并 → 解析数值
+final class VisionOCRTests: XCTestCase {
+
+    /// 按表格排版渲染标签：每行"项目 / 数值 / 百分比"分三列（真实标签就是这样，Vision 会识别成多个文本块）
+    private func renderLabel(_ rows: [[String]], title: String, rotation: CGFloat = 0, noisy: Bool = false) -> UIImage {
+        let size = CGSize(width: 720, height: 120 + CGFloat(rows.count) * 54)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 2
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let cg = ctx.cgContext
+            (noisy ? UIColor(white: 0.93, alpha: 1) : UIColor.white).setFill()
+            cg.fill(CGRect(origin: .zero, size: size))
+            if rotation != 0 {
+                cg.translateBy(x: size.width / 2, y: size.height / 2)
+                cg.rotate(by: rotation)
+                cg.translateBy(x: -size.width / 2, y: -size.height / 2)
+            }
+            let titleFont = UIFont.systemFont(ofSize: 40, weight: .black)
+            (title as NSString).draw(at: CGPoint(x: 40, y: 30), withAttributes: [.font: titleFont, .foregroundColor: UIColor.black])
+            let font = UIFont.systemFont(ofSize: 28, weight: .semibold)
+            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black]
+            for (i, row) in rows.enumerated() {
+                let y = 100 + CGFloat(i) * 54
+                cg.setFillColor(UIColor.black.cgColor)
+                cg.fill(CGRect(x: 40, y: y - 6, width: 640, height: 1.5))
+                let xs: [CGFloat] = [40, 380, 580]
+                for (j, cell) in row.enumerated() where j < xs.count {
+                    (cell as NSString).draw(at: CGPoint(x: xs[j], y: y + 6), withAttributes: attrs)
+                }
+            }
+            if noisy {
+                // 轻微噪点，模拟拍照
+                var rng = SystemRandomNumberGenerator()
+                for _ in 0..<4000 {
+                    let p = CGPoint(x: CGFloat.random(in: 0..<size.width, using: &rng), y: CGFloat.random(in: 0..<size.height, using: &rng))
+                    UIColor(white: CGFloat.random(in: 0.5...0.9, using: &rng), alpha: 0.5).setFill()
+                    cg.fill(CGRect(origin: p, size: CGSize(width: 1.5, height: 1.5)))
+                }
+            }
+        }
+    }
+
+    private let usRows = [
+        ["Serving size", "2/3 cup (55g)", ""],
+        ["Calories", "230", ""],
+        ["Total Fat", "8g", "10%"],
+        ["Saturated Fat", "1g", "5%"],
+        ["Trans Fat", "0g", ""],
+        ["Cholesterol", "0mg", "0%"],
+        ["Sodium", "160mg", "7%"],
+        ["Total Carbohydrate", "37g", "13%"],
+        ["Dietary Fiber", "4g", "14%"],
+        ["Total Sugars", "12g", ""],
+        ["Protein", "3g", ""],
+    ]
+
+    private let chinaRows = [
+        ["项目", "每100克", "NRV%"],
+        ["能量", "1520千焦", "18%"],
+        ["蛋白质", "6.5克", "11%"],
+        ["脂肪", "20.1克", "34%"],
+        ["碳水化合物", "55.0克", "18%"],
+        ["钠", "400毫克", "20%"],
+    ]
+
+    func testUSNutritionFactsFromImage() async throws {
+        let lines = try await TextRecognizer.lines(in: renderLabel(usRows, title: "Nutrition Facts"))
+        let r = NutritionLabelParser.parse(lines: lines)
+        XCTAssertEqual(r.format, "美国 Nutrition Facts", "识别行：\(lines)")
+        XCTAssertEqual(r.servingGrams, 55, "识别行：\(lines)")
+        let k = 100.0 / 55
+        XCTAssertEqual(r.per100.kcal, 230 * k, accuracy: 1, "识别行：\(lines)")
+        XCTAssertEqual(r.per100.fat, 8 * k, accuracy: 0.1)
+        XCTAssertEqual(r.per100.carbs, 37 * k, accuracy: 0.1)
+        XCTAssertEqual(r.per100.protein, 3 * k, accuracy: 0.1)
+        XCTAssertEqual(r.sodiumMg ?? -1, 160 * k, accuracy: 1)
+    }
+
+    func testChinaLabelFromImage() async throws {
+        let lines = try await TextRecognizer.lines(in: renderLabel(chinaRows, title: "营养成分表"))
+        let r = NutritionLabelParser.parse(lines: lines)
+        XCTAssertEqual(r.per100.kcal, 1520 / 4.184, accuracy: 1, "识别行：\(lines)")
+        XCTAssertEqual(r.per100.protein, 6.5, accuracy: 0.01, "识别行：\(lines)")
+        XCTAssertEqual(r.per100.fat, 20.1, accuracy: 0.01)
+        XCTAssertEqual(r.per100.carbs, 55.0, accuracy: 0.01)
+        XCTAssertEqual(r.sodiumMg ?? -1, 400, accuracy: 0.01)
+    }
+
+    /// 拍得歪一点、有噪点：中国标签仍应识别出主要数值
+    func testChinaLabelTiltedNoisyPhoto() async throws {
+        let img = renderLabel(chinaRows, title: "营养成分表", rotation: 3 * .pi / 180, noisy: true)
+        let lines = try await TextRecognizer.lines(in: img)
+        let r = NutritionLabelParser.parse(lines: lines)
+        XCTAssertEqual(r.per100.protein, 6.5, accuracy: 0.01, "识别行：\(lines)")
+        XCTAssertEqual(r.per100.carbs, 55.0, accuracy: 0.01, "识别行：\(lines)")
+        XCTAssertEqual(r.sodiumMg ?? -1, 400, accuracy: 0.01, "识别行：\(lines)")
+    }
+
+    func testUSLabelTiltedNoisyPhoto() async throws {
+        let img = renderLabel(usRows, title: "Nutrition Facts", rotation: -3 * .pi / 180, noisy: true)
+        let lines = try await TextRecognizer.lines(in: img)
+        let r = NutritionLabelParser.parse(lines: lines)
+        let k = 100.0 / 55
+        XCTAssertEqual(r.per100.kcal, 230 * k, accuracy: 1, "识别行：\(lines)")
+        XCTAssertEqual(r.per100.fat, 8 * k, accuracy: 0.1, "识别行：\(lines)")
+        XCTAssertEqual(r.sodiumMg ?? -1, 160 * k, accuracy: 1, "识别行：\(lines)")
+    }
+
+    func testUSLabelTilted6Degrees() async throws {
+        let img = renderLabel(usRows, title: "Nutrition Facts", rotation: -6 * .pi / 180)
+        let lines = try await TextRecognizer.lines(in: img)
+        let r = NutritionLabelParser.parse(lines: lines)
+        let k = 100.0 / 55
+        XCTAssertEqual(r.per100.fat, 8 * k, accuracy: 0.1, "识别行：\(lines)")
+        XCTAssertEqual(r.per100.carbs, 37 * k, accuracy: 0.1, "识别行：\(lines)")
+        XCTAssertEqual(r.sodiumMg ?? -1, 160 * k, accuracy: 1, "识别行：\(lines)")
+    }
+
+    func testChinaLabelTilted6Degrees() async throws {
+        let img = renderLabel(chinaRows, title: "营养成分表", rotation: 6 * .pi / 180)
+        let lines = try await TextRecognizer.lines(in: img)
+        let r = NutritionLabelParser.parse(lines: lines)
+        XCTAssertEqual(r.per100.fat, 20.1, accuracy: 0.01, "识别行：\(lines)")
+        XCTAssertEqual(r.sodiumMg ?? -1, 400, accuracy: 0.01, "识别行：\(lines)")
+    }
+}
+
+/// 条码查询联网测试：默认跳过（CI 不依赖外网）。本地运行：TEST_RUNNER_OFF_LIVE=1 xcodebuild test …
+final class OpenFoodFactsLiveTests: XCTestCase {
+    func testLookupRealBarcode() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["OFF_LIVE"] == "1", "联网测试默认跳过")
+        // Nutella 400 g（Open Food Facts 收录最完整的商品之一）
+        let r = try await OpenFoodFacts.lookup("3017620422003")
+        XCTAssertFalse(r.name.isEmpty)
+        XCTAssertEqual(r.per100.kcal, 539, accuracy: 15)
+        XCTAssertEqual(r.per100.fat, 30.9, accuracy: 2)
+        // 不存在的条码
+        do {
+            _ = try await OpenFoodFacts.lookup("0000000000017")
+            XCTFail("不存在的条码应报错")
+        } catch { }
+    }
+}
