@@ -105,7 +105,8 @@ enum CycleReminders {
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(idPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: pending)
         let enabled = enabledKinds
-        guard !enabled.isEmpty else { return }
+        guard !enabled.isEmpty, CycleSettings.isEnabled,
+              (try? context.fetch(FetchDescriptor<UserProfile>()))?.first?.sex == .female else { return }
         let days = CycleStore.allDays(context)
         guard !days.isEmpty else { return }
         let settings = await center.notificationSettings()

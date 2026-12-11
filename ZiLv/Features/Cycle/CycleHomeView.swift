@@ -252,7 +252,9 @@ enum CyclePreviewData {
     }
 
     @MainActor static func seed(_ context: ModelContext, today: Date = .now) {
-        let offsets = [-100, -71, -41, -12]
+        // 调试：`-cycleDemoShift N` 整体平移经期，查看首页经期提示的不同状态
+        let shift = UserDefaults.standard.integer(forKey: "cycleDemoShift")
+        let offsets = [-100, -71, -41, -12].map { $0 + shift }
         for (n, start) in offsets.enumerated() {
             for i in 0..<5 {
                 let flow: FlowLevel = i == 0 ? .medium : i == 1 ? .heavy : i == 4 ? .light : .medium

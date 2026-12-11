@@ -4,6 +4,7 @@ import Charts
 
 struct ProfileView: View {
     @Bindable var profile: UserProfile
+    @AppStorage(CycleSettings.enabledKey) private var cycleEnabled = true
     @Environment(\.modelContext) private var context
     @Environment(HealthKitManager.self) private var health
     @Query(sort: \WeightRecord.date) private var weights: [WeightRecord]
@@ -137,6 +138,15 @@ struct ProfileView: View {
                     }
                 } footer: {
                     Text("中国：GB 28050 营养标签、中国居民膳食指南；美国：FDA 营养标签 %DV 与营养声称、美国膳食指南（DGA）。影响成品成分分析和日历中的饮食建议。")
+                }
+
+                if profile.sex == .female {
+                    Section {
+                        Toggle("经期功能", isOn: $cycleEnabled)
+                            .onChange(of: cycleEnabled) { Task { await CycleReminders.reschedule(context) } }
+                    } footer: {
+                        Text("关闭后隐藏首页经期卡片和日历中的周期标签，停止经期提醒与「健康」经期同步；已记录的数据保留，重新开启即恢复。")
+                    }
                 }
 
                 Section {

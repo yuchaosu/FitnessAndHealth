@@ -78,3 +78,36 @@ final class CycleReminderTests: XCTestCase {
         XCTAssertEqual(Set(CycleReminders.Kind.allCases.map(\.defaultsKey)).count, 4)
     }
 }
+
+final class CycleNudgeTests: XCTestCase {
+    private let cal = Calendar(identifier: .gregorian)
+    private func d(_ y: Int, _ m: Int, _ day: Int) -> Date { cal.date(from: DateComponents(year: y, month: m, day: day))! }
+    private func add(_ n: Int, _ date: Date) -> Date { cal.date(byAdding: .day, value: n, to: date)! }
+    private func flows(_ starts: [Date], len: Int = 5) -> [(date: Date, flow: FlowLevel)] {
+        starts.flatMap { s in (0..<len).map { (add($0, s), FlowLevel.medium) } }
+    }
+    private let history = [Date]()
+
+    func testWindowBeforePredictedStart() {
+        let starts = [d(2026, 9, 7), d(2026, 10, 5), d(2026, 11, 2)]   // 下次 11 月 30 日
+        for (today, expected) in [(d(2026, 11, 27), nil), (d(2026, 11, 28), CycleNudge.State.soon(days: 2, start: d(2026, 11, 30))),
+                                  (d(2026, 11, 30), .soon(days: 0, start: d(2026, 11, 30))), (d(2026, 12, 2), .late(days: 2))] {
+            let p = CyclePredictor(flowDays: flows(starts), today: today, endedPeriodStart: d(2026, 11, 2), calendar: cal)
+            XCTAssertEqual(CycleNudge.state(p, endedPeriodStart: d(2026, 11, 2), today: today, calendar: cal), expected, "\(today)")
+        }
+    }
+
+    func testOngoingUntilPredictedEndThenHidden() {
+        // 12 月 1 日来了（只点了开始，没有逐天记录）
+        let f = flows([d(2026, 9, 7), d(2026, 10, 5), d(2026, 11, 2)]) + [(d(2026, 12, 1), FlowLevel.medium)]
+        let day3 = d(2026, 12, 3)
+        let p = CyclePredictor(flowDays: f, today: day3, calendar: cal)
+        XCTAssertEqual(CycleNudge.state(p, endedPeriodStart: nil, today: day3, calendar: cal),
+                       .ongoing(day: 3, start: d(2026, 12, 1), predictedEnd: d(2026, 12, 5)))
+        // 预测最后一天后 2 天仍可点结束，之后不再显示
+        let late = d(2026, 12, 8)
+        XCTAssertNil(CycleNudge.state(CyclePredictor(flowDays: f, today: late, calendar: cal), endedPeriodStart: nil, today: late, calendar: cal))
+        // 点了结束就不显示
+        XCTAssertNil(CycleNudge.state(p, endedPeriodStart: d(2026, 12, 1), today: day3, calendar: cal))
+    }
+}
