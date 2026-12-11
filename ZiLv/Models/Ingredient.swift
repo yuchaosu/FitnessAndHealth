@@ -18,6 +18,8 @@ struct Ingredient: Codable, Identifiable, Hashable {
     var unitGrams: Double
     var per100: Per100
     var source: IngredientSource
+    /// 每 100 g 的其他营养素（顺序见 Micro）；内置食物为空（查表），自建食物 / 快餐记录已知的几项
+    var extras: [Double?]? = nil
 
     var grams: Double { amount * gramsPerUnit(unit) }
 
@@ -115,7 +117,9 @@ final class CustomFood {
 
     func ingredient(amount: Double = 1) -> Ingredient {
         Ingredient(name: displayName, variant: variant, amount: amount, unit: unit, unitGrams: unitGrams,
-                   per100: per100, source: source)
+                   per100: per100, source: source,
+                   extras: Micros.partial([(.sugar, sugar), (.sodium, sodiumMg), (.saturatedFat, saturatedFat),
+                                           (.cholesterol, cholesterolMg), (.fiber, fiber)]))
     }
 }
 

@@ -221,7 +221,7 @@ struct ProfileView: View {
                     NavigationLink("AI 设置") { AISettingsView() }
                     NavigationLink("备份与导出") { BackupView() }
                     NavigationLink("缓存管理") { CacheSettingsView() }
-                    NavigationLink("图片来源与许可") { ImageCreditsView() }
+                    NavigationLink("数据与图片来源") { ImageCreditsView() }
                 } footer: {
                     Text("数据只保存在本机。")
                 }

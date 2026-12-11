@@ -24,8 +24,9 @@ struct RecipeListView: View {
                 if !list.isEmpty {
                     Section("我的菜谱") {
                         ForEach(list) { r in
+                            // 点菜谱直接进入「这次做饭」：各食材克重带出上次的，按这次实际用量改
                             NavigationLink {
-                                RecipeDetailView(recipe: r, meal: meal, date: date) { dismiss() }
+                                BatchEditorView(mode: .newBatch(r), meal: meal, date: date) { dismiss() }
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(r.name)
@@ -146,6 +147,7 @@ struct BatchEditorView: View {
     @State private var cookedWeight: Double = 0
     @State private var eatNow: Double = 1
     @State private var loaded = false
+    @State private var eatingLeftover: RecipeBatch?
 
     private var isEdit: Bool { if case .editBatch = mode { return true } else { return false } }
 
@@ -155,7 +157,23 @@ struct BatchEditorView: View {
             if case .newRecipe = mode {
                 Section { TextField("菜名（如：番茄牛腩）", text: $name) }
             }
-            IngredientListEditor(ingredients: $ingredients, title: "整锅食材")
+            if case .newBatch(let r) = mode {
+                Section {
+                    if let last = r.sortedBatches.first, last.portionsLeft > 0 {
+                        Button { eatingLeftover = last } label: {
+                            Label("吃上一锅剩下的（还剩 \(last.portionsLeft.cleanString) 份）", systemImage: "takeoutbag.and.cup.and.straw")
+                        }
+                    }
+                    NavigationLink {
+                        RecipeDetailView(recipe: r, meal: meal, date: date, onDone: onDone)
+                    } label: {
+                        Label("做过的每一锅（\(r.batches.count)）", systemImage: "clock.arrow.circlepath")
+                    }
+                } footer: {
+                    Text("下面是这次做饭的食材，克重带出上次的用量；按这次实际用量改，保存后菜谱更新为这次的用量。")
+                }
+            }
+            IngredientListEditor(ingredients: $ingredients, title: isEdit ? "这一锅的食材" : "这次做饭的食材")
             Section {
                 Stepper("整锅 \(servings.cleanString) 份", value: $servings, in: 1...30, step: 1)
                 LabeledContent("熟重（可选，克）") {
@@ -170,6 +188,10 @@ struct BatchEditorView: View {
                 LabeledContent("整锅", value: "\(Int(total.calories)) 千卡")
                 LabeledContent("每份", value: "\(Int(total.calories / max(servings, 1))) 千卡")
                 NutritionLine(n: total.scaled(1 / max(servings, 1)))
+            }
+            Section("每份营养素") {
+                GlycemicRows(ingredients: ingredients.map { $0.scaled(1 / max(servings, 1)) })
+                MicroNutrientRows(micros: ingredients.totalMicros.scaled(1 / max(servings, 1)))
             }
             if !isEdit {
                 Section {
@@ -189,6 +211,10 @@ struct BatchEditorView: View {
                 .disabled(ingredients.isEmpty || (isNew && name.trimmingCharacters(in: .whitespaces).isEmpty))
         }
         .onAppear(perform: load)
+        .sheet(item: $eatingLeftover) { b in
+            EatFromBatchView(batch: b, meal: meal, date: date) { onDone() }
+                .presentationDetents([.medium, .large])
+        }
     }
 
     private var isNew: Bool { if case .newRecipe = mode { return true } else { return false } }

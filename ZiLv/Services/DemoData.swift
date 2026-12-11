@@ -145,7 +145,12 @@ enum DemoData {
                                       sets: [WorkoutSet(kind: .warmup, weight: 40, reps: 10, done: true),
                                              WorkoutSet(weight: 80, reps: 8, done: true), WorkoutSet(), WorkoutSet()]),
                       SessionExercise(exercise: ExerciseLibrary.named("卧推")!, sets: [WorkoutSet(), WorkoutSet(), WorkoutSet()])]
-            context.insert(WorkoutSession(title: "腿 + 胸", exercises: ex, startedAt: .now.addingTimeInterval(-18 * 60)))
+            // `-sampleCardioFirst YES`：把有氧放在最前面，便于截图检查计时类动作
+            let cardio = UserDefaults.standard.bool(forKey: "sampleCardioFirst")
+                ? ["椭圆机", "划船机"].compactMap(ExerciseLibrary.named).map {
+                    SessionExercise(exercise: $0, sets: [WorkoutSet(seconds: 1200, distanceKm: $0.recordType == .distanceTime ? 4 : 0)])
+                } : []
+            context.insert(WorkoutSession(title: "腿 + 胸", exercises: cardio + ex, startedAt: .now.addingTimeInterval(-18 * 60)))
         }
     }
 
