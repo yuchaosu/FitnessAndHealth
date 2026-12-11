@@ -7,6 +7,9 @@ struct ProfileView: View {
     @Environment(\.modelContext) private var context
     @Environment(HealthKitManager.self) private var health
     @Query(sort: \WeightRecord.date) private var weights: [WeightRecord]
+    @State private var syncing = false
+    @State private var syncResult: String?
+    @State private var lastSync = UserDefaults.standard.object(forKey: HealthAutoSync.lastSyncKey) as? Date
     @State private var showEdit = false
     @State private var showWeight = false
     @AppStorage("exercise_goal_kcal") private var exerciseGoal: Double = 300
@@ -98,12 +101,28 @@ struct ProfileView: View {
                         health.autoSync = on
                         if on { Task { await HealthAutoSync.run(context: context, profile: profile, health: health) } }
                     }))
-                    Button("授权 / 检查\"健康\"权限") {
+                    Button {
                         Task {
+                            syncing = true
                             await health.requestAuthorization()
-                            await HealthAutoSync.run(context: context, profile: profile, health: health)
+                            let r = await HealthAutoSync.run(context: context, profile: profile, health: health, manual: true)
+                            syncing = false
+                            syncResult = r?.summary ?? "同步没有完成，请检查「健康」权限"
+                            lastSync = UserDefaults.standard.object(forKey: HealthAutoSync.lastSyncKey) as? Date
+                        }
+                    } label: {
+                        HStack {
+                            Text("立即同步")
+                            Spacer()
+                            if syncing { ProgressView() }
+                            else if let lastSync {
+                                Text(lastSync.formatted(.relative(presentation: .named))).font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
+                    .disabled(syncing)
+                    if let syncResult { Text(syncResult).font(.footnote).foregroundStyle(.secondary) }
+                    Button("授权 / 检查\"健康\"权限") { Task { await health.requestAuthorization() } }
                 } header: {
                     Text("Apple 健康")
                 } footer: {

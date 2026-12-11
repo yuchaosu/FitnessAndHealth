@@ -8,26 +8,44 @@ enum HealthAutoSync {
     private static let cycleKey = "health_cycle_import_last"
     private static var running = false
 
-    static func run(context: ModelContext, profile: UserProfile, health: HealthKitManager) async {
-        guard health.autoSync, health.isAvailable, !running else { return }
+    static let lastSyncKey = "health_last_sync"
+
+    struct Result {
+        var weights = 0, workouts = 0, cycleDays = 0
+        var summary: String {
+            var parts: [String] = []
+            if weights > 0 { parts.append("\(weights) 次称重") }
+            if workouts > 0 { parts.append("\(workouts) 条训练") }
+            if cycleDays > 0 { parts.append("\(cycleDays) 天经期记录") }
+            return parts.isEmpty ? "已是最新，没有新数据" : "新增 " + parts.joined(separator: "、")
+        }
+    }
+
+    /// 自动同步（开关打开时）；manual = true 为手动「立即同步」，不受开关限制
+    @discardableResult
+    static func run(context: ModelContext, profile: UserProfile, health: HealthKitManager, manual: Bool = false) async -> Result? {
+        guard (health.autoSync || manual), health.isAvailable, !running else { return nil }
         running = true
         defer { running = false }
+        var result = Result()
 
         // 身高
         if let h = await health.latestHeightCm(), h > 0 { profile.heightCm = h.rounded() }
         // 体重、体脂率、去脂体重（体脂秤等经「健康」同步的称重）
-        await BodyImporter.sync(context: context, profile: profile, health: health)
+        result.weights = await BodyImporter.sync(context: context, profile: profile, health: health)
         // 其他设备记录的体能训练
-        await importWorkouts(context: context, profile: profile, health: health)
-        // 经期记录（每天最多一次）
+        result.workouts = await importWorkouts(context: context, profile: profile, health: health)
+        // 经期记录（自动同步每天最多一次；手动同步每次都查）
         if profile.sex == .female {
             let last = UserDefaults.standard.object(forKey: cycleKey) as? Date
-            if last.map({ !Calendar.current.isDateInToday($0) }) ?? true {
-                _ = await CycleStore.importFromHealth(context)
+            if manual || (last.map { !Calendar.current.isDateInToday($0) } ?? true) {
+                result.cycleDays = await CycleStore.importFromHealth(context)
                 UserDefaults.standard.set(Date.now, forKey: cycleKey)
             }
         }
         try? context.save()
+        UserDefaults.standard.set(Date.now, forKey: lastSyncKey)
+        return result
     }
 
     /// 导入其他设备（如 Apple Watch 自带"体能训练"）的记录；本 App 写入的和已导入的按 UUID 跳过。
