@@ -11,7 +11,6 @@ struct ProfileView: View {
     @State private var showWeight = false
     @AppStorage("exercise_goal_kcal") private var exerciseGoal: Double = 300
     @AppStorage(NutritionStandard.storageKey) private var standardRaw = NutritionStandard.both.rawValue
-    @State private var importMessage: String?
 
     var body: some View {
         let body = profile.body
@@ -95,19 +94,14 @@ struct ProfileView: View {
                 }
 
                 Section {
-                    Toggle("自动同步到\"健康\"", isOn: Binding(get: { health.autoSync }, set: { health.autoSync = $0 }))
-                    Button("授权 / 检查\"健康\"权限") { Task { await health.requestAuthorization() } }
-                    Button("从\"健康\"更新身高体重") {
-                        Task {
-                            if let h = await health.latestHeightCm() { profile.heightCm = h.rounded() }
-                            if let w = await health.latestWeightKg() { profile.weightKg = (w * 10).rounded() / 10 }
-                        }
-                    }
-                    Button("导入体脂秤数据（近一年）") {
+                    Toggle("与\"健康\"自动同步", isOn: Binding(get: { health.autoSync }, set: { on in
+                        health.autoSync = on
+                        if on { Task { await HealthAutoSync.run(context: context, profile: profile, health: health) } }
+                    }))
+                    Button("授权 / 检查\"健康\"权限") {
                         Task {
                             await health.requestAuthorization()
-                            let n = await BodyImporter.sync(context: context, profile: profile, health: health, full: true)
-                            importMessage = n > 0 ? "导入了 \(n) 次称重" : "没有新的称重数据。请确认体脂秤 App 已打开「Apple 健康」同步。"
+                            await HealthAutoSync.run(context: context, profile: profile, health: health)
                         }
                     }
                 } header: {
@@ -138,9 +132,6 @@ struct ProfileView: View {
                 }
             }
             .navigationTitle("我的")
-            .alert("体脂秤数据", isPresented: Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
-                Button("好") {}
-            } message: { Text(importMessage ?? "") }
             .sheet(isPresented: $showEdit) { ProfileEditView(profile: profile) }
             .sheet(isPresented: $showWeight) {
                 WeightEntryView(initial: profile.weightKg) { kg, date in

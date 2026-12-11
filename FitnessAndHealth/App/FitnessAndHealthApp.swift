@@ -78,14 +78,13 @@ struct MainTabView: View {
             #endif
             if !health.hasRequestedAuthorization { await health.requestAuthorization() }
             await health.refreshToday()
-            await BodyImporter.sync(context: context, profile: profile, health: health)
+            await HealthAutoSync.run(context: context, profile: profile, health: health)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task {
                     await health.refreshToday()
-                    // 体脂秤（如 Renpho）同步到「健康」的新称重
-                    await BodyImporter.sync(context: context, profile: profile, health: health)
+                    await HealthAutoSync.run(context: context, profile: profile, health: health)
                 }
             }
         }

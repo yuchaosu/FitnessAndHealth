@@ -115,6 +115,7 @@
 		519751AC7CF222F1FA85D9EE /* food_hot_dog.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C7DD4E9F9332B21C3ED0E726 /* food_hot_dog.jpg */; };
 		5243578F6D8A60C8DC78E95B /* food_lean_beef.jpg in Resources */ = {isa = PBXBuildFile; fileRef = EFEBDE6D69F8D106FBE90AB6 /* food_lean_beef.jpg */; };
 		53574CF75B720B9B84FD4116 /* ff_cajun_fries.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 63A8444EE3092FC9F8517C1F /* ff_cajun_fries.jpg */; };
+		540CD17087B82F121E8FE28A /* HealthAutoSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD47F418E54435D94A34935A /* HealthAutoSync.swift */; };
 		5436C3C7743636421C252B9A /* ff_texas_toast.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 5111F475A1D3490B0C9BF3B6 /* ff_texas_toast.jpg */; };
 		550B9100A02D70D8C5C2E784 /* food_shredded_potato_stir_fry.jpg in Resources */ = {isa = PBXBuildFile; fileRef = D9F9F5798F12084D255E45ED /* food_shredded_potato_stir_fry.jpg */; };
 		55BFBF11D377B9B2D52D8EA5 /* BarPathMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A545C62A29E3B6D341F8D175 /* BarPathMetrics.swift */; };
@@ -600,6 +601,7 @@
 		CB1A18C47D9369B7EAAFD540 /* CyclePredictor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CyclePredictor.swift; sourceTree = "<group>"; };
 		CC221B1D98B156850CAC04D1 /* food_beef_jerky.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_beef_jerky.jpg; sourceTree = "<group>"; };
 		CC30975761999B034A9C8070 /* food_pomelo.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_pomelo.jpg; sourceTree = "<group>"; };
+		CD47F418E54435D94A34935A /* HealthAutoSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthAutoSync.swift; sourceTree = "<group>"; };
 		CE2F2786F987DC428221EA80 /* ff_fried_chicken.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = ff_fried_chicken.jpg; sourceTree = "<group>"; };
 		CE4564B2ADBC4DC51428D7E1 /* food_salmon.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_salmon.jpg; sourceTree = "<group>"; };
 		CE62FB84238B6AA2919ADF93 /* food_fried_chicken.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_fried_chicken.jpg; sourceTree = "<group>"; };
@@ -793,6 +795,7 @@
 				FEBD30B0B477B6588DDB5A7D /* DemoData.swift */,
 				2CC58D60AF0618319584F7CC /* FoodAIAnalyzer.swift */,
 				0B6749C634AB2966B2996871 /* FoodImages.swift */,
+				CD47F418E54435D94A34935A /* HealthAutoSync.swift */,
 				17AACFFBDF1EEEDC2831BFE1 /* HealthKitManager.swift */,
 				0AB3256057D0AB56F219223A /* KeychainStore.swift */,
 				B05F847AE1692808308BC417 /* KimiClient.swift */,
@@ -1526,6 +1529,7 @@
 				FBC3B112C96B4B67B894E6A0 /* FoodDatabase.swift in Sources */,
 				844858CBBCC716FE691B6C34 /* FoodImages.swift in Sources */,
 				D2721C8E230235053CDDFD65 /* FoodSearchView.swift in Sources */,
+				540CD17087B82F121E8FE28A /* HealthAutoSync.swift in Sources */,
 				0680F41C718B4541E5E495FD /* HealthKitManager.swift in Sources */,
 				8D45659954725DA35C0ECFCA /* Ingredient.swift in Sources */,
 				AB54A6C66C9AAF91513AC695 /* IngredientEditor.swift in Sources */,

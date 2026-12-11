@@ -8,7 +8,6 @@ struct WorkoutListView: View {
     @Query(sort: \WorkoutRecord.date, order: .reverse) private var records: [WorkoutRecord]
     @Query(sort: \WorkoutSession.startedAt, order: .reverse) private var sessions: [WorkoutSession]
     @State private var showPicker = false
-    @State private var importMessage: String?
     @State private var openSession: WorkoutSession?
 
     private var activeSession: WorkoutSession? { sessions.first { $0.isActive } }
@@ -88,7 +87,7 @@ struct WorkoutListView: View {
             .overlay {
                 if records.isEmpty {
                     ContentUnavailableView("还没有运动记录", systemImage: "figure.run",
-                                           description: Text("点右上角 + 记录，或从\"健康\"导入 Apple Watch 的训练"))
+                                           description: Text("点右上角 + 记录；其他设备的训练会自动从\"健康\"同步"))
                 }
             }
             // 分组列表默认在第一个分区上方留一大段空白；收窄，让内容紧贴标题（与首页、日历一致）
@@ -96,11 +95,7 @@ struct WorkoutListView: View {
             .navigationTitle("运动")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
-                // 标题与按钮同一行（inlineLarge），按钮都放在右侧
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { Task { await importFromHealth() } } label: {
-                        Label("从健康导入", systemImage: "square.and.arrow.down")
-                    }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { showPicker = true } label: { Label("快速记录有氧/运动", systemImage: "plus") }
                 }
             }
@@ -108,9 +103,6 @@ struct WorkoutListView: View {
                 ExercisePickerView(profile: profile)
             }
             .fullScreenCover(item: $openSession) { s in SessionView(session: s, profile: profile) }
-            .alert("导入结果", isPresented: Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
-                Button("好") {}
-            } message: { Text(importMessage ?? "") }
         }
     }
 
@@ -141,24 +133,6 @@ struct WorkoutListView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func importFromHealth() async {
-        await health.requestAuthorization()
-        let existing = Set(records.compactMap(\.healthWorkoutID))
-        let summaries = await health.recentWorkouts(days: 30)
-        var count = 0
-        for s in summaries where !existing.contains(s.id.uuidString) {
-            let ex = ExerciseLibrary.fromHealth(s.type)
-            // 设备记录了消耗就用设备值（通常基于心率，更准）；否则按 MET 与身体数据推算
-            let kcal = s.calories ?? CalorieCalculator.exerciseCalories(met: ex.met, minutes: s.durationMinutes, body: profile.body)
-            let r = WorkoutRecord(date: s.start, exerciseName: ex.name, category: ex.category,
-                                  durationMinutes: s.durationMinutes, met: ex.met, calories: kcal,
-                                  distanceKm: s.distanceKm ?? 0, note: "来自 \(s.sourceName)",
-                                  healthWorkoutID: s.id.uuidString, importedFromHealth: true)
-            context.insert(r)
-            count += 1
-        }
-        importMessage = count > 0 ? "已导入最近 30 天的 \(count) 条体能训练" : "没有新的体能训练可导入（已排除本 App 写入的记录）"
-    }
 }
 
 struct WorkoutRow: View {
