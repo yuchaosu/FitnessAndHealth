@@ -1,6 +1,6 @@
 import SwiftUI
 import XCTest
-@testable import FitnessAndHealth
+@testable import ZiLv
 
 /// 将人体肌群图渲染为 PNG（写入临时目录），便于人工检查外观。不比对像素。
 @MainActor

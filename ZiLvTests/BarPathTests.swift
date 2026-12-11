@@ -1,7 +1,7 @@
 import XCTest
 import AVFoundation
 import CoreGraphics
-@testable import FitnessAndHealth
+@testable import ZiLv
 
 final class BarPathTests: XCTestCase {
 

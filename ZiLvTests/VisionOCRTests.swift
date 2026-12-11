@@ -1,6 +1,6 @@
 import XCTest
 import UIKit
-@testable import FitnessAndHealth
+@testable import ZiLv
 
 /// 固定种子的伪随机数，保证每次生成的"噪点照片"相同、测试可重复
 struct SeededRNG: RandomNumberGenerator {

@@ -2,7 +2,7 @@ import SwiftUI
 import WatchKit
 
 @main
-struct FitnessAndHealthWatchApp: App {
+struct ZiLvWatchApp: App {
     @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
 
     var body: some Scene {

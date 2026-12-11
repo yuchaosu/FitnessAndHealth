@@ -1,7 +1,7 @@
 import XCTest
 import SwiftUI
 import SwiftData
-@testable import FitnessAndHealth
+@testable import ZiLv
 
 final class CycleTests: XCTestCase {
     private var cal: Calendar = {

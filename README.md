@@ -200,7 +200,7 @@ API Key 保存在本机钥匙串，不随 iCloud 同步。
 ```bash
 brew install xcodegen      # 仅首次
 xcodegen generate          # 修改 project.yml 或增删源文件后重新生成
-open FitnessAndHealth.xcodeproj
+open ZiLv.xcodeproj
 ```
 
 - **模拟器**：选择 iPhone 模拟器后按 ⌘R。模拟器构建不签名，「健康」相关功能不会生效；实时扫条码也需要真机，模拟器上可以手动输入条码号。
@@ -209,10 +209,10 @@ open FitnessAndHealth.xcodeproj
 
 ### 测试
 
-每次推送到 `main` 或 `feature/**` 分支、以及每个 Pull Request，都会通过 [GitHub Actions](.github/workflows/tests.yml) 在 `xcode-27` 运行环境（Xcode 27.2，iPhone 18 Pro 模拟器 iOS 27.2）上自动运行全部测试，并检查 `FitnessAndHealth.xcodeproj` 与 `project.yml` 是否一致。本地运行：
+每次推送到 `main` 或 `feature/**` 分支、以及每个 Pull Request，都会通过 [GitHub Actions](.github/workflows/tests.yml) 在 `xcode-27` 运行环境（Xcode 27.2，iPhone 18 Pro 模拟器 iOS 27.2）上自动运行全部测试，并检查 `ZiLv.xcodeproj` 与 `project.yml` 是否一致。本地运行：
 
 ```bash
-xcodebuild test -project FitnessAndHealth.xcodeproj -scheme FitnessAndHealth \
+xcodebuild test -project ZiLv.xcodeproj -scheme ZiLv \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
 
@@ -241,7 +241,7 @@ README 中的截图就是用这些参数在 iPhone 18 Pro 模拟器上生成的�
 ### 目录结构
 
 ```
-FitnessAndHealth/
+ZiLv/
 ├── App/            入口、标签页、调试界面直达
 ├── Models/         SwiftData 模型：个人资料、饮食、运动、训练、菜谱、自建食物和动作
 ├── Data/           内置数据：食物库、动作库、动作指导
@@ -250,7 +250,7 @@ FitnessAndHealth/
 └── Features/
     ├── BarPath/    杠铃轨迹：跟踪、指标计算、界面
     └── Cycle/      经期记录与周期预测
-FitnessAndHealthTests/   单元测试与渲染测试
+ZiLvTests/   单元测试与渲染测试
 docs/                    使用说明书、截图
 project.yml              XcodeGen 工程配置（权限说明、HealthKit 能力等）
 ```

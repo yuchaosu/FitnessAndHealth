@@ -1,5 +1,5 @@
 import XCTest
-@testable import FitnessAndHealth
+@testable import ZiLv
 
 final class CalculationTests: XCTestCase {
     let male = BodyMetrics(sex: .male, age: 30, heightCm: 175, weightKg: 70)

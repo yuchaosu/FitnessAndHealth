@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct FitnessAndHealthApp: App {
+struct ZiLvApp: App {
     @State private var health = HealthKitManager.shared
     @Environment(\.scenePhase) private var scenePhase
 

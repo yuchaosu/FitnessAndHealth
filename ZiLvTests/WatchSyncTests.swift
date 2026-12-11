@@ -1,7 +1,7 @@
 import XCTest
 import SwiftData
 import HealthKit
-@testable import FitnessAndHealth
+@testable import ZiLv
 
 @MainActor
 final class WatchSyncTests: XCTestCase {

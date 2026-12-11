@@ -32,9 +32,9 @@ jobs:
         run: |
           brew install xcodegen
           xcodegen generate
-          if ! git diff --quiet -- FitnessAndHealth.xcodeproj; then
-            echo "::error::FitnessAndHealth.xcodeproj 与 project.yml 不一致，请在本地运行 xcodegen generate 后提交"
-            git diff --stat -- FitnessAndHealth.xcodeproj
+          if ! git diff --quiet -- ZiLv.xcodeproj; then
+            echo "::error::ZiLv.xcodeproj 与 project.yml 不一致，请在本地运行 xcodegen generate 后提交"
+            git diff --stat -- ZiLv.xcodeproj
             exit 1
           fi
 
@@ -42,8 +42,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test \
-            -project FitnessAndHealth.xcodeproj \
-            -scheme FitnessAndHealth \
+            -project ZiLv.xcodeproj \
+            -scheme ZiLv \
             -destination "$DESTINATION" \
             -derivedDataPath build \
             -resultBundlePath TestResults.xcresult \

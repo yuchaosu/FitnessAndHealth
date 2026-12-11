@@ -16,10 +16,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "1A13AAD4D3591F10E26A4361"
-               BuildableName = "FitnessAndHealth.app"
-               BlueprintName = "FitnessAndHealth"
-               ReferencedContainer = "container:FitnessAndHealth.xcodeproj">
+               BlueprintIdentifier = "E59633BF766C8778978666D8"
+               BuildableName = "ZiLv.app"
+               BlueprintName = "ZiLv"
+               ReferencedContainer = "container:ZiLv.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -30,10 +30,10 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "54F3DC175EA0698BCF3A6A99"
-               BuildableName = "FitnessAndHealthTests.xctest"
-               BlueprintName = "FitnessAndHealthTests"
-               ReferencedContainer = "container:FitnessAndHealth.xcodeproj">
+               BlueprintIdentifier = "03AD5820D4AEF992F8263ACA"
+               BuildableName = "ZiLvTests.xctest"
+               BlueprintName = "ZiLvTests"
+               ReferencedContainer = "container:ZiLv.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -47,10 +47,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "1A13AAD4D3591F10E26A4361"
-            BuildableName = "FitnessAndHealth.app"
-            BlueprintName = "FitnessAndHealth"
-            ReferencedContainer = "container:FitnessAndHealth.xcodeproj">
+            BlueprintIdentifier = "E59633BF766C8778978666D8"
+            BuildableName = "ZiLv.app"
+            BlueprintName = "ZiLv"
+            ReferencedContainer = "container:ZiLv.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -59,10 +59,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "54F3DC175EA0698BCF3A6A99"
-               BuildableName = "FitnessAndHealthTests.xctest"
-               BlueprintName = "FitnessAndHealthTests"
-               ReferencedContainer = "container:FitnessAndHealth.xcodeproj">
+               BlueprintIdentifier = "03AD5820D4AEF992F8263ACA"
+               BuildableName = "ZiLvTests.xctest"
+               BlueprintName = "ZiLvTests"
+               ReferencedContainer = "container:ZiLv.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -83,10 +83,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "1A13AAD4D3591F10E26A4361"
-            BuildableName = "FitnessAndHealth.app"
-            BlueprintName = "FitnessAndHealth"
-            ReferencedContainer = "container:FitnessAndHealth.xcodeproj">
+            BlueprintIdentifier = "E59633BF766C8778978666D8"
+            BuildableName = "ZiLv.app"
+            BlueprintName = "ZiLv"
+            ReferencedContainer = "container:ZiLv.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -100,10 +100,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "1A13AAD4D3591F10E26A4361"
-            BuildableName = "FitnessAndHealth.app"
-            BlueprintName = "FitnessAndHealth"
-            ReferencedContainer = "container:FitnessAndHealth.xcodeproj">
+            BlueprintIdentifier = "E59633BF766C8778978666D8"
+            BuildableName = "ZiLv.app"
+            BlueprintName = "ZiLv"
+            ReferencedContainer = "container:ZiLv.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

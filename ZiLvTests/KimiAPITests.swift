@@ -1,6 +1,6 @@
 import XCTest
 import UIKit
-@testable import FitnessAndHealth
+@testable import ZiLv
 
 /// Kimi 接口的请求构造与响应解析（不联网）
 final class KimiAPITests: XCTestCase {

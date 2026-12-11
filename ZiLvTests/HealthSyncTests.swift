@@ -1,5 +1,5 @@
 import XCTest
-@testable import FitnessAndHealth
+@testable import ZiLv
 
 @MainActor
 final class HealthSyncTests: XCTestCase {

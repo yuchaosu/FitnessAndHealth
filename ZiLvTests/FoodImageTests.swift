@@ -1,5 +1,5 @@
 import XCTest
-@testable import FitnessAndHealth
+@testable import ZiLv
 
 final class FoodImageTests: XCTestCase {
     func testEveryFoodHasBundledImageWithLicense() {

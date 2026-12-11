@@ -1,6 +1,6 @@
 import XCTest
 import SwiftData
-@testable import FitnessAndHealth
+@testable import ZiLv
 
 @MainActor
 final class PlanEditTests: XCTestCase {
