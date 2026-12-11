@@ -47,8 +47,6 @@ struct ProfileView: View {
                     }
                 } header: {
                     Text("身体指标")
-                } footer: {
-                    Text("每日运动目标用于日历中的运动圆环。")
                 }
 
                 Section {
@@ -115,7 +113,7 @@ struct ProfileView: View {
                 } header: {
                     Text("Apple 健康")
                 } footer: {
-                    Text("写入：体能训练、活动能量、饮食热量与三大营养素、体重。读取：步数、活动能量、心率、身高体重、体脂率（体脂秤经「健康」同步）、其他设备的体能训练。Renpho 等体脂秤：在其 App 中打开 Apple 健康同步，本 App 打开时会自动导入新的称重。如需修改权限，请到「设置 → 健康 → 数据访问与设备」。")
+                    Text("Renpho 等体脂秤：在其 App 中打开 Apple 健康同步。")
                 }
 
                 Section {
@@ -123,7 +121,7 @@ struct ProfileView: View {
                         ForEach(NutritionStandard.allCases) { Text($0.title).tag($0.rawValue) }
                     }
                 } footer: {
-                    Text("中国：GB 28050 营养标签、中国居民膳食指南；美国：FDA 营养标签 %DV 与营养声称、美国膳食指南（DGA）。影响成品成分分析和日历中的饮食建议。")
+                    Text("中国：GB 28050　美国：FDA %DV")
                 }
 
                 Section {
@@ -136,7 +134,7 @@ struct ProfileView: View {
                     NavigationLink("AI 识别设置") { AISettingsView() }
                     NavigationLink("图片来源与许可") { ImageCreditsView() }
                 } footer: {
-                    Text("所有记录只保存在本机（SwiftData），不上传云端。只有在你使用 AI 拍照识别时，照片和补充说明会发送给 Kimi（Moonshot AI）进行分析。")
+                    Text("数据只保存在本机。")
                 }
             }
             .navigationTitle("我的")
@@ -243,7 +241,7 @@ struct AISettingsView: View {
             } header: {
                 Text("Kimi 开放平台")
             } footer: {
-                Text("国际版和中国版是两个独立平台，API Key 不能混用：在哪个平台创建的 Key，就选哪个。")
+                Text("Key 只能用于创建它的平台。")
             }
             Section {
                 SecureField("sk-…", text: $apiKey)
@@ -275,7 +273,7 @@ struct AISettingsView: View {
             } header: {
                 Text("Kimi API Key")
             } footer: {
-                Text("Key 只保存在本机钥匙串（不随 iCloud 同步）。拍照识别时，照片和补充说明会发送到 Kimi（Moonshot AI）的服务器。")
+                Text("照片会发送给 Kimi 识别；Key 只存在本机钥匙串。")
             }
             Section {
                 Picker("模型", selection: $model) {
@@ -285,8 +283,6 @@ struct AISettingsView: View {
                 .labelsHidden()
             } header: {
                 Text("识别模型")
-            } footer: {
-                Text("两款模型都支持识图。按 token 计费，价格以开放平台为准。")
             }
         }
         .navigationTitle("AI 识别设置")
@@ -301,9 +297,9 @@ struct AISettingsView: View {
         if let r = await FoodAIAnalyzer.detectRegion(apiKey: key) {
             region = r.rawValue
             KeychainStore.set(key, for: FoodAIAnalyzer.apiKeyAccount)
-            checkResult = "Key 有效，属于\(r.title)，已自动选择并保存。"
+            checkResult = "Key 有效（\(r.title)），已保存。"
         } else {
-            checkResult = "两个平台都没有通过验证。请检查 Key 是否完整、是否已停用，以及网络是否正常。"
+            checkResult = "验证没有通过，请检查 Key 和网络。"
         }
     }
 }
