@@ -98,7 +98,7 @@ struct MainTabView: View {
 #endif
 
 #if DEBUG
-/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label|restaurant|credits` 直接打开某个界面，便于截图检查
+/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label|restaurant|credits`（restaurant 可配 `-debugRestaurant mcdonalds|popeyes|fiveguys|canes`） 直接打开某个界面，便于截图检查
 private struct DebugScreen: ViewModifier {
     let profile: UserProfile
     @State private var screen = UserDefaults.standard.string(forKey: "debugScreen")
@@ -140,7 +140,7 @@ private struct DebugScreen: ViewModifier {
                     per100: Per100(kcal: 433, protein: 9, carbs: 68, fat: 14), sugar: 6.5, sodiumMg: 720,
                     servingGrams: 30)) { _ in }
             case "restaurant":
-                if let r = RestaurantMenus.all.first(where: { $0.id == "popeyes" }) {
+                if let r = RestaurantMenus.all.first(where: { $0.id == (UserDefaults.standard.string(forKey: "debugRestaurant") ?? "popeyes") }) {
                     NavigationStack { RestaurantMenuView(restaurant: r, meal: .lunch, date: .now) {} }
                 }
             case "credits":
