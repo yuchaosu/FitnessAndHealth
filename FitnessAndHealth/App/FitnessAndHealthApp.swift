@@ -9,6 +9,8 @@ struct FitnessAndHealthApp: App {
         WindowGroup {
             RootView()
                 .environment(health)
+                // 日期、星期等统一按简体中文格式显示
+                .environment(\.locale, Locale(identifier: "zh_CN"))
         }
         // 所有数据保存在本机 App 沙盒中的 SwiftData 数据库，不上云
         .modelContainer(for: [UserProfile.self, FoodEntry.self, WorkoutRecord.self,
@@ -72,7 +74,7 @@ struct MainTabView: View {
 #endif
 
 #if DEBUG
-/// 调试：启动参数 `-debugScreen session|library|recipe|food` 直接打开某个界面，便于截图检查
+/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label` 直接打开某个界面，便于截图检查
 private struct DebugScreen: ViewModifier {
     let profile: UserProfile
     @State private var screen = UserDefaults.standard.string(forKey: "debugScreen")
@@ -90,6 +92,13 @@ private struct DebugScreen: ViewModifier {
                 if let r = recipes.first {
                     NavigationStack { BatchEditorView(mode: .newBatch(r), meal: .dinner, date: .now) {} }
                 }
+            case "cycle":
+                NavigationStack { CycleHomeView() }
+            case "label":
+                CustomFoodFormView(prefill: LabelReading(
+                    name: "全麦苏打饼干", brand: "示例",
+                    per100: Per100(kcal: 433, protein: 9, carbs: 68, fat: 14), sugar: 6.5, sodiumMg: 720,
+                    servingGrams: 30)) { _ in }
             case "food":
                 FoodAmountView(ingredient: FoodDatabase.named("鸡腿")!.ingredient(), meal: .lunch, date: .now)
             default:

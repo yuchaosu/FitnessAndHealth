@@ -71,6 +71,11 @@ enum DemoData {
         profile.weightKg = (weight * 10).rounded() / 10
         seedTraining(context, start: start)
         seedFood(context)
+        context.insert(PlanGenerator.generate(
+            options: PlanOptions(goal: profile.goal, experience: .intermediate, daysPerWeek: 4,
+                                 minutesPerSession: 60, hasGym: true),
+            profile: profile))
+        CyclePreviewData.seed(context)
         try? context.save()
     }
 
