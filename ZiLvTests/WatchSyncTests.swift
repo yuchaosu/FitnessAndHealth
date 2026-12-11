@@ -77,14 +77,14 @@ final class WatchSyncTests: XCTestCase {
         let decoded = try XCTUnwrap(WatchCoding.decode(WatchPlanPayload.self, from: WatchCoding.encode(payload)))
         XCTAssertEqual(decoded.days, payload.days)
 
-        // 初始组：按计划组数，带入上次同一组的重量和次数
+        // 初始组：按上次实际完成的组（组数、类型、重量、次数），可以再改
         let bench = payload.days[0].exercises[0]
         let sets = bench.initialSets(previous: payload.previousSets["卧推"] ?? [])
-        XCTAssertEqual(sets.count, 3)
+        XCTAssertEqual(sets.count, 2, "组数跟上次完成的组数")
+        XCTAssertEqual(sets[0].kind, .warmup)
         XCTAssertEqual(sets[0].weight, 40)
         XCTAssertEqual(sets[1].weight, 60)
-        XCTAssertEqual(sets[2].weight, 60, "超出上次组数时沿用最后一组")
-        XCTAssertEqual(sets[2].reps, 8)
+        XCTAssertEqual(sets[1].reps, 8)
         XCTAssertFalse(sets.contains(where: \.done))
         // 没有上次记录时用计划次数
         XCTAssertEqual(bench.initialSets(previous: []).map(\.reps), [8, 8, 8])
@@ -268,5 +268,92 @@ final class TrainingEditsTests: XCTestCase {
                                         .addExercise(pe("硬拉"), previous: []), .removeExercise(index: 2), .removeSet(exercise: 0, set: 1),
                                         .setRest(exercise: 1, seconds: 150)]
         for c in cmds { XCTAssertEqual(WatchCoding.decode(WatchLiveCommand.self, from: WatchCoding.encode(c)), c) }
+    }
+}
+
+@MainActor
+final class PhoneSessionBridgeTests: XCTestCase {
+    private func session() -> [SessionExercise] {
+        [SessionExercise(exercise: ExerciseLibrary.named("卧推")!, sets: [WorkoutSet(weight: 60, reps: 8, done: true), WorkoutSet(weight: 60, reps: 8), WorkoutSet(weight: 60, reps: 8)]),
+         SessionExercise(exercise: ExerciseLibrary.named("深蹲")!, sets: [WorkoutSet(weight: 80, reps: 5), WorkoutSet(weight: 80, reps: 5)])]
+    }
+
+    func testRoundTripThroughWatchFormatKeepsMetadata() {
+        var ex = session()
+        ex[0].note = "肩膀注意"
+        let w = PhoneSessionBridge.watchExercises(ex)
+        XCTAssertEqual(w.map(\.name), ["卧推", "深蹲"])
+        XCTAssertEqual(w[0].sets.filter(\.done).count, 1)
+        var edited = w
+        edited[0].sets[1].done = true
+        edited[0].sets[1].weight = 62.5
+        edited.swapAt(0, 1)   // 手表上调整了顺序
+        let back = PhoneSessionBridge.sessionExercises(edited, existing: ex)
+        XCTAssertEqual(back.map(\.name), ["深蹲", "卧推"])
+        XCTAssertEqual(back[1].note, "肩膀注意", "保留 iPhone 上的备注等信息")
+        XCTAssertEqual(back[1].sets[1].weight, 62.5)
+        XCTAssertTrue(back[1].sets[1].done)
+        XCTAssertEqual(back[1].met, ex[0].met)
+    }
+
+    func testCurrentIsFirstUnfinishedSet() {
+        let (c, s) = PhoneSessionBridge.current(session())
+        XCTAssertEqual(c, 0); XCTAssertEqual(s, 1)
+    }
+
+    func testApplyCommandsOnPhoneSession() {
+        var ex = session()
+        var end: Date?
+        var total = 90.0
+        PhoneSessionBridge.apply(.toggleSet(exercise: 0, set: 1), to: &ex, restEnd: &end, restTotal: &total)
+        XCTAssertTrue(ex[0].sets[1].done)
+        XCTAssertNotNil(end, "完成一组开始休息")
+        PhoneSessionBridge.apply(.skipRest, to: &ex, restEnd: &end, restTotal: &total)
+        XCTAssertNil(end)
+        PhoneSessionBridge.apply(.startRest(seconds: 120), to: &ex, restEnd: &end, restTotal: &total)
+        XCTAssertEqual(total, 120)
+        PhoneSessionBridge.apply(.editRemaining(exercise: 1, weight: 85, reps: 4), to: &ex, restEnd: &end, restTotal: &total)
+        XCTAssertEqual(ex[1].sets.map(\.weight), [85, 85])
+        PhoneSessionBridge.apply(.moveExercise(from: 1, to: 0), to: &ex, restEnd: &end, restTotal: &total)
+        XCTAssertEqual(ex.map(\.name), ["深蹲", "卧推"])
+        PhoneSessionBridge.apply(.setRest(exercise: 0, seconds: 150), to: &ex, restEnd: &end, restTotal: &total)
+        XCTAssertEqual(ex[0].restSeconds, 150)
+        PhoneSessionBridge.apply(.addSet(exercise: 0), to: &ex, restEnd: &end, restTotal: &total)
+        XCTAssertEqual(ex[0].sets.count, 3)
+        PhoneSessionBridge.apply(.removeSet(exercise: 0, set: 2), to: &ex, restEnd: &end, restTotal: &total)
+        XCTAssertEqual(ex[0].sets.count, 2)
+        PhoneSessionBridge.apply(.addExercise(WatchPlanExercise(name: "硬拉", recordType: .weightReps, sets: 3, reps: 5, seconds: 0, restSeconds: 120, met: 6, isStrength: true, healthActivityRaw: 50, prescription: ""), previous: []),
+                                 to: &ex, restEnd: &end, restTotal: &total)
+        XCTAssertEqual(ex.last?.name, "硬拉")
+    }
+
+    func testPhoneStateCarriesOriginAndPrevious() throws {
+        let s = WatchLiveState(uid: "p1", title: "上肢", startedAt: .now, elapsed: 0, sentAt: .now, heartRate: 0, activeEnergy: 0,
+                               exercises: PhoneSessionBridge.watchExercises(session()), current: 0, currentSet: 1, restEnd: nil,
+                               restTotal: 90, isPaused: false, origin: .phone, previousSets: ["卧推": [WatchSetDTO(weight: 57.5, reps: 8, done: true)]])
+        let d = try XCTUnwrap(WatchCoding.decode(WatchLiveState.self, from: WatchCoding.encode(s)))
+        XCTAssertEqual(d.origin, .phone)
+        XCTAssertEqual(d.previousSets?["卧推"]?.first?.weight, 57.5)
+        XCTAssertEqual(WatchCoding.decode(WatchLiveCommand.self, from: WatchCoding.encode(WatchLiveCommand.syncTraining(exercises: s.exercises, current: 1, currentSet: 0))),
+                       .syncTraining(exercises: s.exercises, current: 1, currentSet: 0))
+    }
+}
+
+final class FollowLastSessionTests: XCTestCase {
+    func testInitialSetsFollowLastSessionCountKindsAndNumbers() {
+        let pe = WatchPlanExercise(name: "卧推", recordType: .weightReps, sets: 3, reps: 10, seconds: 0, restSeconds: 90, met: 5,
+                                   isStrength: true, healthActivityRaw: 50, prescription: "")
+        // 没有记录：按计划 3 组 × 10 次
+        XCTAssertEqual(pe.initialSets(previous: []).map(\.reps), [10, 10, 10])
+        // 上次做了热身 + 4 组正式 + 1 个递减组
+        let prev = [WatchSetDTO(kind: .warmup, weight: 40, reps: 10, done: true)]
+            + (0..<4).map { _ in WatchSetDTO(weight: 62.5, reps: 8, done: true) }
+            + [WatchSetDTO(kind: .drop, weight: 45, reps: 12, done: true)]
+        let next = pe.initialSets(previous: prev)
+        XCTAssertEqual(next.count, 6, "组数跟上次")
+        XCTAssertEqual(next.map(\.kind), [.warmup, .working, .working, .working, .working, .drop])
+        XCTAssertEqual(next.map(\.weight), [40, 62.5, 62.5, 62.5, 62.5, 45])
+        XCTAssertEqual(next[1].reps, 8)
+        XCTAssertTrue(next.allSatisfy { !$0.done })
     }
 }

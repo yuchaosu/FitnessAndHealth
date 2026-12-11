@@ -55,6 +55,15 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
         session.sendMessage([WatchLiveState.key: data], replyHandler: nil, errorHandler: nil)
     }
 
+    /// 对 iPhone 上训练的操作
+    func sendPhoneCommand(_ c: WatchLiveCommand) {
+        guard let session, session.activationState == .activated, session.isReachable,
+              let data = WatchCoding.encode(c) else { return }
+        session.sendMessage([PhoneLive.commandKey: data], replyHandler: { _ in }, errorHandler: { error in
+            Self.log.error("操作未送达 iPhone：\(error.localizedDescription, privacy: .public)")
+        })
+    }
+
     func publishLiveEnded(uid: String) {
         guard let session, session.activationState == .activated, session.isReachable else { return }
         session.sendMessage([WatchLiveState.endedKey: uid], replyHandler: nil, errorHandler: nil)
@@ -139,8 +148,13 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let data = session.receivedApplicationContext[WatchPlanPayload.contextKey] as? Data
+        let live = session.receivedApplicationContext[PhoneLive.stateKey] as? Data
         Task { @MainActor in
             self.apply(data, clearIfMissing: false)
+            // 打开手表 App 时 iPhone 上已有进行中的训练：直接接上（超过 3 小时的旧状态不接）
+            if let s = WatchCoding.decode(WatchLiveState.self, from: live), Date.now.timeIntervalSince(s.sentAt) < 3 * 3600 {
+                WatchStore.shared.applyPhoneState(s)
+            }
             self.publishPending()
             self.flush()
         }
@@ -148,7 +162,24 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         let data = applicationContext[WatchPlanPayload.contextKey] as? Data
-        Task { @MainActor in self.apply(data, clearIfMissing: true) }
+        let live = applicationContext[PhoneLive.stateKey] as? Data
+        Task { @MainActor in
+            self.apply(data, clearIfMissing: true)
+            if let s = WatchCoding.decode(WatchLiveState.self, from: live) {
+                WatchStore.shared.applyPhoneState(s)
+            } else {
+                WatchStore.shared.phoneLiveCleared()
+            }
+        }
+    }
+
+    /// iPhone 上训练的实时状态（不需要回执）
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if let d = message[PhoneLive.stateKey] as? Data {
+            Task { @MainActor in if let s = WatchCoding.decode(WatchLiveState.self, from: d) { WatchStore.shared.applyPhoneState(s) } }
+        } else if let uid = message[PhoneLive.endedKey] as? String {
+            Task { @MainActor in WatchStore.shared.endPhoneMirror(uid: uid) }
+        }
     }
 
     /// iPhone 发来的请求（目前只有"立即补发待同步的训练"）

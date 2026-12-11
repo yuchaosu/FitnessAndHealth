@@ -125,7 +125,7 @@ private struct SetEntryPage: View {
         }
         .padding(.horizontal, 2)
         .navigationTitle(ex.name)
-        .heartRateToolbar(store.workout.heartRate)
+        .heartRateToolbar(store.displayHeartRate)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if focus == nil { focus = .primary } }
         .onChange(of: t.current) { focus = .primary }
@@ -286,7 +286,7 @@ private struct ExerciseListPage: View {
                 }
             }
             .navigationTitle("动作")
-            .heartRateToolbar(store.workout.heartRate)
+            .heartRateToolbar(store.displayHeartRate)
         }
     }
 }
@@ -313,13 +313,16 @@ private struct ControlsPage: View {
                     }
                     .buttonStyle(.bordered)
                 }
-                if !store.workout.isRunning {
+                if store.mirroringPhone {
+                    Text("iPhone 上的训练：在这里的操作会立即同步到 iPhone，结束后由 iPhone 保存")
+                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                } else if !store.workout.isRunning {
                     Text("未连接\"健康\"，只记录组数")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
             }
             .navigationTitle(store.training?.title ?? "训练")
-            .heartRateToolbar(store.workout.heartRate)
+            .heartRateToolbar(store.displayHeartRate)
         }
     }
 
@@ -352,7 +355,7 @@ private struct MetricsPage: View {
                     .font(.system(size: 38, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.yellow)
-                metric(store.workout.heartRate > 0 ? "\(Int(store.workout.heartRate))" : "--", "次/分",
+                metric(store.displayHeartRate > 0 ? "\(Int(store.displayHeartRate))" : "--", "次/分",
                        symbol: "heart.fill", color: .red)
                 metric("\(Int(store.workout.activeEnergy))", "千卡", symbol: "flame.fill", color: .orange)
                 metric("\(t?.doneSetCount ?? 0)", "组 · \(Int(WeightUnit.current.fromKg(t?.totalVolume ?? 0))) \(WeightUnit.current.symbol)", symbol: "dumbbell.fill", color: .brand)

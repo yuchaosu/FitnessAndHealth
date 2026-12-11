@@ -77,9 +77,11 @@ struct WatchPlanExercise: Codable, Hashable, Identifiable, Sendable {
 
     /// 开始训练时这个动作的初始组：按计划组数生成，优先带入上次同一组的成绩
     func initialSets(previous: [WatchSetDTO]) -> [WatchSetDTO] {
-        let count = max(sets, 1)
+        // 每次训练按上次实际做的组数和组类型（热身、递减等）开始；没有记录时按计划
+        let count = previous.isEmpty ? max(sets, 1) : previous.count
         return (0..<count).map { i in
             var s = WatchSetDTO()
+            if i < previous.count { s.kind = previous[i].kind }
             switch recordType {
             case .weightReps, .reps: s.reps = reps
             case .time: s.seconds = Double(seconds)
@@ -239,11 +241,25 @@ struct WatchLiveState: Codable, Sendable, Equatable {
     var restEnd: Date?
     var restTotal: Double
     var isPaused: Bool
+    /// 在哪台设备上开始的（旧数据没有 = 手表）
+    var origin: LiveOrigin? = nil
+    /// 动作名 → 上次的成绩（iPhone 开始的训练发给手表，用于「上次」提示）
+    var previousSets: [String: [WatchSetDTO]]? = nil
 
     var doneSetCount: Int { exercises.reduce(0) { $0 + $1.sets.filter(\.done).count } }
     var totalSetCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
     /// 在 now 时刻的已进行时间
     func elapsed(at now: Date) -> Double { isPaused ? elapsed : elapsed + max(0, now.timeIntervalSince(sentAt)) }
+}
+
+enum LiveOrigin: String, Codable, Sendable { case watch, phone }
+
+/// iPhone 上进行中的训练发给手表的键
+enum PhoneLive {
+    static let stateKey = "phoneLiveState"
+    static let endedKey = "phoneLiveEnded"
+    /// 手表对 iPhone 训练的操作
+    static let commandKey = "phoneLiveCommand"
 }
 
 /// iPhone 对手表进行中训练的操作（iPhone → 手表，手表执行后回传最新状态）
@@ -268,6 +284,9 @@ enum WatchLiveCommand: Codable, Sendable, Equatable {
     case removeExercise(index: Int)
     case removeSet(exercise: Int, set: Int)
     case setRest(exercise: Int, seconds: Int)
+    /// 整份训练（手表镜像 iPhone 训练时，任何修改都发送完整状态）
+    case syncTraining(exercises: [WatchFinishedExercise], current: Int, currentSet: Int)
+    case startRest(seconds: Int)
 }
 
 /// 进行中训练的结构调整（手表、iPhone 共用，便于测试）

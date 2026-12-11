@@ -41,6 +41,13 @@ final class WatchStore {
 
     @ObservationIgnored private var restTask: Task<Void, Never>?
     @ObservationIgnored private var liveTask: Task<Void, Never>?
+    /// 正在显示 iPhone 上开始的训练（手表只做显示和操作，数据以 iPhone 为准）
+    private(set) var mirroringPhone = false
+    private(set) var phoneHeartRate: Double = 0
+    /// 右上角显示的心率
+    var displayHeartRate: Double { mirroringPhone ? phoneHeartRate : workout.heartRate }
+    @ObservationIgnored private var applyingRemote = false
+    @ObservationIgnored private var ignoredPhoneUID: String?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
     private static let planKey = "watchPlan"
@@ -90,6 +97,12 @@ final class WatchStore {
     }
 
     func finish() async {
+        if mirroringPhone {
+            // iPhone 上的训练：由 iPhone 汇总保存
+            PhoneConnector.shared.sendPhoneCommand(.finish)
+            endPhoneMirror()
+            return
+        }
         guard let t = training, !isFinishing else { return }
         isFinishing = true
         skipRest()
@@ -119,6 +132,12 @@ final class WatchStore {
     }
 
     func discard() {
+        if mirroringPhone {
+            // 只是不在手表上显示，iPhone 上的训练继续
+            ignoredPhoneUID = training?.uid
+            endPhoneMirror()
+            return
+        }
         let uid = training?.uid
         skipRest()
         workout.discard()
@@ -134,6 +153,12 @@ final class WatchStore {
         guard var t = training else { return }
         body(&t)
         training = t
+        if mirroringPhone {
+            if !applyingRemote {
+                PhoneConnector.shared.sendPhoneCommand(.syncTraining(exercises: t.exercises, current: t.current, currentSet: t.currentSet))
+            }
+            return
+        }
         scheduleSave()
         publishLive()
     }
@@ -182,6 +207,15 @@ final class WatchStore {
         }
         var rest = t.exercises[e].restSeconds
         update { t in
+            // 没填的组完成时沿用上次同一组的成绩（与 iPhone 一致）
+            let s = t.exercises[e].sets[i]
+            if s.weight == 0 && s.reps == 0 && s.seconds == 0, let prev = t.previousSets[t.exercises[e].name], !prev.isEmpty {
+                let p = prev[min(i, prev.count - 1)]
+                t.exercises[e].sets[i].weight = p.weight
+                t.exercises[e].sets[i].reps = p.reps
+                t.exercises[e].sets[i].seconds = p.seconds
+                t.exercises[e].sets[i].distanceKm = p.distanceKm
+            }
             t.exercises[e].sets[i].done = true
             // 后面还没填重量的组沿用这组的重量
             let w = t.exercises[e].sets[i].weight
@@ -253,6 +287,7 @@ final class WatchStore {
         restTotal = Double(seconds)
         restEnd = .now.addingTimeInterval(Double(seconds))
         scheduleRestEnd()
+        if mirroringPhone { if !applyingRemote { PhoneConnector.shared.sendPhoneCommand(.startRest(seconds: seconds)) }; return }
         publishLive()
     }
 
@@ -261,12 +296,15 @@ final class WatchStore {
         restEnd = max(Date.now.addingTimeInterval(1), end.addingTimeInterval(s))
         restTotal = max(restTotal + s, 1)
         scheduleRestEnd()
+        if mirroringPhone { if !applyingRemote { PhoneConnector.shared.sendPhoneCommand(.shiftRest(s)) }; return }
         publishLive()
     }
 
     func skipRest() {
         restTask?.cancel()
+        let had = restEnd != nil
         restEnd = nil
+        if mirroringPhone { if !applyingRemote && had { PhoneConnector.shared.sendPhoneCommand(.skipRest) }; return }
         publishLive()
     }
 
@@ -295,7 +333,7 @@ final class WatchStore {
     }
 
     func publishLive() {
-        guard let s = liveState() else { return }
+        guard !mirroringPhone, let s = liveState() else { return }
         PhoneConnector.shared.publishLive(s)
     }
 
@@ -386,7 +424,53 @@ final class WatchStore {
                 guard t.exercises.indices.contains(e) else { return }
                 t.exercises[e].restSeconds = max(0, s)
             }
+        case .syncTraining, .startRest:
+            break   // 只用于手表 → iPhone
         }
+    }
+
+    // MARK: iPhone 上的训练
+
+    /// 收到 iPhone 训练的最新状态：自动进入训练模式（手表自己有训练在进行时不打扰）
+    func applyPhoneState(_ s: WatchLiveState) {
+        guard s.origin == .phone, s.uid != ignoredPhoneUID else { return }
+        if training != nil && !mirroringPhone { return }
+        let isNew = training?.uid != s.uid
+        applyingRemote = true
+        defer { applyingRemote = false }
+        var t = InProgressTraining(uid: s.uid, title: s.title, weekdayIndex: nil, activityTypeRaw: 0, startedAt: s.startedAt,
+                                   exercises: s.exercises, plan: [], previousSets: s.previousSets ?? [:])
+        // 保留手表上正在看的动作和组（还有效时）
+        if !isNew, let old = training, t.exercises.indices.contains(old.current),
+           t.exercises[old.current].sets.indices.contains(old.currentSet) {
+            t.current = old.current
+            t.currentSet = old.currentSet
+        } else {
+            t.current = min(max(0, s.current), max(0, s.exercises.count - 1))
+            t.currentSet = s.currentSet
+        }
+        training = t
+        mirroringPhone = true
+        phoneHeartRate = s.heartRate
+        if restEnd != s.restEnd {
+            restEnd = s.restEnd
+            if s.restEnd != nil { restTotal = max(s.restTotal, 1); scheduleRestEnd() } else { restTask?.cancel() }
+        }
+        if isNew { WKInterfaceDevice.current().play(.start) }
+    }
+
+    func endPhoneMirror(uid: String? = nil) {
+        guard mirroringPhone, uid == nil || training?.uid == uid else { return }
+        restTask?.cancel()
+        restEnd = nil
+        training = nil
+        mirroringPhone = false
+    }
+
+    /// iPhone 上已经没有进行中的训练
+    func phoneLiveCleared() {
+        if mirroringPhone { endPhoneMirror() }
+        ignoredPhoneUID = nil
     }
 
     // MARK: 文件
