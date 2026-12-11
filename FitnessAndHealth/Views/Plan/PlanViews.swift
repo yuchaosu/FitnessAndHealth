@@ -23,6 +23,8 @@ struct PlanView: View {
                     }
                 }
             }
+            // 分组列表默认在第一个分区上方留一大段空白；收窄，让内容紧贴标题（与首页、日历一致）
+            .contentMargins(.top, 4, for: .scrollContent)
             .navigationTitle("训练计划")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {

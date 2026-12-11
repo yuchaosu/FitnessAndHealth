@@ -91,6 +91,8 @@ struct WorkoutListView: View {
                                            description: Text("点右上角 + 记录，或从\"健康\"导入 Apple Watch 的训练"))
                 }
             }
+            // 分组列表默认在第一个分区上方留一大段空白；收窄，让内容紧贴标题（与首页、日历一致）
+            .contentMargins(.top, 4, for: .scrollContent)
             .navigationTitle("运动")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
