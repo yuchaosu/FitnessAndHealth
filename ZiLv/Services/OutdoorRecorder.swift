@@ -23,6 +23,10 @@ final class OutdoorRecorder: NSObject {
     private(set) var tracker: RouteTracker?
     private(set) var lastEvent: String?
     private(set) var authorizationDenied = false
+    /// 最近一次定位的精度和时间（用于信号图标）
+    private(set) var lastAccuracy: Double?
+    private(set) var lastFix: Date?
+    func signal(at now: Date = .now) -> SatelliteSignal { .from(accuracy: lastAccuracy, lastFix: lastFix, now: now) }
     var routeName: String?
 
     @ObservationIgnored private let manager = CLLocationManager()
@@ -40,6 +44,12 @@ final class OutdoorRecorder: NSObject {
         manager.activityType = .fitness
         manager.desiredAccuracy = kCLLocationAccuracyBest
         manager.distanceFilter = 5
+    }
+
+    /// 打开记录页就开始定位（显示信号强弱、搜星），开始记录后才计入轨迹
+    func warmUp() {
+        if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
+        manager.startUpdatingLocation()
     }
 
     /// 计划路线（已展开）
@@ -117,7 +127,9 @@ final class OutdoorRecorder: NSObject {
     // MARK: 数据处理（单元测试可直接调用）
 
     func ingest(_ p: GeoPoint, accuracy: Double = 5) {
-        guard state == .running, accuracy <= 30 else { return }
+        lastAccuracy = accuracy
+        lastFix = p.time ?? .now
+        guard state == .running, accuracy >= 0, accuracy <= 30 else { return }
         if gpsBase == nil, let e = p.ele { gpsBase = e }
         if let last = track.last {
             let d = GeoMath.distance(last, p)

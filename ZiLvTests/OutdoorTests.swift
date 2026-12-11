@@ -367,3 +367,27 @@ final class WatchOutdoorSyncTests: XCTestCase {
         XCTAssertLessThan(WatchCoding.encode(p)?.count ?? .max, 100_000, "传输体积适中")
     }
 }
+
+final class SatelliteSignalTests: XCTestCase {
+    func testLevels() {
+        let now = Date()
+        XCTAssertEqual(SatelliteSignal.from(accuracy: 5, lastFix: now, now: now), .strong)
+        XCTAssertEqual(SatelliteSignal.from(accuracy: 20, lastFix: now, now: now), .fair)
+        XCTAssertEqual(SatelliteSignal.from(accuracy: 65, lastFix: now, now: now), .weak)
+        XCTAssertEqual(SatelliteSignal.from(accuracy: -1, lastFix: now, now: now), .none, "无效定位")
+        XCTAssertEqual(SatelliteSignal.from(accuracy: 5, lastFix: now.addingTimeInterval(-30), now: now), .none, "超过 20 秒没有定位")
+        XCTAssertEqual(SatelliteSignal.from(accuracy: nil, lastFix: nil, now: now), .none)
+    }
+
+    @MainActor
+    func testRecorderTracksAccuracyEvenWhenRejected() {
+        let r = OutdoorRecorder()
+        r.start()
+        r.ingest(GeoPoint(lat: 30, lon: 120, time: .now), accuracy: 80)
+        XCTAssertEqual(r.signal(), .weak)
+        XCTAssertTrue(r.track.isEmpty, "精度差的点不进轨迹，但信号图标照常显示")
+        r.ingest(GeoPoint(lat: 30, lon: 120, time: .now), accuracy: 4)
+        XCTAssertEqual(r.signal(), .strong)
+        XCTAssertEqual(r.track.count, 1)
+    }
+}

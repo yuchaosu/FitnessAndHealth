@@ -25,9 +25,16 @@ struct OutdoorSessionView: View {
                                 markers: route.map { routeMarkers($0.path, mode: $0.mode, turnaround: $0.path.last) } ?? [],
                                 followsUser: follow, fitKey: route?.uid ?? "free")
                     .overlay(alignment: .topLeading) {
-                        Button { follow.toggle() } label: {
-                            Image(systemName: follow ? "location.fill" : "location").font(.title3).padding(10)
-                                .background(.regularMaterial, in: Circle())
+                        VStack(alignment: .leading, spacing: 8) {
+                            Button { follow.toggle() } label: {
+                                Image(systemName: follow ? "location.fill" : "location").font(.title3).padding(10)
+                                    .background(.regularMaterial, in: Circle())
+                            }
+                            TimelineView(.periodic(from: .now, by: 2)) { ctx in
+                                SatelliteSignalView(signal: recorder.signal(at: ctx.date), showsText: recorder.state == .idle)
+                                    .padding(.horizontal, 8).padding(.vertical, 5)
+                                    .background(.regularMaterial, in: Capsule())
+                            }
                         }
                         .padding(10)
                     }
@@ -51,6 +58,7 @@ struct OutdoorSessionView: View {
             }
             .task {
                 if let route { recorder.setRoute(planned.points, turnaround: planned.turnaround, name: route.name) }
+                recorder.warmUp()
                 #if DEBUG
                 // 截图 / 界面测试：`-outdoorAutoStart YES` 打开即开始记录
                 if UserDefaults.standard.bool(forKey: "outdoorAutoStart") { recorder.start(); showProfile = true }

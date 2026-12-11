@@ -263,3 +263,27 @@ struct RouteTracker: Sendable {
     var remaining: Double { max(0, total - (last?.along ?? 0)) }
     var isOffRoute: Bool { (last?.offset ?? 0) > offRouteThreshold }
 }
+
+/// 卫星定位信号（iPhone / Apple Watch 自动组合 GPS、北斗、GLONASS、Galileo、QZSS；App 只能拿到定位精度）
+enum SatelliteSignal: Int, Sendable {
+    case none, weak, fair, strong
+
+    /// accuracy：水平精度（米，负数表示无效）；lastFix：最近一次定位时间
+    static func from(accuracy: Double?, lastFix: Date?, now: Date = .now) -> SatelliteSignal {
+        guard let a = accuracy, a >= 0, let t = lastFix, now.timeIntervalSince(t) < 20 else { return .none }
+        if a <= 10 { return .strong }
+        if a <= 30 { return .fair }
+        return .weak
+    }
+
+    var title: String {
+        switch self {
+        case .none: return "无定位信号"
+        case .weak: return "定位信号弱"
+        case .fair: return "定位信号中等"
+        case .strong: return "定位信号强"
+        }
+    }
+    /// 信号格（0–1）
+    var bars: Double { Double(rawValue) / 3 }
+}

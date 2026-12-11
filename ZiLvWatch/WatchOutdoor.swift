@@ -57,6 +57,9 @@ final class WatchOutdoorSession: NSObject {
     private(set) var tracker: RouteTracker?
     private(set) var lastEvent: String?
     private(set) var isPaused = false
+    private(set) var lastAccuracy: Double?
+    private(set) var lastFix: Date?
+    func signal(at now: Date = .now) -> SatelliteSignal { .from(accuracy: lastAccuracy, lastFix: lastFix, now: now) }
 
     @ObservationIgnored private let store = HKHealthStore()
     @ObservationIgnored private var session: HKWorkoutSession?
@@ -170,6 +173,7 @@ final class WatchOutdoorSession: NSObject {
     // MARK: 数据
 
     fileprivate func ingest(_ locs: [CLLocation]) {
+        if let l = locs.last { lastAccuracy = l.horizontalAccuracy; lastFix = l.timestamp }
         guard !isPaused else { return }
         let good = locs.filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= 30 }
         if !good.isEmpty { routeBuilder?.insertRouteData(good) { _, _ in } }
@@ -306,6 +310,7 @@ struct WatchOutdoorView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(watchClock(session.elapsed(at: ctx.date))).font(.system(.title2, design: .rounded).monospacedDigit().bold())
                     .foregroundStyle(Color.brand)
+                SatelliteSignalView(signal: session.signal(at: ctx.date), showsText: session.signal(at: ctx.date) != .strong)
                 if let t = session.tracker {
                     ProgressView(value: t.fraction).tint(t.isOffRoute ? .red : .brand)
                     Text("\(Int(t.fraction * 100))% · 剩 \(String(format: "%.2f", t.remaining / 1000)) km").font(.caption2)
@@ -356,6 +361,11 @@ struct WatchOutdoorView: View {
         }
         .overlay(alignment: .topTrailing) {
             HeartRateBadge(bpm: session.heartRate).padding(4).background(.black.opacity(0.5), in: Capsule())
+        }
+        .overlay(alignment: .bottomLeading) {
+            TimelineView(.periodic(from: .now, by: 2)) { ctx in
+                SatelliteSignalView(signal: session.signal(at: ctx.date)).padding(4).background(.black.opacity(0.5), in: Capsule())
+            }
         }
     }
 
