@@ -122,6 +122,7 @@ private struct SetEntryPage: View {
         }
         .padding(.horizontal, 2)
         .navigationTitle(ex.name)
+        .heartRateToolbar(store.workout.heartRate)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if focus == nil { focus = .primary } }
         .onChange(of: t.current) { focus = .primary }
@@ -262,6 +263,7 @@ private struct ExerciseListPage: View {
                 }
             }
             .navigationTitle("动作")
+            .heartRateToolbar(store.workout.heartRate)
         }
     }
 }
@@ -288,6 +290,7 @@ private struct ControlsPage: View {
                 }
             }
             .navigationTitle(store.training?.title ?? "训练")
+            .heartRateToolbar(store.workout.heartRate)
         }
     }
 
@@ -336,5 +339,28 @@ private struct MetricsPage: View {
             Text(value).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit()
             Text(unit).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
         }
+    }
+}
+
+// MARK: - 右上角实时心率
+
+/// 训练中右上角的实时心率
+struct HeartRateBadge: View {
+    let bpm: Double
+    var body: some View {
+        HStack(spacing: 2) {
+            Image(systemName: "heart.fill").foregroundStyle(.red)
+                .symbolEffect(.pulse, options: .repeating, isActive: bpm > 0)
+            Text(bpm > 0 ? "\(Int(bpm))" : "--").monospacedDigit()
+        }
+        .font(.caption.bold())
+        .accessibilityLabel(bpm > 0 ? "心率 \(Int(bpm))" : "心率测量中")
+    }
+}
+
+extension View {
+    /// 在导航栏右上角显示实时心率
+    func heartRateToolbar(_ bpm: Double) -> some View {
+        toolbar { ToolbarItem(placement: .topBarTrailing) { HeartRateBadge(bpm: bpm) } }
     }
 }

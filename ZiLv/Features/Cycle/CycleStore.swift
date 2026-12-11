@@ -32,6 +32,7 @@ enum CycleStore {
         if existing == nil { context.insert(record) }
         try? context.save()
         syncHealth(around: date, edited: record, context)
+        Task { @MainActor in await CycleReminders.reschedule(context) }
     }
 
     static func delete(date: Date, _ context: ModelContext) {
@@ -39,6 +40,7 @@ enum CycleStore {
         let sampleID = record.healthSampleID
         context.delete(record)
         try? context.save()
+        Task { @MainActor in await CycleReminders.reschedule(context) }
         Task {
             if let sampleID, sampleID != externalMarker { await CycleHealthSync.shared.deleteSample(id: sampleID) }
             await resync(around: date, edited: nil, context)
@@ -51,6 +53,30 @@ enum CycleStore {
         let existing = day(on: today, context)
         let flow = existing.map { $0.flow.isPeriod ? $0.flow : .medium } ?? .medium
         save(date: today, flow: flow, symptoms: existing?.symptoms ?? [], note: existing?.note ?? "", context)
+    }
+
+    /// 按实际情况结束本次经期：开始日到结束日之间没记录的日子补成前一天的经量
+    /// （否则中间的空档会把一次经期拆成两次，平均经期算短），然后标记已结束。
+    static func finishPeriod(on end: Date, _ context: ModelContext) {
+        let all = allDays(context)
+        guard let start = CyclePredictor(records: all).lastPeriod?.start else { return }
+        let endDay = end.startOfDay
+        guard endDay >= start else { return }
+        var level: FlowLevel = .medium
+        var d = start
+        while d <= endDay {
+            if let r = day(on: d, context), r.flow.isPeriod {
+                level = r.flow
+            } else {
+                let existing = day(on: d, context)
+                save(date: d, flow: level == .heavy ? .medium : level, symptoms: existing?.symptoms ?? [],
+                     note: existing?.note ?? "", context)
+            }
+            d = d.adding(days: 1)
+        }
+        // 结束日之后误记的经量不动；标记本次经期结束
+        CycleSettings.endedPeriodStart = start
+        Task { @MainActor in await CycleReminders.reschedule(context) }
     }
 
     /// 「月经结束」：标记当前经期已结束，不再向后预测经期天数

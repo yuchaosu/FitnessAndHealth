@@ -140,7 +140,11 @@ struct CyclePredictor {
         var ongoing = false
         if let lastStart = starts.last, let lastEnd = ends.last {
             let ended = endedPeriodStart.map { idx($0) == lastStart } ?? false
-            ongoing = !ended && lastStart <= tIdx && lastEnd >= tIdx - 1
+            // 只点了「来了」没逐天记录时，最近一次也算进行中（开始后不超过以往平均经期 + 2 天），
+            // 避免把进行中的经期当成 1 天的经期拉低平均值
+            let prior = spans.dropLast().map { $0.end - $0.start + 1 }.filter { Self.validPeriodRange.contains($0) }.suffix(Self.maxSamples)
+            let priorAvg = prior.isEmpty ? defaultPeriodLength : Int(Self.mean(Array(prior)).rounded())
+            ongoing = !ended && lastStart <= tIdx && (lastEnd >= tIdx - 1 || tIdx - lastStart < priorAvg + 2)
         }
         self.isPeriodOngoing = ongoing
 

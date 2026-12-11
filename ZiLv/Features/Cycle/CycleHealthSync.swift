@@ -18,6 +18,9 @@ final class CycleHealthSync {
     /// 只申请经期相关类型的权限
     @discardableResult
     func requestAuthorization() async -> Bool {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "skipHealthAuth") { return false }
+        #endif
         guard isAvailable else { return false }
         if authorized { return true }
         var read: Set<HKObjectType> = [menstrualFlow, spotting]

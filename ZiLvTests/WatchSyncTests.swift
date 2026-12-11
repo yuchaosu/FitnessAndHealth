@@ -165,3 +165,48 @@ final class WatchSyncTests: XCTestCase {
                                     healthWorkoutUUID: nil, activeEnergyKcal: 0, averageHeartRate: 120)
     }
 }
+
+@MainActor
+final class WatchLiveSyncTests: XCTestCase {
+    private func state(sentAt: Date, done: Bool = false) -> WatchLiveState {
+        WatchLiveState(uid: "t1", title: "上肢", startedAt: sentAt.addingTimeInterval(-600), elapsed: 600, sentAt: sentAt,
+                       heartRate: 120, activeEnergy: 50,
+                       exercises: [WatchFinishedExercise(name: "卧推", recordType: .weightReps, restSeconds: 90,
+                                                         sets: [WatchSetDTO(weight: 60, reps: 8, done: done), WatchSetDTO(weight: 60, reps: 8)])],
+                       current: 0, currentSet: 0, restEnd: nil, restTotal: 90, isPaused: false)
+    }
+
+    func testCommandsRoundTrip() throws {
+        let cmds: [WatchLiveCommand] = [.toggleSet(exercise: 1, set: 2), .addSet(exercise: 0), .editSet(exercise: 0, set: 1, weight: 62.5, reps: 6),
+                                        .skipRest, .shiftRest(-15), .togglePause, .finish]
+        for c in cmds {
+            XCTAssertEqual(WatchCoding.decode(WatchLiveCommand.self, from: WatchCoding.encode(c)), c)
+        }
+        let s = state(sentAt: Date(timeIntervalSince1970: 1_800_000_000))
+        XCTAssertEqual(WatchCoding.decode(WatchLiveState.self, from: WatchCoding.encode(s)), s)
+    }
+
+    func testElapsedAndCounts() {
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        var s = state(sentAt: t, done: true)
+        XCTAssertEqual(s.elapsed(at: t.addingTimeInterval(30)), 630)
+        s.isPaused = true
+        XCTAssertEqual(s.elapsed(at: t.addingTimeInterval(30)), 600, "暂停时不走")
+        XCTAssertEqual(s.doneSetCount, 1)
+        XCTAssertEqual(s.totalSetCount, 2)
+    }
+
+    func testOutOfOrderAndEnded() {
+        let sync = WatchSync.shared
+        let t = Date()
+        sync.handleLive(state(sentAt: t, done: true))
+        sync.handleLive(state(sentAt: t.addingTimeInterval(-5), done: false))   // 晚到的旧状态
+        XCTAssertEqual(sync.liveFromWatch?.doneSetCount, 1, "旧状态不覆盖新状态")
+        XCTAssertFalse(sync.liveIsStale(now: t.addingTimeInterval(10)))
+        XCTAssertTrue(sync.liveIsStale(now: t.addingTimeInterval(31)))
+        sync.handleLiveEnded(uid: "other")
+        XCTAssertNotNil(sync.liveFromWatch)
+        sync.handleLiveEnded(uid: "t1")
+        XCTAssertNil(sync.liveFromWatch)
+    }
+}

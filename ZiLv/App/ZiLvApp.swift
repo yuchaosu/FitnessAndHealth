@@ -24,6 +24,9 @@ struct ZiLvApp: App {
                 .task {
                     WatchSync.shared.activate(container: container)
                     #if DEBUG
+                    if UserDefaults.standard.bool(forKey: "watchLiveDemo") { WatchSync.shared.injectLiveDemo() }
+                    #endif
+                    #if DEBUG
                     await KimiSelfTest.runIfRequested()
                     #endif
                 }
@@ -31,7 +34,11 @@ struct ZiLvApp: App {
         .modelContainer(container)
         .onChange(of: scenePhase) { _, phase in
             // 回到前台时把最新计划和上次成绩推送到手表
-            if phase == .active { WatchSync.shared.pushPlan(context: container.mainContext) }
+            if phase == .active {
+                WatchSync.shared.pushPlan(context: container.mainContext)
+                // 预测会随时间和记录变化：每次回到前台重新排定经期提醒
+                Task { await CycleReminders.reschedule(container.mainContext) }
+            }
         }
     }
 }

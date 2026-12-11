@@ -217,3 +217,43 @@ enum WatchSyncRequest {
     /// 请手表立即补发待同步的训练
     static let flushPending = "flushPending"
 }
+
+/// 手表训练进行中的实时状态（手表 → iPhone，可连接时即时发送；只用于显示，不落库）
+struct WatchLiveState: Codable, Sendable, Equatable {
+    static let key = "liveState"
+    static let endedKey = "liveEnded"
+
+    var uid: String
+    var title: String
+    var startedAt: Date
+    /// 发送时已进行的时间（不含暂停）
+    var elapsed: Double
+    var sentAt: Date
+    var heartRate: Double
+    var activeEnergy: Double
+    var exercises: [WatchFinishedExercise]
+    var current: Int
+    var currentSet: Int
+    var restEnd: Date?
+    var restTotal: Double
+    var isPaused: Bool
+
+    var doneSetCount: Int { exercises.reduce(0) { $0 + $1.sets.filter(\.done).count } }
+    var totalSetCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
+    /// 在 now 时刻的已进行时间
+    func elapsed(at now: Date) -> Double { isPaused ? elapsed : elapsed + max(0, now.timeIntervalSince(sentAt)) }
+}
+
+/// iPhone 对手表进行中训练的操作（iPhone → 手表，手表执行后回传最新状态）
+enum WatchLiveCommand: Codable, Sendable, Equatable {
+    static let key = "liveCommand"
+
+    /// 完成 / 取消完成某一组
+    case toggleSet(exercise: Int, set: Int)
+    case addSet(exercise: Int)
+    case editSet(exercise: Int, set: Int, weight: Double, reps: Int)
+    case skipRest
+    case shiftRest(Double)
+    case togglePause
+    case finish
+}

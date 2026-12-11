@@ -74,6 +74,11 @@ final class PeriodDay {
 
 /// 无历史记录时使用的默认值，以及「月经结束」的手动标记，保存在 UserDefaults
 enum CycleSettings {
+    /// 经期功能开关（只对女性生效，默认开启）
+    static let enabledKey = "cycle_enabled"
+    static var isEnabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+    static func isEnabled(for profile: UserProfile?) -> Bool { profile?.sex == .female && isEnabled }
+
     static let defaultCycleKey = "cycle_default_cycle_length"
     static let defaultPeriodKey = "cycle_default_period_length"
     static let endedPeriodKey = "cycle_ended_period_start"

@@ -3,6 +3,7 @@ import SwiftData
 
 struct TodayView: View {
     @Bindable var profile: UserProfile
+    @AppStorage(CycleSettings.enabledKey) private var cycleEnabled = true
     @Environment(HealthKitManager.self) private var health
     @Query(sort: \FoodEntry.date) private var foods: [FoodEntry]
     @Query(sort: \WorkoutRecord.date) private var workouts: [WorkoutRecord]
@@ -28,6 +29,7 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     DaySwitcher(date: $date)
+                    WatchLiveBanner()
 
                     Card {
                         Picker("预算方式", selection: $countsExercise) {
@@ -85,7 +87,8 @@ struct TodayView: View {
                         }
                     }
 
-                    if profile.sex == .female {
+                    if profile.sex == .female && cycleEnabled {
+                        CycleNudgeCard()
                         NavigationLink { CycleHomeView() } label: {
                             Card {
                                 HStack {

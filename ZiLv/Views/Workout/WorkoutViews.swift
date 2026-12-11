@@ -23,6 +23,9 @@ struct WorkoutListView: View {
     var body: some View {
         NavigationStack {
             List {
+                if WatchSync.shared.liveFromWatch != nil {
+                    Section { WatchLiveBanner() }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                }
                 Section {
                     if let active = activeSession {
                         Button { openSession = active } label: {
