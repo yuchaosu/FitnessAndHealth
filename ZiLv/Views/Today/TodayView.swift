@@ -29,6 +29,7 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     DaySwitcher(date: $date)
+                    WatchLiveBanner()
 
                     Card {
                         Picker("预算方式", selection: $countsExercise) {

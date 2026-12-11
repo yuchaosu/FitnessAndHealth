@@ -1,0 +1,190 @@
+import SwiftUI
+
+/// 手表训练进行中时显示在训练页、首页顶部的卡片
+struct WatchLiveBanner: View {
+    @State private var showing = false
+    private var sync: WatchSync { WatchSync.shared }
+
+    var body: some View {
+        if let s = sync.liveFromWatch {
+            Button { showing = true } label: {
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    HStack(spacing: 10) {
+                        Image(systemName: "applewatch.radiowaves.left.and.right").font(.title2).foregroundStyle(Color.brand)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("手表训练进行中 · \(s.title)").font(.subheadline.bold())
+                            Text(subtitle(s, now: ctx.date)).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                    }
+                    .padding(12)
+                    .background(Color.brand.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                }
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $showing) { NavigationStack { WatchLiveSessionView() } }
+        }
+    }
+
+    private func subtitle(_ s: WatchLiveState, now: Date) -> String {
+        var parts = [liveClock(s.elapsed(at: now)), "\(s.doneSetCount)/\(s.totalSetCount) 组"]
+        if let end = s.restEnd, end > now { parts.append("休息 \(Int(end.timeIntervalSince(now))) 秒") }
+        if s.heartRate > 0 { parts.append("心率 \(Int(s.heartRate))") }
+        if sync.liveIsStale(now: now) { parts.append("连接中断") }
+        return parts.joined(separator: " · ")
+    }
+}
+
+func liveClock(_ s: Double) -> String {
+    let t = Int(s)
+    return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) : String(format: "%02d:%02d", t / 60, t % 60)
+}
+
+/// 在 iPhone 上查看并操作手表进行中的训练：完成组、加组、改重量次数、结束休息、暂停、完成训练
+struct WatchLiveSessionView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmFinish = false
+    @State private var editing: (exercise: Int, set: Int)?
+    @State private var weight: Double = 0
+    @State private var reps = 0
+    private var sync: WatchSync { WatchSync.shared }
+
+    var body: some View {
+        Group {
+            if let s = sync.liveFromWatch {
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    List {
+                        header(s, now: ctx.date)
+                        if let end = s.restEnd, end > ctx.date { restSection(s, end: end, now: ctx.date) }
+                        ForEach(Array(s.exercises.enumerated()), id: \.offset) { ei, e in
+                            Section {
+                                ForEach(Array(e.sets.enumerated()), id: \.offset) { si, set in
+                                    setRow(set, index: si, isCurrent: ei == s.current && si == s.currentSet,
+                                           toggle: { sync.sendLiveCommand(.toggleSet(exercise: ei, set: si)) },
+                                           edit: { editing = (ei, si); weight = set.weight; reps = set.reps })
+                                }
+                                Button { sync.sendLiveCommand(.addSet(exercise: ei)) } label: { Label("加一组", systemImage: "plus") }
+                                    .font(.subheadline)
+                            } header: {
+                                HStack {
+                                    Text(e.name)
+                                    if ei == s.current { Text("当前").font(.caption2.bold()).foregroundStyle(Color.brand) }
+                                }
+                            }
+                        }
+                        if let err = sync.liveError { Text(err).font(.footnote).foregroundStyle(.red) }
+                    }
+                }
+                .safeAreaInset(edge: .bottom) {
+                    HStack(spacing: 12) {
+                        Button { sync.sendLiveCommand(.togglePause) } label: {
+                            Label(s.isPaused ? "继续" : "暂停", systemImage: s.isPaused ? "play.fill" : "pause.fill").frame(maxWidth: .infinity).frame(height: 40)
+                        }
+                        .buttonStyle(.bordered)
+                        Button { confirmFinish = true } label: {
+                            Label("完成训练", systemImage: "checkmark").frame(maxWidth: .infinity).frame(height: 40)
+                        }
+                        .buttonStyle(.borderedProminent).tint(.brand)
+                    }
+                    .padding().background(.bar)
+                }
+                .navigationTitle(s.title)
+            } else {
+                ContentUnavailableView("手表上的训练已结束", systemImage: "applewatch",
+                                       description: Text("结束后的训练会自动同步到记录里。"))
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if let s = sync.liveFromWatch {
+                    Label(s.heartRate > 0 ? "\(Int(s.heartRate))" : "--", systemImage: "heart.fill")
+                        .labelStyle(.titleAndIcon).foregroundStyle(.red).font(.subheadline.monospacedDigit().bold())
+                        .symbolEffect(.pulse, options: .repeating, isActive: s.heartRate > 0)
+                }
+                Button("关闭") { dismiss() }
+            }
+        }
+        .confirmationDialog("在手表上完成这次训练？", isPresented: $confirmFinish, titleVisibility: .visible) {
+            Button("完成训练") { sync.sendLiveCommand(.finish) }
+        } message: { Text("只保存已完成的组，结束后自动同步到 iPhone。") }
+        .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+            NavigationStack {
+                Form {
+                    NumberField(title: "重量", value: $weight, unit: "kg", fractionDigits: 1, range: 0...500)
+                    NumberField("次数", value: $reps, unit: "次", range: 0...200)
+                }
+                .navigationTitle("修改这一组").navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("取消") { editing = nil } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("保存") {
+                            if let e = editing { sync.sendLiveCommand(.editSet(exercise: e.exercise, set: e.set, weight: weight, reps: reps)) }
+                            editing = nil
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+        }
+    }
+
+    private func header(_ s: WatchLiveState, now: Date) -> some View {
+        Section {
+            HStack {
+                stat("用时", liveClock(s.elapsed(at: now)))
+                stat("完成", "\(s.doneSetCount)/\(s.totalSetCount) 组")
+                stat("消耗", "\(Int(s.activeEnergy)) 千卡")
+            }
+            if sync.liveIsStale(now: now) {
+                Label("超过 30 秒没收到手表数据，可能已断开连接", systemImage: "wifi.exclamationmark").font(.footnote).foregroundStyle(.orange)
+            }
+            if s.isPaused { Label("已暂停", systemImage: "pause.circle").foregroundStyle(.orange) }
+        }
+    }
+
+    private func restSection(_ s: WatchLiveState, end: Date, now: Date) -> some View {
+        Section {
+            VStack(spacing: 8) {
+                Text("组间休息 \(Int(end.timeIntervalSince(now))) 秒").font(.title3.monospacedDigit().bold())
+                ProgressView(value: max(0, s.restTotal - end.timeIntervalSince(now)), total: max(s.restTotal, 1)).tint(.brand)
+                HStack {
+                    Button("-15 秒") { sync.sendLiveCommand(.shiftRest(-15)) }
+                    Spacer()
+                    Button("结束休息") { sync.sendLiveCommand(.skipRest) }.bold()
+                    Spacer()
+                    Button("+15 秒") { sync.sendLiveCommand(.shiftRest(15)) }
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+    }
+
+    private func stat(_ t: String, _ v: String) -> some View {
+        VStack(spacing: 2) {
+            Text(t).font(.caption2).foregroundStyle(.secondary)
+            Text(v).font(.subheadline.monospacedDigit().bold())
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func setRow(_ set: WatchSetDTO, index: Int, isCurrent: Bool, toggle: @escaping () -> Void, edit: @escaping () -> Void) -> some View {
+        HStack {
+            Button(action: toggle) {
+                Image(systemName: set.done ? "checkmark.circle.fill" : "circle").font(.title2)
+                    .foregroundStyle(set.done ? Color.brand : .secondary)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(set.done ? "取消完成第 \(index + 1) 组" : "完成第 \(index + 1) 组")
+            Text("第 \(index + 1) 组").foregroundStyle(isCurrent ? Color.brand : .primary).bold(isCurrent)
+            if set.kind != .working { Text(set.kind.title).font(.caption).foregroundStyle(.secondary) }
+            Spacer()
+            Button(action: edit) {
+                Text((set.weight > 0 ? "\(set.weight.watchClean) kg × " : "") + "\(set.reps) 次").monospacedDigit()
+            }
+            .buttonStyle(.borderless)
+        }
+        .listRowBackground(isCurrent ? Color.brand.opacity(0.08) : nil)
+    }
+}

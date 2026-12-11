@@ -92,6 +92,59 @@ final class WatchSync: NSObject, WCSessionDelegate {
     private(set) var pendingFromWatch: [WatchPendingItem] = []
     /// 同步请求的结果提示（例如手表不可连接时提示用户打开手表 App）
     var syncHint: String?
+    /// 手表上正在进行的训练（实时）
+    private(set) var liveFromWatch: WatchLiveState?
+    /// 实时操作的错误提示
+    var liveError: String?
+
+    /// 超过 30 秒没收到更新视为连接中断
+    func liveIsStale(now: Date = .now) -> Bool {
+        guard let s = liveFromWatch else { return false }
+        return now.timeIntervalSince(s.sentAt) > 30
+    }
+
+    func handleLive(_ s: WatchLiveState) {
+        // 乱序到达的旧状态不覆盖新状态
+        if let cur = liveFromWatch, cur.uid == s.uid, cur.sentAt > s.sentAt { return }
+        liveFromWatch = s
+    }
+
+    #if DEBUG
+    /// 截图：`-watchLiveDemo YES` 注入一场手表上进行中的训练
+    func injectLiveDemo() {
+        let ex = [WatchFinishedExercise(name: "卧推", recordType: .weightReps, restSeconds: 90, sets: [
+                      WatchSetDTO(kind: .warmup, weight: 40, reps: 10, done: true), WatchSetDTO(weight: 60, reps: 8, done: true),
+                      WatchSetDTO(weight: 60, reps: 8), WatchSetDTO(weight: 60, reps: 8)]),
+                  WatchFinishedExercise(name: "哑铃推举", recordType: .weightReps, restSeconds: 90, sets: [
+                      WatchSetDTO(weight: 16, reps: 10), WatchSetDTO(weight: 16, reps: 10), WatchSetDTO(weight: 16, reps: 10)])]
+        liveFromWatch = WatchLiveState(uid: "demo", title: "上肢推", startedAt: .now.addingTimeInterval(-1100), elapsed: 1100,
+                                       sentAt: .now, heartRate: 128, activeEnergy: 142, exercises: ex, current: 0, currentSet: 2,
+                                       restEnd: .now.addingTimeInterval(64), restTotal: 90, isPaused: false)
+    }
+    #endif
+
+    func handleLiveEnded(uid: String) {
+        if liveFromWatch?.uid == uid { liveFromWatch = nil }
+    }
+
+    /// 在 iPhone 上操作手表进行中的训练
+    func sendLiveCommand(_ c: WatchLiveCommand) {
+        guard let session, session.activationState == .activated, session.isReachable,
+              let data = WatchCoding.encode(c) else {
+            liveError = "暂时连不上手表：请让手表靠近 iPhone 并保持手表 App 在前台。"
+            return
+        }
+        liveError = nil
+        session.sendMessage([WatchLiveCommand.key: data], replyHandler: { reply in
+            let state = (reply[WatchLiveState.key] as? Data).flatMap { WatchCoding.decode(WatchLiveState.self, from: $0) }
+            let ended = reply["ended"] as? Bool == true
+            Task { @MainActor in
+                if let state { self.handleLive(state) } else if ended { self.liveFromWatch = nil }
+            }
+        }, errorHandler: { error in
+            Task { @MainActor in self.liveError = "操作没有送达手表：\(error.localizedDescription)" }
+        })
+    }
 
     @ObservationIgnored private var container: ModelContainer?
     private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
@@ -240,6 +293,15 @@ final class WatchSync: NSObject, WCSessionDelegate {
                 return
             }
             self.receive(f, context: context)
+        }
+    }
+
+    /// 手表即时发来的实时状态（不需要回执）
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if let data = message[WatchLiveState.key] as? Data, let s = WatchCoding.decode(WatchLiveState.self, from: data) {
+            Task { @MainActor in self.handleLive(s) }
+        } else if let uid = message[WatchLiveState.endedKey] as? String {
+            Task { @MainActor in self.handleLiveEnded(uid: uid) }
         }
     }
 

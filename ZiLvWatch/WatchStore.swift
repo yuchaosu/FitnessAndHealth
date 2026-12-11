@@ -40,6 +40,7 @@ final class WatchStore {
     let workout = WorkoutManager()
 
     @ObservationIgnored private var restTask: Task<Void, Never>?
+    @ObservationIgnored private var liveTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
     private static let planKey = "watchPlan"
@@ -77,12 +78,14 @@ final class WatchStore {
         training = t
         saveNow()
         Task { await workout.start(activityRaw: t.activityTypeRaw, at: t.startedAt) }
+        startLiveUpdates()
     }
 
     /// App 重新启动后接回进行中的训练
     func recoverIfNeeded() async {
         guard let t = training, !workout.isRunning else { return }
         await workout.recover(activityRaw: t.activityTypeRaw)
+        startLiveUpdates()
     }
 
     func finish() async {
@@ -110,14 +113,17 @@ final class WatchStore {
         training = nil
         clearSaved()
         isFinishing = false
+        stopLiveUpdates(uid: t.uid)
         summary = f
     }
 
     func discard() {
+        let uid = training?.uid
         skipRest()
         workout.discard()
         training = nil
         clearSaved()
+        if let uid { stopLiveUpdates(uid: uid) }
     }
 
     // MARK: 记录
@@ -128,6 +134,7 @@ final class WatchStore {
         body(&t)
         training = t
         scheduleSave()
+        publishLive()
     }
 
     func select(exercise: Int, set: Int? = nil) {
@@ -209,6 +216,7 @@ final class WatchStore {
         restTotal = Double(seconds)
         restEnd = .now.addingTimeInterval(Double(seconds))
         scheduleRestEnd()
+        publishLive()
     }
 
     func shiftRest(_ s: Double) {
@@ -216,11 +224,13 @@ final class WatchStore {
         restEnd = max(Date.now.addingTimeInterval(1), end.addingTimeInterval(s))
         restTotal = max(restTotal + s, 1)
         scheduleRestEnd()
+        publishLive()
     }
 
     func skipRest() {
         restTask?.cancel()
         restEnd = nil
+        publishLive()
     }
 
     /// 倒计时结束时振动提醒（训练会话让 App 在熄屏时也保持运行）
@@ -232,6 +242,70 @@ final class WatchStore {
             guard !Task.isCancelled, let self, self.restEnd == end else { return }
             WKInterfaceDevice.current().play(.notification)
             self.restEnd = nil
+        }
+    }
+
+    // MARK: 实时同步到 iPhone
+
+    /// 当前状态（没有进行中的训练时为 nil）
+    func liveState(now: Date = .now) -> WatchLiveState? {
+        guard let t = training else { return nil }
+        return WatchLiveState(uid: t.uid, title: t.title, startedAt: t.startedAt,
+                              elapsed: workout.elapsed(at: now) ?? now.timeIntervalSince(t.startedAt), sentAt: now,
+                              heartRate: workout.heartRate, activeEnergy: workout.activeEnergy,
+                              exercises: t.exercises, current: t.current, currentSet: t.currentSet,
+                              restEnd: restEnd, restTotal: restTotal, isPaused: workout.isPaused)
+    }
+
+    func publishLive() {
+        guard let s = liveState() else { return }
+        PhoneConnector.shared.publishLive(s)
+    }
+
+    /// 训练进行中每 5 秒推送一次（心率、用时），状态变化时立即推送
+    private func startLiveUpdates() {
+        liveTask?.cancel()
+        publishLive()
+        liveTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled, let self, self.training != nil else { return }
+                self.publishLive()
+            }
+        }
+    }
+
+    private func stopLiveUpdates(uid: String) {
+        liveTask?.cancel()
+        liveTask = nil
+        PhoneConnector.shared.publishLiveEnded(uid: uid)
+    }
+
+    /// 执行 iPhone 发来的操作
+    func apply(_ c: WatchLiveCommand) async {
+        guard training != nil else { return }
+        switch c {
+        case .toggleSet(let e, let i):
+            select(exercise: e, set: i)
+            toggleCurrentSet()
+        case .addSet(let e):
+            select(exercise: e)
+            addSet()
+        case .editSet(let e, let i, let w, let r):
+            update { t in
+                guard t.exercises.indices.contains(e), t.exercises[e].sets.indices.contains(i) else { return }
+                t.exercises[e].sets[i].weight = max(0, w)
+                t.exercises[e].sets[i].reps = max(0, r)
+            }
+        case .skipRest:
+            skipRest()
+        case .shiftRest(let s):
+            shiftRest(s)
+        case .togglePause:
+            workout.togglePause()
+            publishLive()
+        case .finish:
+            await finish()
         }
     }
 

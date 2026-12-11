@@ -46,6 +46,20 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
         flush()
     }
 
+    // MARK: 实时状态
+
+    /// 训练进行中把状态即时发给 iPhone（只在可连接时发送；连不上就跳过，下次再发）
+    func publishLive(_ s: WatchLiveState) {
+        guard let session, session.activationState == .activated, session.isReachable,
+              let data = WatchCoding.encode(s) else { return }
+        session.sendMessage([WatchLiveState.key: data], replyHandler: nil, errorHandler: nil)
+    }
+
+    func publishLiveEnded(uid: String) {
+        guard let session, session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage([WatchLiveState.endedKey: uid], replyHandler: nil, errorHandler: nil)
+    }
+
     /// 手动同步（手表上点"立即同步"，或 iPhone 发来同步请求）。返回 iPhone 当前是否可连接
     @discardableResult
     func syncNow() -> Bool {
@@ -140,6 +154,19 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
     /// iPhone 发来的请求（目前只有"立即补发待同步的训练"）
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                              replyHandler: @escaping ([String: Any]) -> Void) {
+        // iPhone 对进行中训练的操作：执行后回传最新状态
+        if let data = message[WatchLiveCommand.key] as? Data {
+            Task { @MainActor in
+                guard let c = WatchCoding.decode(WatchLiveCommand.self, from: data) else { replyHandler([:]); return }
+                await WatchStore.shared.apply(c)
+                if let s = WatchStore.shared.liveState(), let d = WatchCoding.encode(s) {
+                    replyHandler([WatchLiveState.key: d])
+                } else {
+                    replyHandler(["ended": true])
+                }
+            }
+            return
+        }
         guard message[WatchSyncRequest.key] as? String == WatchSyncRequest.flushPending else {
             replyHandler([:])
             return

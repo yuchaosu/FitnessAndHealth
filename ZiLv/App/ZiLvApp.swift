@@ -23,6 +23,9 @@ struct ZiLvApp: App {
                 .task {
                     WatchSync.shared.activate(container: container)
                     #if DEBUG
+                    if UserDefaults.standard.bool(forKey: "watchLiveDemo") { WatchSync.shared.injectLiveDemo() }
+                    #endif
+                    #if DEBUG
                     await KimiSelfTest.runIfRequested()
                     #endif
                 }
