@@ -2,7 +2,7 @@
 
 # 轻记健康
 
-**个人自用的 iOS 饮食 + 训练记录 App：数据只存本机，尽量不用 AI**
+**个人自用的 iOS 饮食 + 训练记录 App**
 
 [![Platform](https://img.shields.io/badge/platform-iOS%2018%2B-lightgrey?logo=apple)](https://developer.apple.com/ios/)
 [![Swift](https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white)](https://swift.org)
