@@ -11,11 +11,11 @@
 [![HealthKit](https://img.shields.io/badge/HealthKit-sync-FF2D55?logo=apple&logoColor=white)](https://developer.apple.com/health-fitness/)
 [![Xcode](https://img.shields.io/badge/Xcode-27.2-147EFB?logo=xcode&logoColor=white)](https://developer.apple.com/xcode/)
 <br>
-[![Tests](https://github.com/yuchaosu/FitnessAndHealth/actions/workflows/tests.yml/badge.svg)](https://github.com/yuchaosu/FitnessAndHealth/actions/workflows/tests.yml)
+[![Tests](https://github.com/yuchaosu/ZiLv/actions/workflows/tests.yml/badge.svg)](https://github.com/yuchaosu/ZiLv/actions/workflows/tests.yml)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)](#工程信息)
 [![Offline](https://img.shields.io/badge/data-on--device%20only-34C759)](#联网与隐私)
 [![LLM](https://img.shields.io/badge/LLM-optional%20(photo%20only)-8E8E93)](#拍照识别可选)
-[![Top language](https://img.shields.io/github/languages/top/yuchaosu/FitnessAndHealth)](https://github.com/yuchaosu/FitnessAndHealth)
+[![Top language](https://img.shields.io/github/languages/top/yuchaosu/ZiLv)](https://github.com/yuchaosu/ZiLv)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [功能](#功能) · [使用说明书](docs/USER_GUIDE.md) · [计算方法](#计算方法) · [联网与隐私](#联网与隐私) · [工程信息](#工程信息)
