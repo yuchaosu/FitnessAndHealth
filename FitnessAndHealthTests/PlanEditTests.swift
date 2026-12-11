@@ -1,0 +1,48 @@
+import XCTest
+import SwiftData
+@testable import FitnessAndHealth
+
+@MainActor
+final class PlanEditTests: XCTestCase {
+    func testDefaultsFromLibrary() throws {
+        let squat = try XCTUnwrap(ExerciseLibrary.named("深蹲"))
+        let s = PlanExercise(from: squat)
+        XCTAssertEqual(s.sets, 3)
+        XCTAssertEqual(s.reps, "8-12")
+        XCTAssertEqual(s.restSeconds, 90)
+        XCTAssertEqual(s.durationMinutes, CalorieCalculator.strengthMinutes(sets: 3, restSeconds: 90).rounded())
+
+        let run = try XCTUnwrap(ExerciseLibrary.named("跑步"))
+        let r = PlanExercise(from: run)
+        XCTAssertEqual(r.sets, 0)
+        XCTAssertEqual(r.durationMinutes, 20)
+    }
+
+    func testBlankPlanAndUpdateDay() throws {
+        let container = try ModelContainer(for: WorkoutPlan.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        let plan = WorkoutPlan.blank(goal: .gainMuscle)
+        context.insert(plan)
+        XCTAssertEqual(plan.days.count, 7)
+        XCTAssertTrue(plan.days.allSatisfy(\.isRest))
+
+        var monday = try XCTUnwrap(plan.days.first { $0.weekdayIndex == 0 })
+        monday.isRest = false
+        monday.title = "上肢推"
+        monday.exercises = [PlanExercise(from: ExerciseLibrary.named("卧推")!), PlanExercise(from: ExerciseLibrary.named("俯卧撑")!)]
+        monday.exercises[0].sets = 5
+        monday.exercises[0].recomputeStrengthMinutes()
+        monday.exercises.move(fromOffsets: [1], toOffset: 0)
+        plan.update(monday, context: context)
+
+        let saved = try XCTUnwrap(plan.days.first { $0.weekdayIndex == 0 })
+        XCTAssertFalse(saved.isRest)
+        XCTAssertEqual(saved.title, "上肢推")
+        XCTAssertEqual(saved.exercises.map(\.name), ["俯卧撑", "卧推"])
+        XCTAssertEqual(saved.exercises[1].sets, 5)
+        XCTAssertEqual(plan.days.count, 7)
+        // 手表收到的计划里也是新内容
+        let payload = WatchPayloadMapper.payload(plan: plan, sessions: [])
+        XCTAssertEqual(payload.days.first { $0.weekdayIndex == 0 }?.exercises.map(\.name), ["俯卧撑", "卧推"])
+    }
+}

@@ -137,6 +137,7 @@
 		650257E8E47C83E0A41CE226 /* food_malatang.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 80E5521F6F2FF5A96D210DF0 /* food_malatang.jpg */; };
 		662DD209259DD7C45CFFD9BA /* food_ginger.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 13616423BCC2783F7184DF8B /* food_ginger.jpg */; };
 		6706FA3A9226210BC9BAC777 /* food_americano.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 785A54E57BA3E5A769100AB0 /* food_americano.jpg */; };
+		67A4D88E4C4409697ABFDB90 /* PlanEditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E107C9D80045C84A0603C50 /* PlanEditTests.swift */; };
 		684CD0A48A0A0AF8EAC0A13E /* food_butter.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 2B50B4FD833241F57F7ABFEE /* food_butter.jpg */; };
 		6885BBA2BCB9ABF512AC0BDC /* food_bell_pepper.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 169F551C403771DFA161A986 /* food_bell_pepper.jpg */; };
 		69B6E5F8D6FE1A2F47CB2F62 /* food_baozi_pork.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1AA61923618030DDB31262BC /* food_baozi_pork.jpg */; };
@@ -152,6 +153,7 @@
 		6FDB652524BBA802BE7CF843 /* mcdonalds.json in Resources */ = {isa = PBXBuildFile; fileRef = FB2EAAF6F788945502D4983D /* mcdonalds.json */; };
 		7155142629AA623D1BCFDFB0 /* food_eggplant.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 2FBCBDDB06851634D69E3637 /* food_eggplant.jpg */; };
 		731291ABCFB3A842661603DD /* food_jianbing.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C7B7EBFBFA6C3E8C854FE55A /* food_jianbing.jpg */; };
+		744DC6C74A8AB68545914BBC /* PlanEditViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF006CBC7E0F9992CB58B06C /* PlanEditViews.swift */; };
 		74D64D9D93AFAB5E3970302F /* food_cooking_wine.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 52C3166D94E19175BC418A87 /* food_cooking_wine.jpg */; };
 		75A49596F79F6378684BE2FA /* food_peanut_butter.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 8232CD02CFAFAC9C00590A78 /* food_peanut_butter.jpg */; };
 		78A4EFD5AEE04D6FB02C4671 /* food_kelp.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1A07CB053FC1B03AE8AF82BF /* food_kelp.jpg */; };
@@ -410,6 +412,7 @@
 		2C850A472B20741050E49090 /* CycleCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleCalendarView.swift; sourceTree = "<group>"; };
 		2CC58D60AF0618319584F7CC /* FoodAIAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodAIAnalyzer.swift; sourceTree = "<group>"; };
 		2CF19221041D959F09751653 /* food_protein_bar.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_protein_bar.jpg; sourceTree = "<group>"; };
+		2E107C9D80045C84A0603C50 /* PlanEditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanEditTests.swift; sourceTree = "<group>"; };
 		2FBCBDDB06851634D69E3637 /* food_eggplant.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_eggplant.jpg; sourceTree = "<group>"; };
 		30638C57DF10DFB99AF50150 /* food_braised_spare_ribs.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_braised_spare_ribs.jpg; sourceTree = "<group>"; };
 		306E915F9FEDD079FE012A57 /* food_almonds.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_almonds.jpg; sourceTree = "<group>"; };
@@ -549,6 +552,7 @@
 		AE5F110612C73F165091A97F /* ExerciseGuides.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseGuides.swift; sourceTree = "<group>"; };
 		AEA0033064F8DEE49052FBE1 /* food_bacon.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_bacon.jpg; sourceTree = "<group>"; };
 		AEA78FEC1BF6759A5B4BF604 /* FitnessAndHealthWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FitnessAndHealthWatch.entitlements; sourceTree = "<group>"; };
+		AF006CBC7E0F9992CB58B06C /* PlanEditViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanEditViews.swift; sourceTree = "<group>"; };
 		AF17881275EAF6A7F1798D49 /* food_avocado.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_avocado.jpg; sourceTree = "<group>"; };
 		AFD258095FECD229FFE79492 /* food_bok_choy.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_bok_choy.jpg; sourceTree = "<group>"; };
 		B07A2EE59E429820885CC20D /* food_chicken_breast.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_chicken_breast.jpg; sourceTree = "<group>"; };
@@ -798,6 +802,7 @@
 		889F86265177538F538CDC5E /* Plan */ = {
 			isa = PBXGroup;
 			children = (
+				AF006CBC7E0F9992CB58B06C /* PlanEditViews.swift */,
 				C3275D640B2335D30EA73147 /* PlanViews.swift */,
 			);
 			path = Plan;
@@ -1114,6 +1119,7 @@
 				15712AFD98B7AF405D115F04 /* CycleTests.swift */,
 				B10DD00FADF9E39922DB6110 /* FoodImageTests.swift */,
 				110C95C295ADB908A741DE54 /* KimiAPITests.swift */,
+				2E107C9D80045C84A0603C50 /* PlanEditTests.swift */,
 				0095D410CB28B1AB6D0DA246 /* VisionOCRTests.swift */,
 				819093006130C800956069E3 /* WatchSyncTests.swift */,
 			);
@@ -1514,6 +1520,7 @@
 				9C294FFFEEF7BD81021D24CA /* NutritionLabelParser.swift in Sources */,
 				11D354D118A682CC7135AED9 /* OnboardingView.swift in Sources */,
 				433C8C5859C5E449D9229A14 /* OpenFoodFacts.swift in Sources */,
+				744DC6C74A8AB68545914BBC /* PlanEditViews.swift in Sources */,
 				9F990F96E6A7C2DC9A272F83 /* PlanGenerator.swift in Sources */,
 				DB4E8B5466272D50A5C5E7F8 /* PlanViews.swift in Sources */,
 				A25026E37B82C3A687AD9B25 /* ProfileView.swift in Sources */,
@@ -1546,6 +1553,7 @@
 				B2F0C080E622713A362943C1 /* CycleTests.swift in Sources */,
 				971E8FD5E68F9BE0A22CE7F9 /* FoodImageTests.swift in Sources */,
 				D942BA01A4E5AF37848FDEB9 /* KimiAPITests.swift in Sources */,
+				67A4D88E4C4409697ABFDB90 /* PlanEditTests.swift in Sources */,
 				D24AE2099BBC9590D2B0F651 /* VisionOCRTests.swift in Sources */,
 				DE527198E72733FF3B1CDCCD /* WatchSyncTests.swift in Sources */,
 			);

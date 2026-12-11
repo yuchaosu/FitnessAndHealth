@@ -1,0 +1,212 @@
+import SwiftUI
+import SwiftData
+
+extension PlanExercise {
+    /// 从动作库添加到计划时的默认安排：力量 3 组 × 8-12 次、休息 90 秒；其余按时长 20 分钟
+    init(from e: Exercise) {
+        if e.isStrength {
+            let isTime = e.recordType == .time
+            self.init(name: e.name, categoryRaw: e.category.rawValue, met: e.met, sets: 3,
+                      reps: isTime ? "30-60 秒" : "8-12", durationMinutes: 0, restSeconds: 90, tip: "")
+            recomputeStrengthMinutes()
+        } else {
+            self.init(name: e.name, categoryRaw: e.category.rawValue, met: e.met, sets: 0,
+                      reps: "持续", durationMinutes: 20, restSeconds: 0, tip: "")
+        }
+    }
+
+    /// 力量动作的时长按组数和休息估算（用于热量估算）
+    mutating func recomputeStrengthMinutes() {
+        if sets > 0 { durationMinutes = CalorieCalculator.strengthMinutes(sets: sets, restSeconds: restSeconds).rounded() }
+    }
+}
+
+extension WorkoutPlan {
+    /// 自己安排的空白计划：7 天都先设为休息日
+    static func blank(goal: FitnessGoal) -> WorkoutPlan {
+        let days = (0..<7).map { PlanDay(weekdayIndex: $0, title: "休息日", focus: "", isRest: true, exercises: []) }
+        return WorkoutPlan(goal: goal, title: "我的训练计划", summary: "", days: days)
+    }
+
+    /// 替换某一天（按 id），并同步到手表
+    @MainActor
+    func update(_ day: PlanDay, context: ModelContext) {
+        var all = days
+        if let i = all.firstIndex(where: { $0.id == day.id }) { all[i] = day } else { all.append(day) }
+        days = all
+        try? context.save()
+        WatchSync.shared.pushPlan(context: context)
+    }
+}
+
+/// 编辑计划中的一天：标题、重点、休息日，动作的增删、排序与参数
+struct PlanDayEditView: View {
+    let plan: WorkoutPlan
+    @Bindable var profile: UserProfile
+    @State var draft: PlanDay
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @State private var showPicker = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("标题，如：上肢推", text: $draft.title)
+                    TextField("训练重点，如：胸、肩、三头", text: $draft.focus)
+                    Toggle("休息日", isOn: $draft.isRest)
+                } header: {
+                    Text(Weekday.names[draft.weekdayIndex])
+                }
+
+                if !draft.isRest {
+                    Section {
+                        ForEach($draft.exercises) { $e in
+                            NavigationLink {
+                                PlanExerciseEditView(exercise: $e)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(e.name)
+                                    Text(e.prescription).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .onDelete { draft.exercises.remove(atOffsets: $0) }
+                        .onMove { draft.exercises.move(fromOffsets: $0, toOffset: $1) }
+                        Button {
+                            showPicker = true
+                        } label: {
+                            Label("添加动作", systemImage: "plus.circle.fill")
+                        }
+                    } header: {
+                        HStack {
+                            Text("动作（\(draft.exercises.count)）")
+                            Spacer()
+                            if !draft.exercises.isEmpty { EditButton().font(.caption) }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("编辑 · \(Weekday.names[draft.weekdayIndex])")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        if draft.title.trimmingCharacters(in: .whitespaces).isEmpty {
+                            draft.title = draft.isRest ? "休息日" : "训练日"
+                        }
+                        plan.update(draft, context: context)
+                        dismiss()
+                    }
+                    .bold()
+                }
+            }
+            .sheet(isPresented: $showPicker) {
+                NavigationStack {
+                    ExerciseLibraryView(profile: profile, onPick: { e in
+                        draft.exercises.append(PlanExercise(from: e))
+                        showPicker = false
+                    })
+                }
+            }
+        }
+    }
+}
+
+/// 编辑单个动作：力量动作改组数 / 次数 / 休息；有氧等改时长 / 强度；都可写备注
+struct PlanExerciseEditView: View {
+    @Binding var exercise: PlanExercise
+
+    private var isStrength: Bool { exercise.sets > 0 }
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("记录方式", selection: Binding(
+                    get: { isStrength },
+                    set: { strength in
+                        if strength {
+                            exercise.sets = max(exercise.sets, 3)
+                            if exercise.reps == "持续" { exercise.reps = "8-12" }
+                            if exercise.restSeconds == 0 { exercise.restSeconds = 90 }
+                            exercise.recomputeStrengthMinutes()
+                        } else {
+                            exercise.sets = 0
+                            exercise.restSeconds = 0
+                            exercise.reps = "持续"
+                            exercise.durationMinutes = max(exercise.durationMinutes, 10)
+                        }
+                    })) {
+                    Text("按组").tag(true)
+                    Text("按时长").tag(false)
+                }
+                .pickerStyle(.segmented)
+            }
+
+            if isStrength {
+                Section {
+                    Stepper("\(exercise.sets) 组", value: Binding(
+                        get: { exercise.sets },
+                        set: { exercise.sets = $0; exercise.recomputeStrengthMinutes() }), in: 1...10)
+                    LabeledContent("每组") {
+                        TextField("8-12", text: $exercise.reps).multilineTextAlignment(.trailing)
+                    }
+                    Stepper("组间休息 \(exercise.restSeconds) 秒", value: Binding(
+                        get: { exercise.restSeconds },
+                        set: { exercise.restSeconds = $0; exercise.recomputeStrengthMinutes() }), in: 15...300, step: 15)
+                } footer: {
+                    Text("每组可写次数（8-12）或时间（30-60 秒）。")
+                }
+            } else {
+                Section {
+                    Stepper("\(Int(exercise.durationMinutes)) 分钟", value: $exercise.durationMinutes, in: 5...180, step: 5)
+                    LabeledContent("强度") {
+                        TextField("如：心率 120-140、配速 6:30", text: $exercise.reps).multilineTextAlignment(.trailing)
+                    }
+                }
+            }
+
+            Section("备注") {
+                TextField("要点、重量目标等", text: $exercise.tip, axis: .vertical)
+                    .lineLimit(2...5)
+            }
+        }
+        .navigationTitle(exercise.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 编辑计划名称与说明
+struct PlanInfoEditView: View {
+    @Bindable var plan: WorkoutPlan
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+    @State private var summary = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("名称") { TextField("计划名称", text: $title) }
+                Section("说明") {
+                    TextField("目标、进阶方法、注意事项等", text: $summary, axis: .vertical).lineLimit(4...12)
+                }
+            }
+            .navigationTitle("编辑计划")
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear { title = plan.title; summary = plan.summary }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+                        plan.title = t.isEmpty ? plan.title : t
+                        plan.summary = summary
+                        dismiss()
+                    }
+                    .bold()
+                }
+            }
+        }
+    }
+}

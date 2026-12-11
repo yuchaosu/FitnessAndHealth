@@ -20,6 +20,7 @@ struct PlanView: View {
                         Text("根据你的目标（\(profile.goal.title)）、训练经验和可用时间生成一周计划")
                     } actions: {
                         Button("生成计划") { showSetup = true }.buttonStyle(.borderedProminent)
+                        Button("自己安排") { createBlank() }
                     }
                 }
             }
@@ -29,7 +30,10 @@ struct PlanView: View {
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 if !plans.isEmpty {
-                    Button("重新生成") { showSetup = true }
+                    Menu("新计划") {
+                        Button { showSetup = true } label: { Label("按目标自动生成", systemImage: "wand.and.stars") }
+                        Button { createBlank() } label: { Label("新建空白计划，自己安排", systemImage: "square.and.pencil") }
+                    }
                 }
             }
             .sheet(isPresented: $showSetup) {
@@ -40,6 +44,13 @@ struct PlanView: View {
                 }
             }
         }
+    }
+
+    private func createBlank() {
+        for p in plans { p.isActive = false }
+        context.insert(WorkoutPlan.blank(goal: profile.goal))
+        try? context.save()
+        WatchSync.shared.pushPlan(context: context)
     }
 }
 
@@ -113,14 +124,27 @@ struct PlanSetupView: View {
 struct PlanOverview: View {
     let plan: WorkoutPlan
     @Bindable var profile: UserProfile
+    @State private var editInfo = false
+    @State private var editDay: PlanDay?
 
     var body: some View {
         let today = Weekday.index(of: .now)
         let weekStart = Date.now.adding(days: -today)
         List {
             Section {
-                Text(plan.title).font(.headline)
-                Text(plan.summary).font(.footnote).foregroundStyle(.secondary)
+                Button { editInfo = true } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(plan.title).font(.headline).foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "square.and.pencil").foregroundStyle(Color.mint1)
+                        }
+                        if !plan.summary.isEmpty {
+                            Text(plan.summary).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
             }
             Section("本周") {
                 ForEach(plan.days.sorted { $0.weekdayIndex < $1.weekdayIndex }) { day in
@@ -147,15 +171,21 @@ struct PlanOverview: View {
                             }
                         }
                     }
+                    .swipeActions(edge: .trailing) {
+                        Button("编辑") { editDay = day }.tint(Color.mint1)
+                    }
                 }
             }
         }
+        .sheet(isPresented: $editInfo) { PlanInfoEditView(plan: plan) }
+        .sheet(item: $editDay) { d in PlanDayEditView(plan: plan, profile: profile, draft: d) }
     }
 }
 
 struct PlanDayDetailView: View {
     let plan: WorkoutPlan
-    let day: PlanDay
+    /// 进入时的这一天；编辑保存后从计划里取最新内容
+    let initialDay: PlanDay
     let date: Date
     @Bindable var profile: UserProfile
     @Environment(\.modelContext) private var context
@@ -163,13 +193,34 @@ struct PlanDayDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var done: Set<UUID> = []
     @State private var session: WorkoutSession?
+    @State private var editing = false
+
+    init(plan: WorkoutPlan, day: PlanDay, date: Date, profile: UserProfile) {
+        self.plan = plan
+        self.initialDay = day
+        self.date = date
+        self.profile = profile
+    }
+
+    private var day: PlanDay { plan.days.first { $0.id == initialDay.id } ?? initialDay }
 
     var body: some View {
         List {
-            Section {
-                Text(day.focus).font(.subheadline).foregroundStyle(.secondary)
+            if !day.focus.isEmpty {
+                Section {
+                    Text(day.focus).font(.subheadline).foregroundStyle(.secondary)
+                }
             }
+            if day.isRest {
+                Section {
+                    Text("休息日。点右上角「编辑」可以改成训练日并添加动作。").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            if !day.isRest {
             Section("动作") {
+                if day.exercises.isEmpty {
+                    Button { editing = true } label: { Label("添加动作", systemImage: "plus.circle.fill") }
+                }
                 ForEach(day.exercises) { e in
                     Button {
                         if done.contains(e.id) { done.remove(e.id) } else { done.insert(e.id) }
@@ -189,7 +240,8 @@ struct PlanDayDetailView: View {
                     }
                 }
             }
-            if !day.isRest {
+            }
+            if !day.isRest && !day.exercises.isEmpty {
                 Section {
                     if plan.isCompleted(date) {
                         Label("这天的训练已完成", systemImage: "checkmark.seal.fill").foregroundStyle(Color.mint1)
@@ -213,6 +265,8 @@ struct PlanDayDetailView: View {
         }
         .navigationTitle(day.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button("编辑") { editing = true } }
+        .sheet(isPresented: $editing) { PlanDayEditView(plan: plan, profile: profile, draft: day) }
         .fullScreenCover(item: $session) { s in SessionView(session: s, profile: profile) }
     }
 

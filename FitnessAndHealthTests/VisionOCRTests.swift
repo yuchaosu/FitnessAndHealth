@@ -2,6 +2,16 @@ import XCTest
 import UIKit
 @testable import FitnessAndHealth
 
+/// 固定种子的伪随机数，保证每次生成的"噪点照片"相同、测试可重复
+struct SeededRNG: RandomNumberGenerator {
+    var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        return state
+    }
+}
+
 /// Apple Vision 端到端：渲染营养成分表图片 → VNRecognizeTextRequest 识别 → 按行归并 → 解析数值
 final class VisionOCRTests: XCTestCase {
 
@@ -34,7 +44,7 @@ final class VisionOCRTests: XCTestCase {
             }
             if noisy {
                 // 轻微噪点，模拟拍照
-                var rng = SystemRandomNumberGenerator()
+                var rng = SeededRNG(seed: 42)
                 for _ in 0..<4000 {
                     let p = CGPoint(x: CGFloat.random(in: 0..<size.width, using: &rng), y: CGFloat.random(in: 0..<size.height, using: &rng))
                     UIColor(white: CGFloat.random(in: 0.5...0.9, using: &rng), alpha: 0.5).setFill()
