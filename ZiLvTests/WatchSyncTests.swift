@@ -210,3 +210,63 @@ final class WatchLiveSyncTests: XCTestCase {
         XCTAssertNil(sync.liveFromWatch)
     }
 }
+
+final class TrainingEditsTests: XCTestCase {
+    private func ex(_ name: String, done: Int, total: Int) -> WatchFinishedExercise {
+        WatchFinishedExercise(name: name, recordType: .weightReps, restSeconds: 90,
+                              sets: (0..<total).map { WatchSetDTO(weight: 50, reps: 8, done: $0 < done) })
+    }
+    private func pe(_ name: String, sets: Int = 4) -> WatchPlanExercise {
+        WatchPlanExercise(name: name, recordType: .weightReps, sets: sets, reps: 10, seconds: 0, restSeconds: 60, met: 5,
+                          isStrength: true, healthActivityRaw: 50, prescription: "")
+    }
+
+    func testMoveKeepsCurrentExerciseAndPlanAligned() {
+        var items = ["A", "B", "C", "D"]
+        var plan = ["a", "b", "c", "d"]
+        // 当前在 B（1），把 D 提到最前：当前变为 2，仍是 B
+        var cur = TrainingEdits.move(&items, plan: &plan, from: 3, to: 0, current: 1)
+        XCTAssertEqual(items, ["D", "A", "B", "C"])
+        XCTAssertEqual(plan, ["d", "a", "b", "c"])
+        XCTAssertEqual(items[cur], "B")
+        // 移动当前动作本身
+        cur = TrainingEdits.move(&items, plan: &plan, from: cur, to: 3, current: cur)
+        XCTAssertEqual(items[cur], "B")
+        XCTAssertEqual(cur, 3)
+        // 越界不变
+        XCTAssertEqual(TrainingEdits.move(&items, plan: &plan, from: 9, to: 0, current: 2), 2)
+    }
+
+    func testReplaceUntouchedExerciseInPlace() {
+        var exs = [ex("卧推", done: 0, total: 3), ex("划船", done: 0, total: 3)]
+        var plan = [pe("卧推"), pe("划船")]
+        let i = TrainingEdits.replace(&exs, plan: &plan, index: 0, with: pe("哑铃卧推", sets: 4),
+                                      previous: [WatchSetDTO(weight: 24, reps: 10, done: true)])
+        XCTAssertEqual(i, 0)
+        XCTAssertEqual(exs.map(\.name), ["哑铃卧推", "划船"])
+        XCTAssertEqual(exs[0].sets.count, 3, "保持原来剩余的组数")
+        XCTAssertEqual(exs[0].sets[0].weight, 24, "带出新动作上次的重量")
+        XCTAssertEqual(exs[0].restSeconds, 60)
+        XCTAssertEqual(plan.map(\.name), ["哑铃卧推", "划船"])
+    }
+
+    func testReplaceStartedExerciseKeepsDoneSets() {
+        var exs = [ex("卧推", done: 2, total: 4)]
+        var plan = [pe("卧推")]
+        let i = TrainingEdits.replace(&exs, plan: &plan, index: 0, with: pe("器械推胸"), previous: [])
+        XCTAssertEqual(i, 1)
+        XCTAssertEqual(exs.map(\.name), ["卧推", "器械推胸"])
+        XCTAssertEqual(exs[0].sets.count, 2)
+        XCTAssertTrue(exs[0].sets.allSatisfy(\.done))
+        XCTAssertEqual(exs[1].sets.count, 2, "剩下 2 组换成新动作")
+        XCTAssertTrue(exs[1].sets.allSatisfy { !$0.done })
+        XCTAssertEqual(plan.count, 2)
+    }
+
+    func testNewCommandsRoundTrip() {
+        let cmds: [WatchLiveCommand] = [.moveExercise(from: 3, to: 0), .replaceExercise(index: 1, with: pe("深蹲"), previous: [WatchSetDTO(weight: 80, reps: 5)]),
+                                        .addExercise(pe("硬拉"), previous: []), .removeExercise(index: 2), .removeSet(exercise: 0, set: 1),
+                                        .setRest(exercise: 1, seconds: 150)]
+        for c in cmds { XCTAssertEqual(WatchCoding.decode(WatchLiveCommand.self, from: WatchCoding.encode(c)), c) }
+    }
+}

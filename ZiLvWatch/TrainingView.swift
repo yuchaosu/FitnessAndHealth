@@ -271,6 +271,15 @@ private struct ExerciseListPage: View {
                                 }
                             }
                         }
+                        .swipeActions(edge: .trailing) {
+                            if i > 0 {
+                                Button { store.moveExercise(from: i, to: i - 1) } label: { Label("上移", systemImage: "arrow.up") }
+                                    .tint(.brand)
+                            }
+                            if i < t.exercises.count - 1 {
+                                Button { store.moveExercise(from: i, to: i + 1) } label: { Label("下移", systemImage: "arrow.down") }
+                            }
+                        }
                         .listRowBackground(RoundedRectangle(cornerRadius: 12)
                             .fill(i == t.current ? Color.brand.opacity(0.22) : Color.white.opacity(0.1)))
                     }

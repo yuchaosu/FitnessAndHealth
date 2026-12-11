@@ -15,6 +15,8 @@ struct SessionView: View {
     @Query private var records: [WorkoutRecord]
     @State private var exercises: [SessionExercise] = []
     @State private var showPicker = false
+    @State private var replacing: UUID?
+    private struct ReplaceBox: Identifiable { let id: UUID }
     @State private var detailFor: Exercise?
     @State private var restEnd: Date?
     @State private var restTotal: Double = 90
@@ -34,7 +36,9 @@ struct SessionView: View {
                         ExerciseCard(exercise: $ex, sessionUID: session.uid, sessions: sessions,
                                      onSetDone: { startRest(ex.restSeconds) },
                                      onDetail: { detailFor = ExerciseLibrary.named(ex.name) },
-                                     onDelete: { exercises.removeAll { $0.id == ex.id } })
+                                     onDelete: { exercises.removeAll { $0.id == ex.id } },
+                                     onMove: { delta in move(ex.id, by: delta) },
+                                     onReplace: { replacing = ex.id })
                     }
                     Button { showPicker = true } label: {
                         Label("添加动作", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 6)
@@ -68,6 +72,12 @@ struct SessionView: View {
                         exercises.append(SessionExercise(exercise: e))
                         showPicker = false
                     })
+                }
+            }
+            .sheet(item: Binding(get: { replacing.map { ReplaceBox(id: $0) } }, set: { if $0 == nil { replacing = nil } })) { box in
+                NavigationStack {
+                    ExerciseLibraryView(profile: profile, onPick: { e in replace(box.id, with: e); replacing = nil })
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { replacing = nil } } }
                 }
             }
             .sheet(item: $detailFor) { e in NavigationStack { ExerciseDetailView(exercise: e, profile: profile) } }
@@ -182,6 +192,27 @@ struct SessionView: View {
         return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) : String(format: "%02d:%02d", s / 60, s % 60)
     }
 
+    private func move(_ id: UUID, by delta: Int) {
+        guard let i = exercises.firstIndex(where: { $0.id == id }) else { return }
+        let j = i + delta
+        guard exercises.indices.contains(j) else { return }
+        exercises.swapAt(i, j)
+    }
+
+    /// 替换：没做过的组换成新动作；已做过的组保留在原动作，新动作插在后面
+    private func replace(_ id: UUID, with e: Exercise) {
+        guard let i = exercises.firstIndex(where: { $0.id == id }) else { return }
+        let old = exercises[i]
+        let remaining = max(1, old.sets.filter { !$0.done }.count)
+        let new = SessionExercise(exercise: e, sets: (0..<remaining).map { _ in WorkoutSet() })
+        if old.sets.contains(where: \.done) {
+            exercises[i].sets = old.sets.filter(\.done)
+            exercises.insert(new, at: i + 1)
+        } else {
+            exercises[i] = new
+        }
+    }
+
     private func startRest(_ seconds: Int) {
         guard session.isActive, seconds > 0 else { return }
         restTotal = Double(seconds)
@@ -238,6 +269,10 @@ struct ExerciseCard: View {
     var onSetDone: () -> Void
     var onDetail: () -> Void
     var onDelete: () -> Void
+    /// 调整顺序（-1 上移，+1 下移）
+    var onMove: ((Int) -> Void)? = nil
+    /// 替换动作（器械被占用时）
+    var onReplace: (() -> Void)? = nil
     @Query(sort: \BarPathSession.date) private var barPaths: [BarPathSession]
     @State private var bulkEditing = false
     @State private var bulkWeight: Double = 0
@@ -269,6 +304,11 @@ struct ExerciseCard: View {
                 Spacer()
                 Menu {
                     Button { onDetail() } label: { Label("动作详情与历史", systemImage: "info.circle") }
+                    if let onMove {
+                        Button { onMove(-1) } label: { Label("上移", systemImage: "arrow.up") }
+                        Button { onMove(1) } label: { Label("下移", systemImage: "arrow.down") }
+                    }
+                    if let onReplace { Button(action: onReplace) { Label("替换动作", systemImage: "arrow.triangle.swap") } }
                     if exercise.recordType == .weightReps || exercise.recordType == .reps {
                         Button {
                             let ref = exercise.sets.first { !$0.done } ?? exercise.sets.last ?? WorkoutSet()

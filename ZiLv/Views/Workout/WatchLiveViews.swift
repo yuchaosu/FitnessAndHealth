@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// 手表训练进行中时显示在训练页、首页顶部的卡片
 struct WatchLiveBanner: View {
@@ -44,6 +45,13 @@ func liveClock(_ s: Double) -> String {
 /// 在 iPhone 上查看并操作手表进行中的训练：完成组、加组、改重量次数、结束休息、暂停、完成训练
 struct WatchLiveSessionView: View {
     @Environment(\.dismiss) private var dismiss
+    @Query(sort: \WorkoutSession.startedAt) private var sessions: [WorkoutSession]
+    @Query private var profiles: [UserProfile]
+    /// 选择动作：添加，或替换某个下标的动作
+    @State private var picking: PickTarget?
+    private enum PickTarget: Identifiable { case add, replace(Int)
+        var id: String { switch self { case .add: return "add"; case .replace(let i): return "r\(i)" } }
+    }
     @State private var confirmFinish = false
     /// set 为 nil 时表示一键修改该动作所有未完成的组
     @State private var editing: (exercise: Int, set: Int?)?
@@ -64,6 +72,13 @@ struct WatchLiveSessionView: View {
                                     setRow(set, index: si, isCurrent: ei == s.current && si == s.currentSet,
                                            toggle: { sync.sendLiveCommand(.toggleSet(exercise: ei, set: si)) },
                                            edit: { editing = (ei, si); weight = set.weight; reps = set.reps })
+                                        .swipeActions {
+                                            if e.sets.count > 1 {
+                                                Button(role: .destructive) { sync.sendLiveCommand(.removeSet(exercise: ei, set: si)) } label: {
+                                                    Label("删除", systemImage: "trash")
+                                                }
+                                            }
+                                        }
                                 }
                                 HStack {
                                     Button { sync.sendLiveCommand(.addSet(exercise: ei)) } label: { Label("加一组", systemImage: "plus") }
@@ -80,8 +95,13 @@ struct WatchLiveSessionView: View {
                                 HStack {
                                     Text(e.name)
                                     if ei == s.current { Text("当前").font(.caption2.bold()).foregroundStyle(Color.brand) }
+                                    Spacer()
+                                    exerciseMenu(e, index: ei, count: s.exercises.count)
                                 }
                             }
+                        }
+                        Section {
+                            Button { picking = .add } label: { Label("添加动作", systemImage: "plus.circle") }
                         }
                         if let err = sync.liveError { Text(err).font(.footnote).foregroundStyle(.red) }
                     }
@@ -116,6 +136,14 @@ struct WatchLiveSessionView: View {
                 Button("关闭") { dismiss() }
             }
         }
+        .sheet(item: $picking) { target in
+            if let profile = profiles.first {
+                NavigationStack {
+                    ExerciseLibraryView(profile: profile, onPick: { ex in send(ex, target); picking = nil })
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { picking = nil } } }
+                }
+            }
+        }
         .confirmationDialog("在手表上完成这次训练？", isPresented: $confirmFinish, titleVisibility: .visible) {
             Button("完成训练") { sync.sendLiveCommand(.finish) }
         } message: { Text("只保存已完成的组，结束后自动同步到 iPhone。") }
@@ -144,6 +172,35 @@ struct WatchLiveSessionView: View {
                 }
             }
             .presentationDetents([.medium])
+        }
+    }
+
+    /// 动作的操作：调整顺序、替换（器械被占用时）、组间休息、删除
+    private func exerciseMenu(_ e: WatchFinishedExercise, index i: Int, count: Int) -> some View {
+        Menu {
+            if i > 0 { Button { sync.sendLiveCommand(.moveExercise(from: i, to: i - 1)) } label: { Label("上移", systemImage: "arrow.up") } }
+            if i < count - 1 { Button { sync.sendLiveCommand(.moveExercise(from: i, to: i + 1)) } label: { Label("下移", systemImage: "arrow.down") } }
+            if i < count - 1 { Button { sync.sendLiveCommand(.moveExercise(from: i, to: count - 1)) } label: { Label("移到最后", systemImage: "arrow.down.to.line") } }
+            Button { picking = .replace(i) } label: { Label("替换动作", systemImage: "arrow.triangle.swap") }
+            Menu("组间休息 \(e.restSeconds) 秒") {
+                ForEach([0, 30, 45, 60, 90, 120, 150, 180, 240], id: \.self) { sec in
+                    Button(sec == 0 ? "不计时" : "\(sec) 秒") { sync.sendLiveCommand(.setRest(exercise: i, seconds: sec)) }
+                }
+            }
+            if count > 1 {
+                Button(role: .destructive) { sync.sendLiveCommand(.removeExercise(index: i)) } label: { Label("删除动作", systemImage: "trash") }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle").font(.body)
+        }
+    }
+
+    private func send(_ ex: Exercise, _ target: PickTarget) {
+        guard let pe = WatchPayloadMapper.exercise(PlanExercise(from: ex)) else { return }
+        let prev = WatchPayloadMapper.previousSets(for: [ex.name], sessions: sessions)[ex.name] ?? []
+        switch target {
+        case .add: sync.sendLiveCommand(.addExercise(pe, previous: prev))
+        case .replace(let i): sync.sendLiveCommand(.replaceExercise(index: i, with: pe, previous: prev))
         }
     }
 

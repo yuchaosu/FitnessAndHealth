@@ -201,6 +201,12 @@ final class WatchStore {
         if rest > 0 { startRest(rest) }
     }
 
+    /// 调整训练顺序
+    func moveExercise(from: Int, to: Int) {
+        update { t in t.current = TrainingEdits.move(&t.exercises, plan: &t.plan, from: from, to: to, current: t.current) }
+        WKInterfaceDevice.current().play(.click)
+    }
+
     /// 一键修改：把指定组的重量、次数（或时长、距离）应用到该动作后面所有未完成的组
     func applyToRemaining(exercise e: Int, from i: Int) {
         update { t in
@@ -345,6 +351,41 @@ final class WatchStore {
             publishLive()
         case .finish:
             await finish()
+        case .moveExercise(let from, let to):
+            moveExercise(from: from, to: to)
+        case .replaceExercise(let i, let pe, let prev):
+            update { t in
+                let ni = TrainingEdits.replace(&t.exercises, plan: &t.plan, index: i, with: pe, previous: prev)
+                t.previousSets[pe.name] = prev
+                if t.current == i { t.current = ni; t.currentSet = t.exercises[ni].sets.firstIndex { !$0.done } ?? 0 }
+                else if t.current > i && ni != i { t.current += 1 }
+            }
+        case .addExercise(let pe, let prev):
+            update { t in
+                t.exercises.append(WatchFinishedExercise(name: pe.name, recordType: pe.recordType, restSeconds: pe.restSeconds,
+                                                         sets: pe.initialSets(previous: prev)))
+                if t.plan.count == t.exercises.count - 1 { t.plan.append(pe) }
+                t.previousSets[pe.name] = prev
+            }
+        case .removeExercise(let i):
+            update { t in
+                guard t.exercises.indices.contains(i), t.exercises.count > 1 else { return }
+                t.exercises.remove(at: i)
+                if t.plan.indices.contains(i) { t.plan.remove(at: i) }
+                if t.current > i || t.current >= t.exercises.count { t.current = max(0, t.current - 1) }
+                t.currentSet = t.exercises[t.current].sets.firstIndex { !$0.done } ?? 0
+            }
+        case .removeSet(let e, let i):
+            update { t in
+                guard t.exercises.indices.contains(e), t.exercises[e].sets.indices.contains(i), t.exercises[e].sets.count > 1 else { return }
+                t.exercises[e].sets.remove(at: i)
+                if t.current == e { t.currentSet = min(t.currentSet, t.exercises[e].sets.count - 1) }
+            }
+        case .setRest(let e, let s):
+            update { t in
+                guard t.exercises.indices.contains(e) else { return }
+                t.exercises[e].restSeconds = max(0, s)
+            }
         }
     }
 
