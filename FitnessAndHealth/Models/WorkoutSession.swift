@@ -98,6 +98,10 @@ final class WorkoutSession {
     var exercisesData: Data
     /// 结束后生成的运动记录（用于日历、热量、同步"健康"）
     var recordUID: String?
+    /// 「健身」App 体能训练类别（HKWorkoutActivityType.rawValue），0 表示按动作自动推荐
+    var activityTypeRaw: Int = 0
+    /// 室内 / 户外（跑步、步行、骑车有区分）
+    var indoor: Bool = true
 
     init(title: String = "", exercises: [SessionExercise] = [], startedAt: Date = .now) {
         self.uid = UUID().uuidString

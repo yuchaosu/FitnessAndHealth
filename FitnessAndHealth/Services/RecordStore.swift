@@ -23,7 +23,8 @@ enum RecordStore {
 
     static func addWorkout(_ record: WorkoutRecord, exercise: Exercise?, context: ModelContext, health: HealthKitManager) {
         context.insert(record)
-        guard health.autoSync, !record.importedFromHealth else { return }
+        // 已有对应的「健康」体能训练（实时记录或 Apple Watch 记录）时不重复写入
+        guard health.autoSync, !record.importedFromHealth, record.healthWorkoutID == nil else { return }
         let type = exercise?.healthType ?? .other
         Task {
             if let id = try? await health.saveWorkout(type: type, start: record.date, minutes: record.durationMinutes,

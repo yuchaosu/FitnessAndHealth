@@ -49,7 +49,7 @@ final class HealthKitManager {
          distanceWalkRun, distanceCycling, distanceSwimming]
     }
     private var readTypes: Set<HKObjectType> {
-        [HKObjectType.workoutType(), energy, dietaryEnergy, bodyMass, height, stepCount,
+        [HKObjectType.workoutType(), energy, dietaryEnergy, bodyMass, height, stepCount, HKQuantityType(.heartRate),
          distanceWalkRun, distanceCycling, distanceSwimming]
     }
 
@@ -113,6 +113,32 @@ final class HealthKitManager {
                                             durationMinutes: w.duration / 60, calories: kcal,
                                             distanceKm: distance, sourceName: w.sourceRevision.source.name)
             }
+    }
+
+    /// 找与这段时间重叠的、其他设备（如 Apple Watch「体能训练」）记录的体能训练，用它的实测消耗
+    func overlappingExternalWorkout(start: Date, end: Date) async -> MeasuredWorkout? {
+        guard isAvailable else { return nil }
+        let predicate = HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-15 * 60),
+                                                    end: end.addingTimeInterval(15 * 60))
+        let descriptor = HKSampleQueryDescriptor(predicates: [.workout(predicate)],
+                                                 sortDescriptors: [SortDescriptor(\.startDate)])
+        guard let workouts = try? await descriptor.result(for: store) else { return nil }
+        let myBundle = Bundle.main.bundleIdentifier ?? ""
+        let span = max(end.timeIntervalSince(start), 60)
+        let best = workouts
+            .filter { $0.sourceRevision.source.bundleIdentifier != myBundle }
+            .map { w -> (HKWorkout, Double) in
+                let overlap = min(w.endDate, end).timeIntervalSince(max(w.startDate, start))
+                return (w, overlap / min(span, max(w.duration, 60)))
+            }
+            .filter { $0.1 >= 0.5 }
+            .max { $0.1 < $1.1 }?.0
+        guard let w = best,
+              let kcal = w.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie()), kcal > 0 else { return nil }
+        let hr = w.statistics(for: HKQuantityType(.heartRate))?.averageQuantity()?
+            .doubleValue(for: HKUnit.count().unitDivided(by: .minute()))
+        return MeasuredWorkout(calories: kcal, healthWorkoutID: w.uuid,
+                               source: .external(w.sourceRevision.source.name), averageHeartRate: hr)
     }
 
     // MARK: - 写入

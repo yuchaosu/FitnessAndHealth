@@ -14,6 +14,9 @@ struct FinishSummary {
     var volume: Double
     var calories: Double
     var prs: [String]
+    /// 消耗来源：iPhone 实时记录 / Apple Watch / 估算
+    var source = "估算"
+    var averageHeartRate: Double?
 }
 
 @MainActor
@@ -57,7 +60,8 @@ enum SessionStore {
 
     /// 结束训练：生成一条运动记录（进入日历/热量统计，并同步"健康"）
     static func finish(_ s: WorkoutSession, profile: UserProfile, sessions: [WorkoutSession],
-                       context: ModelContext, health: HealthKitManager) -> FinishSummary {
+                       context: ModelContext, health: HealthKitManager,
+                       measured: MeasuredWorkout? = nil) -> FinishSummary {
         // 丢掉没完成的组和空动作
         s.exercises = s.exercises.compactMap { e in
             var e = e
@@ -65,8 +69,11 @@ enum SessionStore {
             return e.sets.isEmpty ? nil : e
         }
         if s.endedAt == nil { s.endedAt = .now }
-        let sum = summary(s, profile: profile, sessions: sessions)
+        var sum = summary(s, profile: profile, sessions: sessions)
         guard sum.sets > 0 else { return sum }
+        if let measured { sum.calories = measured.calories }
+        sum.source = measured?.sourceText ?? "估算"
+        sum.averageHeartRate = measured?.averageHeartRate
 
         var muscleScore: [String: Double] = [:]
         for e in s.exercises {
@@ -74,6 +81,10 @@ enum SessionStore {
         }
         let strength = s.exercises.contains { $0.recordType == .weightReps || $0.recordType == .reps }
         let lines = s.exercises.map { e in "\(e.name)：" + e.doneSets.map { $0.summary(e.recordType) }.joined(separator: "，") }
+        var note = lines.joined(separator: "\n")
+        note += "\n消耗来源：" + (measured.map { m in
+            m.sourceText + (m.averageHeartRate.map { "，平均心率 \(Int($0))" } ?? "")
+        } ?? "按 MET 估算")
         let record = WorkoutRecord(date: s.startedAt, exerciseName: s.displayTitle,
                                    category: strength ? .strength : .cardio,
                                    durationMinutes: sum.minutes,
@@ -81,10 +92,16 @@ enum SessionStore {
                                    calories: sum.calories,
                                    sets: sum.sets, reps: s.exercises.reduce(0) { $0 + $1.doneSets.reduce(0) { $0 + $1.reps } },
                                    weightKg: 0,
-                                   note: lines.joined(separator: "\n"))
+                                   note: note)
         record.musclesRaw = muscleScore.sorted { $0.value > $1.value }.map(\.key)
         record.sessionUID = s.uid
         s.recordUID = record.sessionUID
+        if let measured {
+            record.healthWorkoutID = measured.healthWorkoutID.uuidString
+            record.caloriesEdited = true
+            // 其他设备记录的训练只引用，不随本记录删除
+            if case .external = measured.source { record.importedFromHealth = true }
+        }
         let hk = strength ? ExerciseLibrary.named("力量训练（综合）") : s.exercises.first.flatMap { ExerciseLibrary.named($0.name) }
         RecordStore.addWorkout(record, exercise: hk, context: context, health: health)
         return sum

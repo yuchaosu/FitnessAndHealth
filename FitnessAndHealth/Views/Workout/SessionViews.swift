@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import UIKit
 import Charts
+import HealthKit
 
 /// 训练进行中 / 编辑已结束的训练
 struct SessionView: View {
@@ -20,12 +21,15 @@ struct SessionView: View {
     @State private var summary: FinishSummary?
     @State private var confirmDiscard = false
     @State private var loaded = false
+    @State private var finishing = false
+    private var live: LiveWorkoutManager { LiveWorkoutManager.shared }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
                     header
+                    if session.isActive { liveCard }
                     ForEach($exercises) { $ex in
                         ExerciseCard(exercise: $ex, sessionUID: session.uid, sessions: sessions,
                                      onSetDone: { startRest(ex.restSeconds) },
@@ -54,7 +58,7 @@ struct SessionView: View {
                     Button(session.isActive ? "收起" : "取消") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(session.isActive ? "完成" : "保存") { finish() }.bold()
+                    Button(session.isActive ? "完成" : "保存") { finish() }.bold().disabled(finishing)
                 }
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("完成") { hideKeyboard() } }
             }
@@ -72,7 +76,10 @@ struct SessionView: View {
                     .presentationDetents([.medium])
             }
             .confirmationDialog("放弃后这次训练不会保存", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                Button("放弃训练", role: .destructive) { context.delete(session); dismiss() }
+                Button("放弃训练", role: .destructive) {
+                    if live.isRecording(session.uid) { live.discard() }
+                    context.delete(session); dismiss()
+                }
             }
             .onAppear {
                 guard !loaded else { return }
@@ -99,6 +106,67 @@ struct SessionView: View {
                 stat("\(Int(exercises.reduce(0) { $0 + $1.volume }))", "容量 kg")
             }
         }
+    }
+
+    private var activity: HKWorkoutActivityType {
+        session.activityTypeRaw > 0
+            ? HKWorkoutActivityType(rawValue: UInt(session.activityTypeRaw)) ?? .traditionalStrengthTraining
+            : FitnessActivities.suggested(for: exercises)
+    }
+
+    /// 「健身」实时记录：选择体能训练类别，由系统实时记录活动能量（连接心率设备时含心率）
+    private var liveCard: some View {
+        Card {
+            let current = FitnessActivities.activity(activity)
+            let recording = live.isRecording(session.uid)
+            HStack {
+                Label(recording ? "实时记录中" : "「健身」实时记录", systemImage: recording ? "record.circle" : "applewatch.and.arrow.forward")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(recording ? Color.red : Color.primary)
+                Spacer()
+                Menu {
+                    ForEach(FitnessActivities.all) { a in
+                        Button { session.activityTypeRaw = Int(a.type.rawValue) } label: { Label(a.name, systemImage: a.symbol) }
+                    }
+                } label: {
+                    Label(current.name, systemImage: current.symbol).font(.subheadline)
+                }
+                .disabled(recording)
+            }
+            if current.hasLocation && !recording {
+                Picker("", selection: $session.indoor) {
+                    Text("室内").tag(true)
+                    Text("户外").tag(false)
+                }
+                .pickerStyle(.segmented)
+            }
+            if recording {
+                HStack {
+                    stat("\(Int(live.activeEnergy))", "活动千卡")
+                    stat(live.heartRate.map { "\(Int($0))" } ?? "--", "心率")
+                }
+            } else if LiveWorkoutManager.isSupported {
+                Button {
+                    Task {
+                        await live.start(uid: session.uid, activity: activity,
+                                         location: current.hasLocation ? (session.indoor ? .indoor : .outdoor) : .indoor)
+                    }
+                } label: {
+                    Label("开始实时记录", systemImage: "play.circle.fill").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .disabled(live.sessionUID != nil)
+            }
+            Text(liveFootnote).font(.caption2).foregroundStyle(.secondary)
+            if let err = live.lastError { Text(err).font(.caption2).foregroundStyle(.orange) }
+        }
+    }
+
+    private var liveFootnote: String {
+        if !LiveWorkoutManager.isSupported {
+            return "iPhone 实时记录需要 iOS 26 及以上。可以在 Apple Watch 上用「体能训练」同时开始，结束时会自动采用手表的实测消耗；否则按动作强度估算。"
+        }
+        return "由系统按所选类别实时记录活动能量，连接心率设备时同时记录心率。如果同时在 Apple Watch 上开始了「体能训练」，结束时优先采用手表的数据。"
     }
 
     private func stat(_ v: String, _ t: String) -> some View {
@@ -128,9 +196,25 @@ struct SessionView: View {
         hideKeyboard()
         session.exercises = exercises
         if session.isActive {
-            let sum = SessionStore.finish(session, profile: profile, sessions: sessions, context: context, health: health)
-            if sum.sets == 0 { context.delete(session); dismiss(); return }
-            summary = sum
+            guard !finishing else { return }
+            finishing = true
+            Task {
+                defer { finishing = false }
+                let hasSets = exercises.contains { !$0.doneSets.isEmpty }
+                guard hasSets else {
+                    if live.isRecording(session.uid) { live.discard() }
+                    context.delete(session); dismiss(); return
+                }
+                // 优先用 Apple Watch 等设备记录的训练；其次 iPhone 实时记录；都没有再估算
+                let end = Date.now
+                let external = await health.overlappingExternalWorkout(start: session.startedAt, end: end)
+                var measured = external
+                if live.isRecording(session.uid) {
+                    if external != nil { live.discard() } else { measured = await live.finish() }
+                }
+                summary = SessionStore.finish(session, profile: profile, sessions: sessions,
+                                              context: context, health: health, measured: measured)
+            }
         } else {
             SessionStore.refreshRecord(for: session, records: records, profile: profile, sessions: sessions)
             dismiss()
@@ -442,6 +526,8 @@ struct FinishSummaryView: View {
                 item("\(Int(summary.volume))", "容量 kg")
                 item("\(Int(summary.calories))", "千卡")
             }
+            Text("消耗来源：\(summary.source)" + (summary.averageHeartRate.map { " · 平均心率 \(Int($0))" } ?? ""))
+                .font(.caption).foregroundStyle(.secondary)
             if !summary.prs.isEmpty {
                 Label("破纪录：\(summary.prs.joined(separator: "、"))", systemImage: "trophy.fill")
                     .foregroundStyle(.orange).font(.subheadline)
