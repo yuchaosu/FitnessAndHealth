@@ -1,0 +1,141 @@
+import Foundation
+import SwiftData
+
+/// 轨迹中的一个点：视频时间（秒）、归一化坐标（相对正向显示的画面，左上角为原点，y 向下）、跟踪置信度 0–1
+/// 编码为紧凑的 JSON 数组 `[t, x, y, c]`
+struct BarPathPoint: Codable, Hashable {
+    var t: Double
+    var x: Double
+    var y: Double
+    var c: Double
+
+    init(t: Double, x: Double, y: Double, c: Double = 1) {
+        self.t = t; self.x = x; self.y = y; self.c = c
+    }
+
+    init(from decoder: Decoder) throws {
+        var box = try decoder.unkeyedContainer()
+        t = try box.decode(Double.self)
+        x = try box.decode(Double.self)
+        y = try box.decode(Double.self)
+        c = try box.decode(Double.self)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var box = encoder.unkeyedContainer()
+        // 保留 5 位小数（1080p 下约 0.01 像素），减小存储体积
+        for v in [t, x, y, c] { try box.encode((v * 100_000).rounded() / 100_000) }
+    }
+
+    static func encode(_ points: [BarPathPoint]) -> Data {
+        (try? JSONEncoder().encode(points)) ?? Data()
+    }
+
+    static func decode(_ data: Data) -> [BarPathPoint] {
+        (try? JSONDecoder().decode([BarPathPoint].self, from: data)) ?? []
+    }
+}
+
+/// 一次杠铃轨迹分析记录
+@Model
+final class BarPathSession {
+    var date: Date
+    var exerciseName: String
+    var weightKg: Double
+    /// 视频文件名，位于 Documents/BarPath/
+    var videoFilename: String
+    var fps: Double
+    var videoWidth: Double
+    var videoHeight: Double
+    var plateDiameterCm: Double
+    /// 每米对应的像素数（正向显示画面的像素）；0 表示未标定
+    var pixelsPerMetre: Double
+    /// `[BarPathPoint]` 的 JSON
+    var pointsData: Data
+    var repCount: Int
+    /// 各次向心平均速度的均值（m/s，未标定为 0）
+    var meanVelocity: Double
+    /// 最快一次的向心平均速度（m/s，未标定为 0）
+    var bestVelocity: Double
+    /// 速度损失 %（最快一次 → 最后一次）
+    var velocityLossPercent: Double
+    var note: String
+    /// 在训练模式中发起分析时，关联的训练（WorkoutSession.uid）
+    var workoutSessionUID: String = ""
+
+    init(date: Date = .now, exerciseName: String, weightKg: Double, videoFilename: String,
+         fps: Double, videoWidth: Double, videoHeight: Double, plateDiameterCm: Double,
+         pixelsPerMetre: Double, points: [BarPathPoint], note: String = "") {
+        self.date = date
+        self.exerciseName = exerciseName
+        self.weightKg = weightKg
+        self.videoFilename = videoFilename
+        self.fps = fps
+        self.videoWidth = videoWidth
+        self.videoHeight = videoHeight
+        self.plateDiameterCm = plateDiameterCm
+        self.pixelsPerMetre = pixelsPerMetre
+        self.pointsData = BarPathPoint.encode(points)
+        self.note = note
+        self.repCount = 0
+        self.meanVelocity = 0
+        self.bestVelocity = 0
+        self.velocityLossPercent = 0
+        updateSummary()
+    }
+
+    var points: [BarPathPoint] { BarPathPoint.decode(pointsData) }
+    var isCalibrated: Bool { pixelsPerMetre > 0 }
+    var videoURL: URL { BarPathStorage.url(for: videoFilename) }
+
+    var analysis: BarPathMetrics.Result {
+        BarPathMetrics.analyze(points: points, videoSize: CGSize(width: videoWidth, height: videoHeight),
+                               pixelsPerMetre: pixelsPerMetre)
+    }
+
+    /// 根据轨迹重新计算摘要字段
+    func updateSummary() {
+        let r = analysis
+        repCount = r.reps.count
+        meanVelocity = isCalibrated ? r.meanVelocity ?? 0 : 0
+        bestVelocity = isCalibrated ? r.bestMeanVelocity ?? 0 : 0
+        velocityLossPercent = r.velocityLossFromBest ?? 0
+    }
+}
+
+/// 常见杠铃动作
+enum BarPathLift {
+    static let all = ["深蹲", "卧推", "硬拉", "推举", "杠铃划船", "罗马尼亚硬拉", "其他"]
+}
+
+/// 视频文件存放在 Documents/BarPath/，随 App 数据一起保留
+enum BarPathStorage {
+    static var directory: URL {
+        let dir = URL.documentsDirectory.appending(path: "BarPath", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    static func url(for filename: String) -> URL {
+        directory.appending(path: filename, directoryHint: .notDirectory)
+    }
+
+    /// 把视频复制到 App 目录，返回新文件名
+    static func importVideo(from source: URL) throws -> String {
+        let ext = source.pathExtension.isEmpty ? "mov" : source.pathExtension.lowercased()
+        let name = "\(UUID().uuidString).\(ext)"
+        try FileManager.default.copyItem(at: source, to: url(for: name))
+        return name
+    }
+
+    static func delete(_ filename: String) {
+        guard !filename.isEmpty else { return }
+        try? FileManager.default.removeItem(at: url(for: filename))
+    }
+
+    /// 删除没有被任何记录引用的视频（例如分析到一半退出时留下的文件）
+    static func removeOrphans(keeping used: Set<String>) {
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        for name in files where !used.contains(name) { delete(name) }
+    }
+}

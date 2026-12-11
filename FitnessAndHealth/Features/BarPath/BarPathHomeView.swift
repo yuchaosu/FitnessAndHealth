@@ -1,0 +1,432 @@
+import SwiftUI
+import SwiftData
+import PhotosUI
+import UniformTypeIdentifiers
+
+// MARK: - 历史记录
+
+/// 杠铃轨迹入口：历史分析列表，右上角「+」开始新的分析
+struct BarPathHomeView: View {
+    @Environment(\.modelContext) private var context
+    @Query(sort: \BarPathSession.date, order: .reverse) private var sessions: [BarPathSession]
+    @State private var showNew = false
+
+    var body: some View {
+        List {
+            if sessions.isEmpty {
+                ContentUnavailableView {
+                    Label("还没有杠铃轨迹分析", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                } description: {
+                    Text("拍一段训练视频，自动画出杠铃轨迹，计算每次动作的行程和速度。全部在本机完成。")
+                } actions: {
+                    Button("开始分析") { showNew = true }.buttonStyle(.borderedProminent)
+                }
+                .listRowBackground(Color.clear)
+            }
+            ForEach(sessions) { session in
+                NavigationLink {
+                    BarPathResultView(recording: BarPathRecording(session: session), title: session.exerciseName)
+                } label: {
+                    BarPathSessionRow(session: session)
+                }
+            }
+            .onDelete { offsets in
+                for i in offsets {
+                    BarPathStorage.delete(sessions[i].videoFilename)
+                    context.delete(sessions[i])
+                }
+            }
+        }
+        .navigationTitle("杠铃轨迹")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { showNew = true } label: { Image(systemName: "plus") }
+            }
+        }
+        .sheet(isPresented: $showNew) { BarPathNewView() }
+        .task {
+            // 清理未保存的分析留下的视频
+            BarPathStorage.removeOrphans(keeping: Set(sessions.map(\.videoFilename)))
+        }
+    }
+}
+
+private struct BarPathSessionRow: View {
+    let session: BarPathSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(session.exerciseName).font(.headline)
+                if session.weightKg > 0 {
+                    Text("\(session.weightKg, specifier: "%g") kg").foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(session.date, format: .dateTime.month().day().hour().minute())
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 12) {
+                Text("\(session.repCount) 次")
+                if session.isCalibrated, session.repCount > 0 {
+                    Text("均速 \(session.meanVelocity, specifier: "%.2f") m/s")
+                }
+                if session.repCount >= 2 {
+                    Text("速度损失 \(session.velocityLossPercent, specifier: "%.0f")%")
+                }
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+        }
+    }
+}
+
+// MARK: - 新的分析
+
+/// 选视频 → 标记杠铃端并标定尺寸 → 逐帧跟踪 → 结果
+struct BarPathNewView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+
+    @State private var lift = BarPathLift.all[0]
+    @State private var customName = ""
+    @State private var weightKg: Double = 60
+    /// 从训练模式进入时关联的训练
+    private var workoutSessionUID = ""
+
+    init() {}
+
+    /// 训练模式中针对某个动作发起分析：预填动作名与重量
+    init(exerciseName: String, weightKg: Double, workoutSessionUID: String) {
+        if BarPathLift.all.contains(exerciseName) {
+            _lift = State(initialValue: exerciseName)
+        } else {
+            _lift = State(initialValue: "其他")
+            _customName = State(initialValue: exerciseName)
+        }
+        _weightKg = State(initialValue: weightKg > 0 ? weightKg : 60)
+        self.workoutSessionUID = workoutSessionUID
+    }
+
+    @State private var pickerItem: PhotosPickerItem?
+    @State private var showCamera = false
+    @State private var loadingVideo = false
+    @State private var video: LoadedVideo?
+
+    /// 圆圈中心（归一化显示坐标）与半径（相对画面宽度）
+    @State private var center = CGPoint(x: 0.5, y: 0.5)
+    @State private var radius: Double = 0.08
+    @State private var calibrate = true
+    @State private var plateCm: Double = 45
+
+    @State private var progress: Double?
+    @State private var trackTask: Task<Void, Never>?
+    @State private var recording: BarPathRecording?
+    @State private var showResult = false
+    @State private var error: String?
+
+    struct LoadedVideo {
+        var filename: String
+        var info: BarPathVideoInfo
+        var frame: CGImage
+        var url: URL { BarPathStorage.url(for: filename) }
+    }
+
+    private var exerciseName: String {
+        lift == "其他" ? (customName.trimmingCharacters(in: .whitespaces).isEmpty ? "其他" : customName) : lift
+    }
+
+    private var pixelsPerMetre: Double {
+        guard calibrate, plateCm > 0, let video else { return 0 }
+        return 2 * radius * video.info.size.width / (plateCm / 100)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("动作") {
+                    Picker("动作", selection: $lift) {
+                        ForEach(BarPathLift.all, id: \.self) { Text($0) }
+                    }
+                    if lift == "其他" { TextField("动作名称", text: $customName) }
+                    HStack {
+                        Text("重量")
+                        TextField("kg", value: $weightKg, format: .number)
+                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                        Text("kg").foregroundStyle(.secondary)
+                    }
+                }
+                videoSection
+                if let video { markSection(video) }
+                if video != nil { analyzeSection }
+            }
+            .navigationTitle("新的轨迹分析")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") {
+                        trackTask?.cancel()
+                        if let video { BarPathStorage.delete(video.filename) }
+                        dismiss()
+                    }
+                }
+            }
+            .navigationDestination(isPresented: $showResult) {
+                if let recording { BarPathResultView(recording: recording, onSave: save) }
+            }
+            .interactiveDismissDisabled(video != nil)
+            .fullScreenCover(isPresented: $showCamera) {
+                BarPathVideoRecorder { url in
+                    showCamera = false
+                    if let url { Task { await load { try BarPathStorage.importVideo(from: url) } } }
+                }
+                .ignoresSafeArea()
+            }
+            .onChange(of: pickerItem) { _, item in
+                guard let item else { return }
+                Task {
+                    await load {
+                        guard let movie = try await item.loadTransferable(type: PickedMovie.self) else {
+                            throw BarPathError.readFailed("无法从相册读取视频")
+                        }
+                        return movie.filename
+                    }
+                    pickerItem = nil
+                }
+            }
+            .errorAlert($error)
+        }
+    }
+
+    // MARK: 视频
+
+    private var videoSection: some View {
+        Section {
+            HStack {
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button { showCamera = true } label: { Label("拍摄", systemImage: "video") }
+                        .buttonStyle(.bordered)
+                }
+                PhotosPicker(selection: $pickerItem, matching: .videos, preferredItemEncoding: .current) {
+                    Label("相册", systemImage: "photo.on.rectangle")
+                }
+                .buttonStyle(.bordered)
+                Spacer()
+                if loadingVideo { ProgressView() }
+            }
+            .disabled(progress != nil)
+            if let info = video?.info {
+                Text(String(format: "%.0f×%.0f · %.0f fps · %.1f 秒", info.size.width, info.size.height, info.fps, info.duration))
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("视频")
+        } footer: {
+            Text("拍摄建议：从侧面拍摄，正对杠铃端；手机固定（三脚架或靠稳），不要跟随移动；杠铃端全程在画面内、不被遮挡；尽量用慢动作（120/240 fps），速度更准。")
+        }
+    }
+
+    private func load(_ importer: @escaping () async throws -> String) async {
+        loadingVideo = true
+        defer { loadingVideo = false }
+        do {
+            let filename = try await importer()
+            let url = BarPathStorage.url(for: filename)
+            do {
+                let info = try await BarPathTracker.info(for: url)
+                let frame = try await BarPathTracker.firstFrame(of: url)
+                if let old = video { BarPathStorage.delete(old.filename) }
+                video = LoadedVideo(filename: filename, info: info, frame: frame)
+                center = CGPoint(x: 0.5, y: 0.5)
+                radius = 0.08
+            } catch {
+                BarPathStorage.delete(filename)
+                throw error
+            }
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    // MARK: 标记与标定
+
+    private func markSection(_ video: LoadedVideo) -> some View {
+        Section {
+            BarPathMarker(image: video.frame, videoSize: video.info.size, center: $center, radius: $radius)
+                .listRowInsets(EdgeInsets())
+            HStack {
+                Image(systemName: "circle").font(.caption)
+                Slider(value: $radius, in: 0.02...0.35)
+                Image(systemName: "circle").font(.title3)
+            }
+            Toggle("按杠铃片标定尺寸", isOn: $calibrate)
+            if calibrate {
+                HStack {
+                    Text("杠铃片直径")
+                    TextField("cm", value: $plateCm, format: .number)
+                        .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                    Text("cm").foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("标记杠铃端")
+        } footer: {
+            Text(calibrate
+                 ? "点按或拖动，把圆圈中心放到杠铃片中心；用滑块让圆圈与杠铃片外缘重合。标准大片直径 45 cm，小片请按实际填写。"
+                 : "点按或拖动，把圆圈中心放到杠铃片中心，圆圈大致框住杠铃片。不标定时距离以像素显示，不计算 m/s 速度。")
+        }
+    }
+
+    // MARK: 分析
+
+    private var analyzeSection: some View {
+        Section {
+            if let progress {
+                VStack(alignment: .leading) {
+                    ProgressView(value: progress) { Text("正在逐帧跟踪… \(Int(progress * 100))%") }
+                    Button("停止", role: .destructive) { trackTask?.cancel() }.font(.footnote)
+                }
+            } else {
+                Button { startTracking() } label: {
+                    Label(recording == nil ? "开始分析" : "重新分析", systemImage: "waveform.path.ecg")
+                        .frame(maxWidth: .infinity)
+                }
+                if recording != nil {
+                    Button("查看结果") { showResult = true }.frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    private func startTracking() {
+        guard let video else { return }
+        let size = video.info.size
+        // 跟踪框：圆圈的外接正方形（换算到归一化坐标）
+        let w = 2 * radius, h = 2 * radius * size.width / max(size.height, 1)
+        let box = CGRect(x: center.x - w / 2, y: center.y - h / 2, width: w, height: h)
+        let url = video.url, fps = video.info.fps, ppm = pixelsPerMetre
+        progress = 0
+        trackTask = Task {
+            defer { progress = nil }
+            do {
+                let points = try await Task.detached(priority: .userInitiated) {
+                    try await BarPathTracker.track(url: url, initialBox: box) { p in
+                        Task { @MainActor in if progress != nil { progress = p } }
+                    }
+                }.value
+                recording = BarPathRecording(videoURL: url, points: points, videoSize: size,
+                                             fps: fps, pixelsPerMetre: ppm)
+                showResult = true
+            } catch is CancellationError {
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    private func save() {
+        guard let video, let recording else { return }
+        let session = BarPathSession(exerciseName: exerciseName, weightKg: weightKg, videoFilename: video.filename,
+                                     fps: recording.fps, videoWidth: recording.videoSize.width,
+                                     videoHeight: recording.videoSize.height,
+                                     plateDiameterCm: recording.pixelsPerMetre > 0 ? plateCm : 0,
+                                     pixelsPerMetre: recording.pixelsPerMetre, points: recording.points)
+        session.workoutSessionUID = workoutSessionUID
+        context.insert(session)
+        dismiss()
+    }
+}
+
+// MARK: - 标记杠铃端（第一帧 + 可拖动圆圈）
+
+struct BarPathMarker: View {
+    let image: CGImage
+    let videoSize: CGSize
+    @Binding var center: CGPoint
+    @Binding var radius: Double
+
+    var body: some View {
+        let aspect = videoSize.height > 0 ? videoSize.width / videoSize.height : 1
+        GeometryReader { geo in
+            let size = geo.size
+            ZStack(alignment: .topLeading) {
+                Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height)
+                let r = radius * size.width
+                let c = CGPoint(x: center.x * size.width, y: center.y * size.height)
+                Circle().stroke(Color.yellow, lineWidth: 2)
+                    .background(Circle().fill(Color.yellow.opacity(0.12)))
+                    .frame(width: 2 * r, height: 2 * r)
+                    .position(c)
+                Image(systemName: "plus").font(.caption.bold()).foregroundStyle(.yellow).position(c)
+            }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { g in
+                center = CGPoint(x: min(max(g.location.x / size.width, 0), 1),
+                                 y: min(max(g.location.y / size.height, 0), 1))
+            })
+        }
+        .aspectRatio(aspect, contentMode: .fit)
+        .frame(maxHeight: 420)
+        .frame(maxWidth: .infinity)
+        .clipped()
+    }
+}
+
+// MARK: - 视频来源
+
+/// 从相册导入的视频：在回调里立即复制到 App 目录
+struct PickedMovie: Transferable {
+    let filename: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { received in
+            PickedMovie(filename: try BarPathStorage.importVideo(from: received.file))
+        }
+    }
+}
+
+/// 用系统相机录制视频
+struct BarPathVideoRecorder: UIViewControllerRepresentable {
+    var onFinish: (URL?) -> Void
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.mediaTypes = [UTType.movie.identifier]
+        picker.cameraCaptureMode = .video
+        picker.videoQuality = .typeHigh
+        picker.videoMaximumDuration = 180
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(onFinish: onFinish) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let onFinish: (URL?) -> Void
+        init(onFinish: @escaping (URL?) -> Void) { self.onFinish = onFinish }
+
+        func imagePickerController(_ picker: UIImagePickerController,
+                                   didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            onFinish(info[.mediaURL] as? URL)
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { onFinish(nil) }
+    }
+}
+
+#if DEBUG
+#Preview("杠铃轨迹") {
+    let container = try! ModelContainer(for: BarPathSession.self,
+                                        configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    let points = (0..<300).map { i -> BarPathPoint in
+        let t = Double(i) / 30
+        return BarPathPoint(t: t, x: 0.5 + 0.01 * sin(t * 3), y: 0.5 + 0.15 * (1 - cos(t * .pi * 2 / 3)) / 2)
+    }
+    container.mainContext.insert(BarPathSession(exerciseName: "深蹲", weightKg: 100, videoFilename: "demo.mov",
+                                                fps: 30, videoWidth: 1080, videoHeight: 1920, plateDiameterCm: 45,
+                                                pixelsPerMetre: 600, points: points))
+    return NavigationStack { BarPathHomeView() }.modelContainer(container)
+}
+#endif
