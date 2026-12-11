@@ -46,3 +46,29 @@ final class PlanEditTests: XCTestCase {
         XCTAssertEqual(payload.days.first { $0.weekdayIndex == 0 }?.exercises.map(\.name), ["俯卧撑", "卧推"])
     }
 }
+
+final class DayKindTests: XCTestCase {
+    func testInferAndSet() throws {
+        let squat = PlanExercise(from: ExerciseLibrary.named("深蹲")!)
+        let run = PlanExercise(from: ExerciseLibrary.named("跑步")!)
+        var d = PlanDay(weekdayIndex: 0, title: "A", focus: "", isRest: false, exercises: [run])
+        XCTAssertEqual(d.kind, .cardio)
+        d.exercises.append(squat)
+        XCTAssertEqual(d.kind, .strength)
+        d.kind = .cardio                        // 用户手动指定优先
+        XCTAssertEqual(d.kind, .cardio)
+        d.kind = .rest
+        XCTAssertTrue(d.isRest)
+        XCTAssertEqual(d.kind, .rest)
+        d.kind = .strength
+        XCTAssertFalse(d.isRest)
+    }
+
+    /// 旧版本保存的计划没有 kindRaw 字段，也能正常解码
+    func testDecodeLegacyDay() throws {
+        let json = #"{"id":"\#(UUID().uuidString)","weekdayIndex":2,"title":"休息","focus":"","isRest":true,"exercises":[]}"#
+        let d = try JSONDecoder().decode(PlanDay.self, from: Data(json.utf8))
+        XCTAssertNil(d.kindRaw)
+        XCTAssertEqual(d.kind, .rest)
+    }
+}

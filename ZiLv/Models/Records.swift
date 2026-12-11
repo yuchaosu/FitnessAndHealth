@@ -238,6 +238,33 @@ final class WorkoutPlan {
     }
 }
 
+/// 训练日类型
+enum DayKind: String, Codable, CaseIterable, Identifiable {
+    case strength, cardio, rest
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .strength: return "力量日"
+        case .cardio: return "有氧日"
+        case .rest: return "休息日"
+        }
+    }
+    var shortTitle: String {
+        switch self {
+        case .strength: return "力量"
+        case .cardio: return "有氧"
+        case .rest: return "休息"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .strength: return "dumbbell.fill"
+        case .cardio: return "figure.run"
+        case .rest: return "bed.double.fill"
+        }
+    }
+}
+
 struct PlanDay: Codable, Identifiable, Hashable {
     var id = UUID()
     /// 0 = 周一 … 6 = 周日
@@ -246,6 +273,22 @@ struct PlanDay: Codable, Identifiable, Hashable {
     var focus: String
     var isRest: Bool
     var exercises: [PlanExercise]
+    /// 用户选择的类型；旧数据没有这个字段时按动作推断
+    var kindRaw: String? = nil
+
+    /// 力量日 / 有氧日 / 休息日：休息日以 isRest 为准；未指定时有力量动作算力量日，只有有氧等动作算有氧日
+    var kind: DayKind {
+        get {
+            if isRest { return .rest }
+            if let k = kindRaw.flatMap(DayKind.init(rawValue:)), k != .rest { return k }
+            if exercises.isEmpty || exercises.contains(where: { $0.category == .strength }) { return .strength }
+            return .cardio
+        }
+        set {
+            kindRaw = newValue.rawValue
+            isRest = newValue == .rest
+        }
+    }
 }
 
 struct PlanExercise: Codable, Identifiable, Hashable {

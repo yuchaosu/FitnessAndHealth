@@ -4,6 +4,8 @@ import SwiftData
 /// 动作库：按部位分类，可按器械筛选；内置动作带写死的要领和注意事项，自建动作可编辑
 struct ExerciseLibraryView: View {
     @Bindable var profile: UserProfile
+    /// 打开时默认选中的部位（如有氧日添加动作时默认「有氧」）
+    var initialPart: BodyPart? = nil
     /// 非 nil 时为"选择动作"模式（训练中添加动作）
     var onPick: ((Exercise) -> Void)? = nil
     @Query(sort: \CustomExercise.createdAt, order: .reverse) private var customs: [CustomExercise]
@@ -45,6 +47,7 @@ struct ExerciseLibraryView: View {
             }
         }
         .searchable(text: $query, prompt: "搜索动作")
+        .onAppear { if part == nil, let initialPart { part = initialPart } }
         .navigationTitle(onPick == nil ? "动作库" : "添加动作")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

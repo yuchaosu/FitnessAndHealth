@@ -54,7 +54,16 @@ struct PlanDayEditView: View {
                 Section {
                     TextField("标题，如：上肢推", text: $draft.title)
                     TextField("训练重点，如：胸、肩、三头", text: $draft.focus)
-                    Toggle("休息日", isOn: $draft.isRest)
+                    Picker("类型", selection: Binding(
+                        get: { draft.kind },
+                        set: { k in
+                            // 标题还是默认名称时跟着类型改
+                            if DayKind.allCases.map(\.title).contains(draft.title) || draft.title == "训练日" { draft.title = k.title }
+                            draft.kind = k
+                        })) {
+                        ForEach(DayKind.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
                 } header: {
                     Text(Weekday.names[draft.weekdayIndex])
                 }
@@ -92,7 +101,7 @@ struct PlanDayEditView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
                         if draft.title.trimmingCharacters(in: .whitespaces).isEmpty {
-                            draft.title = draft.isRest ? "休息日" : "训练日"
+                            draft.title = draft.kind.title
                         }
                         plan.update(draft, context: context)
                         dismiss()
@@ -102,12 +111,13 @@ struct PlanDayEditView: View {
             }
             .sheet(isPresented: $showPicker) {
                 NavigationStack {
-                    ExerciseLibraryView(profile: profile, onPick: { e in
+                    ExerciseLibraryView(profile: profile, initialPart: draft.kind == .cardio ? .cardio : nil, onPick: { e in
                         draft.exercises.append(PlanExercise(from: e))
-                        // 在休息日里加了动作，就改成训练日
-                        if draft.isRest {
-                            draft.isRest = false
-                            if draft.title == "休息日" { draft.title = "训练日" }
+                        // 在休息日里加了动作：按动作类型改成力量日或有氧日
+                        if draft.kind == .rest {
+                            let k: DayKind = e.isStrength ? .strength : .cardio
+                            if draft.title == DayKind.rest.title { draft.title = k.title }
+                            draft.kind = k
                         }
                         showPicker = false
                     })

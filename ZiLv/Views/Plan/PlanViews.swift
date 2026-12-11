@@ -160,7 +160,10 @@ struct PlanOverview: View {
                                 .frame(width: 44, height: 44)
                                 .background(day.weekdayIndex == today ? Color.brand : Color(.tertiarySystemFill), in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(day.title).foregroundStyle(day.isRest ? .secondary : .primary)
+                                HStack(spacing: 6) {
+                                    Text(day.title).foregroundStyle(day.isRest ? .secondary : .primary)
+                                    DayKindTag(kind: day.kind)
+                                }
                                 if !day.isRest {
                                     Text("\(day.exercises.count) 个动作 · 约 \(Int(day.exercises.reduce(0) { $0 + $1.durationMinutes })) 分钟 · \(Int(PlanGenerator.estimatedCalories(for: day, body: profile.body))) 千卡")
                                         .font(.caption).foregroundStyle(.secondary)
@@ -316,5 +319,20 @@ struct PlanDayDetailView: View {
         RecordStore.addWorkout(record, exercise: hkExercise, context: context, health: health)
         plan.completedDays.append(DayKey.string(from: date))
         dismiss()
+    }
+}
+
+
+/// 训练日类型的小标签：力量（主色）、有氧（橙色）、休息（灰色）
+struct DayKindTag: View {
+    let kind: DayKind
+    var body: some View {
+        let color: Color = kind == .strength ? .brand : (kind == .cardio ? .orange : .secondary)
+        Label(kind.shortTitle, systemImage: kind.symbol)
+            .labelStyle(.titleAndIcon)
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .foregroundStyle(color)
+            .background(color.opacity(0.14), in: Capsule())
     }
 }
