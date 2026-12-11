@@ -59,31 +59,29 @@ struct PlanDayEditView: View {
                     Text(Weekday.names[draft.weekdayIndex])
                 }
 
-                if !draft.isRest {
-                    Section {
-                        ForEach($draft.exercises) { $e in
-                            NavigationLink {
-                                PlanExerciseEditView(exercise: $e)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(e.name)
-                                    Text(e.prescription).font(.caption).foregroundStyle(.secondary)
-                                }
+                Section {
+                    ForEach($draft.exercises) { $e in
+                        NavigationLink {
+                            PlanExerciseEditView(exercise: $e)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(e.name)
+                                Text(e.prescription).font(.caption).foregroundStyle(.secondary)
                             }
                         }
-                        .onDelete { draft.exercises.remove(atOffsets: $0) }
-                        .onMove { draft.exercises.move(fromOffsets: $0, toOffset: $1) }
-                        Button {
-                            showPicker = true
-                        } label: {
-                            Label("添加动作", systemImage: "plus.circle.fill")
-                        }
-                    } header: {
-                        HStack {
-                            Text("动作（\(draft.exercises.count)）")
-                            Spacer()
-                            if !draft.exercises.isEmpty { EditButton().font(.caption) }
-                        }
+                    }
+                    .onDelete { draft.exercises.remove(atOffsets: $0) }
+                    .onMove { draft.exercises.move(fromOffsets: $0, toOffset: $1) }
+                    Button {
+                        showPicker = true
+                    } label: {
+                        Label("添加动作", systemImage: "plus.circle.fill")
+                    }
+                } header: {
+                    HStack {
+                        Text("动作（\(draft.exercises.count)）")
+                        Spacer()
+                        if !draft.exercises.isEmpty { EditButton().font(.caption) }
                     }
                 }
             }
@@ -106,6 +104,11 @@ struct PlanDayEditView: View {
                 NavigationStack {
                     ExerciseLibraryView(profile: profile, onPick: { e in
                         draft.exercises.append(PlanExercise(from: e))
+                        // 在休息日里加了动作，就改成训练日
+                        if draft.isRest {
+                            draft.isRest = false
+                            if draft.title == "休息日" { draft.title = "训练日" }
+                        }
                         showPicker = false
                     })
                 }

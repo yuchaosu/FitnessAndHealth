@@ -82,6 +82,18 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.ycsu.ZiLvTests
+  ZiLvUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ZiLvUITests
+    dependencies:
+      - target: ZiLv
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.ycsu.ZiLvUITests
+        TEST_TARGET_NAME: ZiLv
 schemes:
   ZiLv:
     build:
@@ -97,3 +109,10 @@ schemes:
         ZiLvWatch: all
     run:
       config: Debug
+  ZiLvUITests:
+    build:
+      targets:
+        ZiLvUITests: [test]
+    test:
+      targets:
+        - ZiLvUITests

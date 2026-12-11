@@ -213,7 +213,8 @@ struct PlanDayDetailView: View {
             }
             if day.isRest {
                 Section {
-                    Text("休息日。点右上角「编辑」可以改成训练日并添加动作。").font(.subheadline).foregroundStyle(.secondary)
+                    Text("休息日").font(.subheadline).foregroundStyle(.secondary)
+                    Button { editing = true } label: { Label("添加动作，改为训练日", systemImage: "plus.circle.fill") }
                 }
             }
             if !day.isRest {

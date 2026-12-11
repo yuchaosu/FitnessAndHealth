@@ -13,6 +13,7 @@ struct ExerciseLibraryView: View {
     @State private var part: BodyPart?
     @State private var equipment: Equipment?
     @State private var showNew = false
+    @State private var detail: Exercise?
 
     var body: some View {
         List {
@@ -55,6 +56,7 @@ struct ExerciseLibraryView: View {
             }
         }
         .sheet(isPresented: $showNew) { CustomExerciseFormView(existing: nil) }
+        .navigationDestination(item: $detail) { e in ExerciseDetailView(exercise: e, profile: profile) }
     }
 
     private func matches(_ e: Exercise) -> Bool {
@@ -65,10 +67,16 @@ struct ExerciseLibraryView: View {
     @ViewBuilder
     private func row(_ e: Exercise) -> some View {
         if let onPick {
+            // 选择模式：点整行 = 添加；右侧 ⓘ 单独查看详情（同一行里放两个可点控件时必须用 borderless，否则一次点按会触发全部）
             HStack {
-                Button { onPick(e) } label: { label(e) }
-                NavigationLink { ExerciseDetailView(exercise: e, profile: profile) } label: { EmptyView() }
-                    .frame(width: 20)
+                Button { onPick(e) } label: { label(e).contentShape(Rectangle()) }
+                    .buttonStyle(.borderless)
+                    .tint(.primary)
+                Button { detail = e } label: {
+                    Image(systemName: "info.circle").font(.title3)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("查看\(e.name)详情")
             }
         } else {
             NavigationLink { ExerciseDetailView(exercise: e, profile: profile) } label: { label(e) }
