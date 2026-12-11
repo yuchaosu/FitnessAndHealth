@@ -125,8 +125,8 @@
 
 这是 App 中**唯一**使用大语言模型的功能，默认隐藏。
 
-1. 在 Kimi 开放平台创建 API Key：在美国等海外地区用国际版 [platform.kimi.ai](https://platform.kimi.ai/console/api-keys)，在中国大陆用中国版 [platform.kimi.com](https://platform.kimi.com/console/api-keys)。两个平台的账号和 Key 互不通用。
-2. 在「我的 → AI 识别设置」中粘贴 Key，点「验证 Key 并自动选择平台」：App 会自动判断 Key 属于哪个平台并保存。模型默认 Kimi K3.1 Pro。
+1. 在你注册账号的 Kimi 开放平台创建 API Key：国际版 [platform.kimi.ai](https://platform.kimi.ai/console/api-keys) 或中国版 [platform.kimi.com](https://platform.kimi.com/console/api-keys)。按账号所在的平台选，与你人在哪里无关；两个平台的账号和 Key 互不通用。
+2. 在「我的 → AI 设置」中粘贴 Key，点「验证 Key 并自动选择平台」：App 会自动判断 Key 属于哪个平台并保存。模型默认 kimi-k3.1-pro，可点「从平台获取模型列表」后在列表中选择。
 3. 饮食 → + → **拍照识别（AI）**，拍照或从相册选择。把碗盘一起拍进去，估算份量更准；可在「补充说明」写「鸡腿去皮」「少油」等。
 4. 结果会拆成食材行，并尽量对应到本地食物库（同一食材使用本地营养数据）。逐行核对状态和用量后保存。
 5. 可选「合并为一条记录」或逐项记录，也可以「同时存为自制菜谱」。
@@ -276,7 +276,7 @@
 - **身体指标**：BMI（中国标准）、基础代谢、日常消耗、每日摄入目标与三大营养素；**每日运动目标**（日历运动圆环使用，默认 300 千卡）。
 - **体重**：记录体重、体重曲线，左滑删除。
 - **Apple 健康**：自动同步开关、授权检查、从「健康」更新身高体重。
-- **AI 识别设置**：API Key 与模型。
+- **AI 设置**：API Key 与模型。
 
 ## 15. Apple 健康
 

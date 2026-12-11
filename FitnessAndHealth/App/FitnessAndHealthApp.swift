@@ -99,7 +99,7 @@ struct MainTabView: View {
 #endif
 
 #if DEBUG
-/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label|restaurant|credits|palette|planday|profile`（restaurant 可配 `-debugRestaurant mcdonalds|popeyes|fiveguys|canes`） 直接打开某个界面，便于截图检查
+/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label|restaurant|credits|palette|planday|profile|aisettings`（restaurant 可配 `-debugRestaurant mcdonalds|popeyes|fiveguys|canes`） 直接打开某个界面，便于截图检查
 private struct DebugScreen: ViewModifier {
     let profile: UserProfile
     @State private var screen = UserDefaults.standard.string(forKey: "debugScreen")
@@ -151,6 +151,8 @@ private struct DebugScreen: ViewModifier {
                 NavigationStack { RingPaletteView() }
             case "profile":
                 ProfileView(profile: profile)
+            case "aisettings":
+                NavigationStack { AISettingsView() }
             case "planday":
                 if let plan = plans.first, let day = plan.days.sorted(by: { $0.weekdayIndex < $1.weekdayIndex }).first(where: { !$0.isRest }) {
                     PlanDayEditView(plan: plan, profile: profile, draft: day)

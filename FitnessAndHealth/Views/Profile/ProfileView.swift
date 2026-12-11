@@ -131,7 +131,7 @@ struct ProfileView: View {
                 }
 
                 Section {
-                    NavigationLink("AI 识别设置") { AISettingsView() }
+                    NavigationLink("AI 设置") { AISettingsView() }
                     NavigationLink("图片来源与许可") { ImageCreditsView() }
                 } footer: {
                     Text("数据只保存在本机。")
@@ -222,11 +222,16 @@ struct WeightEntryView: View {
 
 struct AISettingsView: View {
     @State private var apiKey = KeychainStore.get(FoodAIAnalyzer.apiKeyAccount) ?? ""
-    @AppStorage(FoodAIAnalyzer.modelDefaultsKey) private var model = AIModelOption.k31pro.rawValue
+    @AppStorage(FoodAIAnalyzer.modelDefaultsKey) private var model = FoodAIAnalyzer.defaultModel
     @AppStorage(FoodAIAnalyzer.regionDefaultsKey) private var region = KimiRegion.global.rawValue
+    @AppStorage(FoodAIAnalyzer.effortKey) private var effort = ReasoningEffort.low.rawValue
+    @AppStorage(SuggestionOptimizer.enabledKey) private var optimizeSuggestions = false
     @State private var saved = false
     @State private var checking = false
     @State private var checkResult: String?
+    @State private var platformModels = UserDefaults.standard.stringArray(forKey: FoodAIAnalyzer.modelListKey) ?? []
+    @State private var fetchingModels = false
+    @State private var modelsError: String?
 
     private var selectedRegion: KimiRegion { KimiRegion(rawValue: region) ?? .global }
 
@@ -276,17 +281,55 @@ struct AISettingsView: View {
                 Text("照片会发送给 Kimi 识别；Key 只存在本机钥匙串。")
             }
             Section {
-                Picker("模型", selection: $model) {
-                    ForEach(AIModelOption.allCases) { Text($0.title).tag($0.rawValue) }
+                if platformModels.isEmpty {
+                    LabeledContent("当前模型", value: model)
+                } else {
+                    Picker("模型", selection: $model) {
+                        ForEach(platformModels, id: \.self) { Text($0).tag($0) }
+                    }
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
+                Button {
+                    Task { await fetchModels() }
+                } label: {
+                    HStack {
+                        Text(platformModels.isEmpty ? "从平台获取模型列表" : "刷新模型列表")
+                        if fetchingModels { Spacer(); ProgressView() }
+                    }
+                }
+                .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || fetchingModels)
+                if let modelsError { Text(modelsError).font(.footnote).foregroundStyle(.red) }
             } header: {
-                Text("识别模型")
+                Text("模型")
+            }
+            Section {
+                Picker("思考强度", selection: $effort) {
+                    ForEach(ReasoningEffort.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+            } footer: {
+                Text("仅 Kimi K3 系列支持。")
+            }
+            Section {
+                Toggle("用大模型优化建议", isOn: $optimizeSuggestions)
+            } footer: {
+                Text("开启后，日历的饮食、训练建议下方出现「用 Kimi 优化建议」，点按时发送该时段的统计数据。")
             }
         }
-        .navigationTitle("AI 识别设置")
+        .navigationTitle("AI 设置")
         .alert("已保存", isPresented: $saved) { Button("好") {} }
+    }
+
+    /// 从当前平台获取可用的模型 ID 列表
+    private func fetchModels() async {
+        fetchingModels = true
+        modelsError = nil
+        defer { fetchingModels = false }
+        do {
+            let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            platformModels = try await KimiClient.listModels(apiKey: key, region: selectedRegion)
+            UserDefaults.standard.set(platformModels, forKey: FoodAIAnalyzer.modelListKey)
+        } catch {
+            modelsError = error.localizedDescription
+        }
     }
 
     /// 验证 Key：自动判断属于国际版还是中国版，验证通过就保存
@@ -298,6 +341,7 @@ struct AISettingsView: View {
             region = r.rawValue
             KeychainStore.set(key, for: FoodAIAnalyzer.apiKeyAccount)
             checkResult = "Key 有效（\(r.title)），已保存。"
+            platformModels = UserDefaults.standard.stringArray(forKey: FoodAIAnalyzer.modelListKey) ?? []
         } else {
             checkResult = "验证没有通过，请检查 Key 和网络。"
         }

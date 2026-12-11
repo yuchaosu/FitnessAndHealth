@@ -50,15 +50,15 @@ enum KimiRegion: String, CaseIterable, Identifiable {
     }
 }
 
-/// 支持图片输入的 Kimi 模型（官方文档：kimi-k3.1-pro、kimi-k3 支持文本、图片、视频输入）
-enum AIModelOption: String, CaseIterable, Identifiable {
-    case k31pro = "kimi-k3.1-pro"
-    case k3 = "kimi-k3"
+/// 思考强度（Kimi K3 系列的 reasoning_effort）
+enum ReasoningEffort: String, CaseIterable, Identifiable {
+    case low, high, max
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .k31pro: return "Kimi K3.1 Pro（推荐）"
-        case .k3: return "Kimi K3"
+        case .low: return "低（快、省）"
+        case .high: return "高"
+        case .max: return "最高（慢、贵）"
         }
     }
 }
@@ -67,7 +67,7 @@ enum FoodAIError: LocalizedError {
     case missingKey, http(Int, String), refused, emptyResponse, decoding(String)
     var errorDescription: String? {
         switch self {
-        case .missingKey: return "还没有设置 Kimi API Key。请到「我的 → AI 识别设置」中填写。"
+        case .missingKey: return "还没有设置 Kimi API Key。请到「我的 → AI 设置」中填写。"
         case .http(401, _): return "API Key 无效（HTTP 401）。请确认 Key 正确，并且选择了创建 Key 的那个平台（国际版 / 中国版）。"
         case .http(let code, let msg): return "请求失败（HTTP \(code)）：\(msg)"
         case .refused: return "模型拒绝了这次请求，请换一张照片。"
@@ -82,7 +82,11 @@ enum FoodAIError: LocalizedError {
 struct FoodAIAnalyzer {
     static let apiKeyAccount = "kimi_api_key"
     static let modelDefaultsKey = "ai_model_kimi"
+    static let defaultModel = "kimi-k3.1-pro"
     static let regionDefaultsKey = "ai_kimi_region"
+    static let effortKey = "ai_reasoning_effort"
+    /// 上次从平台获取的模型 ID 列表
+    static let modelListKey = "ai_model_list"
 
     static var isConfigured: Bool { !(KeychainStore.get(apiKeyAccount) ?? "").isEmpty }
 
@@ -90,11 +94,8 @@ struct FoodAIAnalyzer {
     /// 只发送 Key 本身（请求头），不发送任何照片或个人数据。
     static func detectRegion(apiKey: String) async -> KimiRegion? {
         for region in [KimiRegion.global, .china] {
-            var request = URLRequest(url: region.modelsURL)
-            request.timeoutInterval = 20
-            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-            if let (_, response) = try? await URLSession.shared.data(for: request),
-               (response as? HTTPURLResponse)?.statusCode == 200 {
+            if let models = try? await KimiClient.listModels(apiKey: apiKey, region: region) {
+                UserDefaults.standard.set(models, forKey: modelListKey)
                 return region
             }
         }
@@ -102,7 +103,12 @@ struct FoodAIAnalyzer {
     }
 
     var apiKey: String? = KeychainStore.get(FoodAIAnalyzer.apiKeyAccount)
-    var model: String = UserDefaults.standard.string(forKey: FoodAIAnalyzer.modelDefaultsKey) ?? AIModelOption.k31pro.rawValue
+    /// 从平台模型列表中选择的模型；还没获取列表时默认 kimi-k3.1-pro
+    var model: String = UserDefaults.standard.string(forKey: FoodAIAnalyzer.modelDefaultsKey) ?? FoodAIAnalyzer.defaultModel
+    var effort: ReasoningEffort = ReasoningEffort(rawValue: UserDefaults.standard.string(forKey: FoodAIAnalyzer.effortKey) ?? "") ?? .low
+
+    /// 思考强度参数只对 K3 系列有效；其他模型不发送，避免接口报错
+    var effortParameter: String? { model.hasPrefix("kimi-k3") ? effort.rawValue : nil }
     var region: KimiRegion = KimiRegion(rawValue: UserDefaults.standard.string(forKey: FoodAIAnalyzer.regionDefaultsKey) ?? "") ?? .global
 
     private static var systemPrompt: String {
@@ -133,7 +139,7 @@ struct FoodAIAnalyzer {
         var text = "请把这张照片中的食物拆成食材并估算，按要求输出 JSON。"
         if !hint.isEmpty { text += "\n补充说明：\(hint)" }
         let dataURL = "data:image/jpeg;base64," + Self.prepare(image).base64EncodedString()
-        let body: [String: Any] = [
+        var body: [String: Any] = [
             "model": model,
             "messages": [
                 ["role": "system", "content": Self.systemPrompt],
@@ -143,10 +149,10 @@ struct FoodAIAnalyzer {
                 ]]
             ],
             "response_format": ["type": "json_object"],
-            // K3 系列始终开启思考，只能调强度；识别菜品用 low 即可，更快更省
-            "reasoning_effort": "low",
             "max_tokens": 16000
         ]
+        // K3 系列始终开启思考，只能调强度（设置里选择）
+        if let effortParameter { body["reasoning_effort"] = effortParameter }
         var request = URLRequest(url: region.endpoint)
         request.httpMethod = "POST"
         request.timeoutInterval = 300
@@ -165,20 +171,7 @@ struct FoodAIAnalyzer {
 
     /// 解析 Chat Completions 响应：取 choices[0].message.content（思考过程在 reasoning_content，不使用）
     static func parse(data: Data, status: Int) throws -> AIPhotoResult {
-        guard status == 200 else {
-            let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
-                .flatMap { ($0["error"] as? [String: Any])?["message"] as? String }
-                ?? String(data: data, encoding: .utf8) ?? ""
-            throw FoodAIError.http(status, message)
-        }
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let choice = (json["choices"] as? [[String: Any]])?.first else { throw FoodAIError.emptyResponse }
-        if choice["finish_reason"] as? String == "content_filter" { throw FoodAIError.refused }
-        guard let content = (choice["message"] as? [String: Any])?["content"] as? String,
-              !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw FoodAIError.emptyResponse }
-        // 万一模型把 JSON 包在 ``` 代码块里，取第一个 { 到最后一个 }
-        var text = content
-        if let a = text.firstIndex(of: "{"), let b = text.lastIndex(of: "}"), a < b { text = String(text[a...b]) }
+        let text = try KimiClient.jsonContent(data: data, status: status)
         do { return try JSONDecoder().decode(AIPhotoResult.self, from: Data(text.utf8)) }
         catch { throw FoodAIError.decoding(error.localizedDescription) }
     }

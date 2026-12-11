@@ -24,6 +24,7 @@
 		0907224AF1196944A88E815E /* ExerciseGuides.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE5F110612C73F165091A97F /* ExerciseGuides.swift */; };
 		096C2DA1BB656981ABB09482 /* food_lettuce.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 13A2D509663CC86C93D1DA08 /* food_lettuce.jpg */; };
 		0A1C00442837298D1769E096 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A7DF18FC875EC3F247EC46 /* SessionStore.swift */; };
+		0A2C8ED5B8AFB0D51F3210B1 /* KimiClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05F847AE1692808308BC417 /* KimiClient.swift */; };
 		0A65ABFBA965D5992FCCA28D /* food_pear.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 2AF95A9AD1AAA8EC2ED6FD07 /* food_pear.jpg */; };
 		0AE3200A98BAFA8DDC9126B0 /* food_peach.jpg in Resources */ = {isa = PBXBuildFile; fileRef = E6372B0231D92213966FC5B1 /* food_peach.jpg */; };
 		0C3A324773750CB03E8B4123 /* food_sweet_potato.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 18960FE8BC26B6696D5CB44D /* food_sweet_potato.jpg */; };
@@ -161,6 +162,7 @@
 		79EB1D5AB20684ED150016EC /* food_chicken_drumstick.jpg in Resources */ = {isa = PBXBuildFile; fileRef = B48392FA945CAD59B2D85BFE /* food_chicken_drumstick.jpg */; };
 		7A9939FA9105E08150986931 /* food_flour.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1244ADA14E11E28D8980C5F1 /* food_flour.jpg */; };
 		7D58A9D93D981853BBD3F657 /* food_salt.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6F8905F901D939ABE9CB4CA3 /* food_salt.jpg */; };
+		7D9BEAD7732EE9B9A0E46152 /* AISuggestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D3A1A10FF92ED88178A57B7 /* AISuggestionView.swift */; };
 		7F06A86BCDC496B812835AA3 /* BodyMapPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2C411078875FCC59ED7CBE /* BodyMapPaths.swift */; };
 		8158AA8A08D151D444D19D92 /* ff_chicken_sandwich.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 2917625B228BCE56941856CC /* ff_chicken_sandwich.jpg */; };
 		81A4F19998AF45E46D52DC5B /* SummaryParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5117016AF4612F0487E7B24C /* SummaryParts.swift */; };
@@ -235,6 +237,7 @@
 		BEB1CDC1CA1A5B9C6886FC34 /* food_cheese.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 5B738DFAAE8A615F0F7C5147 /* food_cheese.jpg */; };
 		BF1F289C6CEE425E5470B4C2 /* food_beef_lamian.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 988D2C6F88F2C42D33DAA4EA /* food_beef_lamian.jpg */; };
 		BFAC22FF4825FDE83E25A0B9 /* ff_lemonade.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1984CD8B64DFE7EB5D8B325C /* ff_lemonade.jpg */; };
+		C42F950172CE05013CD450AC /* SuggestionOptimizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0457EB7DC319476DC5A2EE8 /* SuggestionOptimizer.swift */; };
 		C44F5470D42C1DF36984396E /* food_biscuits.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 075FD64DDD0492AA75898E65 /* food_biscuits.jpg */; };
 		C46EA0ED8F2DEEE976D465EC /* ff_cheeseburger.jpg in Resources */ = {isa = PBXBuildFile; fileRef = A7A74EB8DD80B3E4DF3EA7B2 /* ff_cheeseburger.jpg */; };
 		C574D783E6EC3A8A9239F04A /* food_latte.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C444F1520B10539A1281BFD2 /* food_latte.jpg */; };
@@ -475,6 +478,7 @@
 		6AF7FEC817556D030F40B0A1 /* food_smoothie.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_smoothie.jpg; sourceTree = "<group>"; };
 		6C0483252CDF806851F158F9 /* food_skewers.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_skewers.jpg; sourceTree = "<group>"; };
 		6C9252E836431E167C9D3616 /* food_cheesecake.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_cheesecake.jpg; sourceTree = "<group>"; };
+		6D3A1A10FF92ED88178A57B7 /* AISuggestionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISuggestionView.swift; sourceTree = "<group>"; };
 		6F8905F901D939ABE9CB4CA3 /* food_salt.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_salt.jpg; sourceTree = "<group>"; };
 		704FC9E538F362CF4F87D52D /* food_celery.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_celery.jpg; sourceTree = "<group>"; };
 		7154DA1B47642E966CE30E0F /* food_fish_fillet.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_fish_fillet.jpg; sourceTree = "<group>"; };
@@ -555,6 +559,8 @@
 		AF006CBC7E0F9992CB58B06C /* PlanEditViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanEditViews.swift; sourceTree = "<group>"; };
 		AF17881275EAF6A7F1798D49 /* food_avocado.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_avocado.jpg; sourceTree = "<group>"; };
 		AFD258095FECD229FFE79492 /* food_bok_choy.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_bok_choy.jpg; sourceTree = "<group>"; };
+		B0457EB7DC319476DC5A2EE8 /* SuggestionOptimizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestionOptimizer.swift; sourceTree = "<group>"; };
+		B05F847AE1692808308BC417 /* KimiClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KimiClient.swift; sourceTree = "<group>"; };
 		B07A2EE59E429820885CC20D /* food_chicken_breast.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_chicken_breast.jpg; sourceTree = "<group>"; };
 		B10DD00FADF9E39922DB6110 /* FoodImageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodImageTests.swift; sourceTree = "<group>"; };
 		B1BFEDDF3ADA1F65C491B3FD /* food_strawberry.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_strawberry.jpg; sourceTree = "<group>"; };
@@ -785,6 +791,7 @@
 				0B6749C634AB2966B2996871 /* FoodImages.swift */,
 				17AACFFBDF1EEEDC2831BFE1 /* HealthKitManager.swift */,
 				0AB3256057D0AB56F219223A /* KeychainStore.swift */,
+				B05F847AE1692808308BC417 /* KimiClient.swift */,
 				CE761A96AEF64191663FC601 /* LiveWorkoutManager.swift */,
 				06E127DE1B967360F326B7C4 /* MuscleMap.swift */,
 				9C5518C5F429788FE3163A4D /* NutritionLabelParser.swift */,
@@ -794,6 +801,7 @@
 				F3F4106D38B44E79D19E331B /* RestaurantMenus.swift */,
 				E7A7DF18FC875EC3F247EC46 /* SessionStore.swift */,
 				6607150ED9815DD916B550A5 /* StatsEngine.swift */,
+				B0457EB7DC319476DC5A2EE8 /* SuggestionOptimizer.swift */,
 				F57E8240B8AEAEA2A2779B98 /* WatchSync.swift */,
 			);
 			path = Services;
@@ -1039,6 +1047,7 @@
 		ADC7E5CEFD5CCF58A942B42E /* Calendar */ = {
 			isa = PBXGroup;
 			children = (
+				6D3A1A10FF92ED88178A57B7 /* AISuggestionView.swift */,
 				3A2C411078875FCC59ED7CBE /* BodyMapPaths.swift */,
 				92729C693F7043374AF384A4 /* BodyMapView.swift */,
 				9705F06ADF9495FB54E12751 /* CalendarComponents.swift */,
@@ -1475,6 +1484,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				648223E7221BA96E4800BA39 /* AIFoodViews.swift in Sources */,
+				7D9BEAD7732EE9B9A0E46152 /* AISuggestionView.swift in Sources */,
 				EB3D78FB13A9C67996B56416 /* BarPathHomeView.swift in Sources */,
 				55BFBF11D377B9B2D52D8EA5 /* BarPathMetrics.swift in Sources */,
 				9EEB41C253EC8CAA375DF76E /* BarPathModel.swift in Sources */,
@@ -1514,6 +1524,7 @@
 				8D45659954725DA35C0ECFCA /* Ingredient.swift in Sources */,
 				AB54A6C66C9AAF91513AC695 /* IngredientEditor.swift in Sources */,
 				25C4A95397222172ED93BCEC /* KeychainStore.swift in Sources */,
+				0A2C8ED5B8AFB0D51F3210B1 /* KimiClient.swift in Sources */,
 				4FBD1E5B47B4CB1A446CF588 /* LabelScanViews.swift in Sources */,
 				ACD6D173F7D00102CC47D32C /* LiveWorkoutManager.swift in Sources */,
 				944F2B49591C5B6CBD309EFA /* MuscleMap.swift in Sources */,
@@ -1533,6 +1544,7 @@
 				0A1C00442837298D1769E096 /* SessionStore.swift in Sources */,
 				D145D95C0CC6F7C4FCBF376B /* SessionViews.swift in Sources */,
 				9B7B4F0E5F9F67682F1615A1 /* StatsEngine.swift in Sources */,
+				C42F950172CE05013CD450AC /* SuggestionOptimizer.swift in Sources */,
 				81A4F19998AF45E46D52DC5B /* SummaryParts.swift in Sources */,
 				F027D833DF321AC763DBBCE0 /* TodayView.swift in Sources */,
 				5B863382204D4870F755FC33 /* WatchPayloads.swift in Sources */,

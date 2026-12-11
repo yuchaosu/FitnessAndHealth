@@ -38,7 +38,7 @@ final class KimiAPITests: XCTestCase {
         let img = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 20)).image { c in
             UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 20, height: 20))
         }
-        var a = FoodAIAnalyzer(apiKey: "sk-test", model: AIModelOption.k31pro.rawValue, region: .global)
+        var a = FoodAIAnalyzer(apiKey: "sk-test", model: FoodAIAnalyzer.defaultModel, region: .global)
         var req = try a.makeRequest(image: img, hint: "少油", apiKey: "sk-test")
         XCTAssertEqual(req.url?.absoluteString, "https://api.moonshot.ai/v1/chat/completions")
         XCTAssertEqual(req.value(forHTTPHeaderField: "Authorization"), "Bearer sk-test")
@@ -53,5 +53,69 @@ final class KimiAPITests: XCTestCase {
         a.region = .china
         req = try a.makeRequest(image: img, hint: "", apiKey: "sk-test")
         XCTAssertEqual(req.url?.host, "api.moonshot.cn")
+    }
+}
+
+/// 思考强度、自定义模型、建议优化发送的数据
+final class KimiSettingsTests: XCTestCase {
+    private let img = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { _ in }
+
+    private func body(_ a: FoodAIAnalyzer) throws -> [String: Any] {
+        let req = try a.makeRequest(image: img, hint: "", apiKey: "sk-test")
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: req.httpBody!) as? [String: Any])
+    }
+
+    func testEffortOnlyForK3() throws {
+        var a = FoodAIAnalyzer(apiKey: "sk-test", model: "kimi-k3.1-pro", region: .global)
+        a.effort = .max
+        XCTAssertEqual(try body(a)["reasoning_effort"] as? String, "max")
+        a.model = "kimi-k3"
+        a.effort = .high
+        XCTAssertEqual(try body(a)["reasoning_effort"] as? String, "high")
+        // 自定义的非 K3 模型：不发送思考强度
+        a.model = "kimi-k2.6"
+        XCTAssertNil(try body(a)["reasoning_effort"])
+        XCTAssertEqual(try body(a)["model"] as? String, "kimi-k2.6")
+    }
+
+    func testJSONContentShared() throws {
+        let obj: [String: Any] = ["choices": [["finish_reason": "stop",
+                                               "message": ["content": "```json\n{\"suggestions\":[\"多吃蔬菜\"]}\n```"]]]]
+        let text = try KimiClient.jsonContent(data: JSONSerialization.data(withJSONObject: obj), status: 200)
+        XCTAssertEqual(text, #"{"suggestions":["多吃蔬菜"]}"#)
+    }
+
+    func testSuggestionContextContainsOnlyAggregates() {
+        let profile = UserProfile()
+        var s = PeriodStats(interval: DateInterval(start: .now.addingTimeInterval(-6 * 86400), duration: 7 * 86400))
+        s.elapsedDays = 7
+        s.loggedDays = 5
+        s.intake = Nutrition(calories: 10000, protein: 400, carbs: 1200, fat: 350)
+        s.foodCalories = ["米饭": 3000, "鸡胸肉": 1500]
+        s.mealCalories = [.breakfast: 2000, .lunch: 4000, .dinner: 4000]
+        let t = MacroTargets(calories: 2000, protein: 120, carbs: 250, fat: 60)
+        let ctx = SuggestionOptimizer.dietContext(s, targets: t, profile: profile, kind: .week,
+                                                  findings: DietAnalyzer.findings(s, targets: t),
+                                                  rules: ["规则建议A"])
+        XCTAssertTrue(ctx.contains("日均摄入：热量 2000 千卡"), ctx)
+        XCTAssertTrue(ctx.contains("米饭"), ctx)
+        XCTAssertTrue(ctx.contains("规则建议A"), ctx)
+        XCTAssertFalse(ctx.contains(profile.name), "不应发送用户名字：\(ctx)")
+
+        var w = s
+        w.sessions = 3
+        w.trainingDays = 3
+        w.exerciseCounts = ["深蹲": 2]
+        let tctx = SuggestionOptimizer.trainingContext(w, profile: profile, kind: .week, rules: ["练背"])
+        XCTAssertTrue(tctx.contains("深蹲 ×2"), tctx)
+        XCTAssertFalse(tctx.contains(profile.name), tctx)
+    }
+}
+
+final class KimiModelListTests: XCTestCase {
+    func testParseModels() throws {
+        let json = #"{"object":"list","data":[{"id":"kimi-k3.1-pro","object":"model"},{"id":"kimi-k3","object":"model"}]}"#
+        XCTAssertEqual(try KimiClient.parseModels(data: Data(json.utf8), status: 200), ["kimi-k3", "kimi-k3.1-pro"])
+        XCTAssertThrowsError(try KimiClient.parseModels(data: Data(#"{"error":{"message":"bad key"}}"#.utf8), status: 401))
     }
 }
