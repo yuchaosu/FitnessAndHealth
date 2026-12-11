@@ -61,6 +61,8 @@ struct MainTabView: View {
     @Environment(\.modelContext) private var context
     // 调试时可用启动参数 `-startTab N` 直接打开某个标签
     @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
+    @State private var openedRoutes: [OutdoorRoute] = []
+    @State private var openError: String?
 
     var body: some View {
         TabView(selection: $tab) {
@@ -71,6 +73,33 @@ struct MainTabView: View {
             Tab("我的", systemImage: "person.crop.circle", value: 4) { ProfileView(profile: profile) }
         }
         .watchSyncPrompt()
+        // 在其他 App（AllTrails、两步路、Strava…）里分享 / 用「紫律」打开路线文件
+        .onOpenURL { url in
+            Task {
+                do {
+                    let parsed = try RouteImporter.load(url: url)
+                    openedRoutes = await RouteSaver.save(parsed, source: .imported, context: context)
+                    tab = 3
+                } catch {
+                    openError = error.localizedDescription
+                }
+            }
+        }
+        .sheet(isPresented: Binding(get: { !openedRoutes.isEmpty }, set: { if !$0 { openedRoutes = [] } })) {
+            NavigationStack {
+                Group {
+                    if openedRoutes.count == 1, let r = openedRoutes.first {
+                        RouteDetailView(route: r, profile: profile)
+                    } else {
+                        OutdoorHomeView(profile: profile)
+                    }
+                }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("关闭") { openedRoutes = [] } } }
+            }
+        }
+        .alert("无法导入路线", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
+            Button("好") {}
+        } message: { Text(openError ?? "") }
         .task {
             #if DEBUG
             // 调试截图：`-skipHealthAuth YES` 跳过「健康」授权弹窗
@@ -103,11 +132,12 @@ struct MainTabView: View {
 #endif
 
 #if DEBUG
-/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label|restaurant|credits|palette|planday|profile|aisettings|exerciseedit`（restaurant 可配 `-debugRestaurant mcdonalds|popeyes|fiveguys|canes`） 直接打开某个界面，便于截图检查
+/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label|restaurant|credits|palette|planday|profile|aisettings|exerciseedit|outdoor|route|outdoorsession|planner|cache`（restaurant 可配 `-debugRestaurant mcdonalds|popeyes|fiveguys|canes`） 直接打开某个界面，便于截图检查
 private struct DebugScreen: ViewModifier {
     let profile: UserProfile
     @State private var screen = UserDefaults.standard.string(forKey: "debugScreen")
     @Query private var sessions: [WorkoutSession]
+    @Query(sort: \OutdoorRoute.createdAt, order: .reverse) private var outdoorRoutes: [OutdoorRoute]
     @Query private var recipes: [Recipe]
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }) private var plans: [WorkoutPlan]
@@ -156,6 +186,16 @@ private struct DebugScreen: ViewModifier {
                     // 没有进行中的训练时生成一场示例（部分组已完成），便于截图
                     Color.clear.onAppear { context.insert(Self.sampleSession()) }
                 }
+            case "outdoor":
+                NavigationStack { OutdoorHomeView(profile: profile) }
+            case "route":
+                if let r = outdoorRoutes.first { NavigationStack { RouteDetailView(route: r, profile: profile) } }
+            case "outdoorsession":
+                if let r = outdoorRoutes.first { OutdoorSessionView(route: r, activity: r.activityName, profile: profile) }
+            case "planner":
+                NavigationStack { RoutePlannerView() }
+            case "cache":
+                NavigationStack { CacheSettingsView() }
             case "exerciseedit":
                 CustomExerciseFormView(existing: nil, prefill: ExerciseLibrary.named("深蹲"))
             case "library":

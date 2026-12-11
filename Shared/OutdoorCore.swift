@@ -247,6 +247,18 @@ struct RouteTracker: Sendable {
         return events
     }
 
+    /// 路线在某距离处的海拔（线性插值；路线没有海拔时为 nil）
+    func elevation(at along: Double) -> Double? {
+        guard let i = cumulative.lastIndex(where: { $0 <= along }) else { return points.first?.ele }
+        guard i + 1 < points.count else { return points[i].ele }
+        guard let a = points[i].ele, let b = points[i + 1].ele else { return points[i].ele ?? points[i + 1].ele }
+        let span = cumulative[i + 1] - cumulative[i]
+        return span > 0 ? a + (b - a) * (along - cumulative[i]) / span : a
+    }
+
+    /// 当前位置在路线上的海拔
+    var currentElevation: Double? { last.flatMap { elevation(at: $0.along) } }
+
     var fraction: Double { total > 0 ? min(1, max(0, (last?.along ?? 0) / total)) : 0 }
     var remaining: Double { max(0, total - (last?.along ?? 0)) }
     var isOffRoute: Bool { (last?.offset ?? 0) > offRouteThreshold }

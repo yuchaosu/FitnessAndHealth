@@ -267,3 +267,59 @@ private func XCTAssertEqual(_ a: [Double], _ b: [Double], accuracy: Double, file
     XCTAssertEqual(a.count, b.count, file: file, line: line)
     for (x, y) in zip(a, b) { XCTAssertEqual(x, y, accuracy: accuracy, file: file, line: line) }
 }
+
+@MainActor
+final class OutdoorRecorderTests: XCTestCase {
+    private func route() -> [GeoPoint] {
+        (0...20).map { GeoPoint(lat: 30, lon: 120 + Double($0) * 0.001, ele: 100 + Double($0) * 10) }
+    }
+
+    func testIngestDistanceElevationFallbackAndProgress() {
+        let r = OutdoorRecorder()
+        let path = route()
+        r.setRoute(path, turnaround: nil, name: "测试")
+        r.start()
+        let t0 = Date()
+        for k in 0...10 {
+            r.ingest(GeoPoint(lat: 30.00001, lon: 120 + Double(k) * 0.001, time: t0.addingTimeInterval(Double(k) * 60)))
+        }
+        // 抖动点不计入
+        r.ingest(GeoPoint(lat: 30.00001, lon: 120.01001, time: t0.addingTimeInterval(700)))
+        // 精度差的点不计入
+        r.ingest(GeoPoint(lat: 30.01, lon: 120.01, time: t0.addingTimeInterval(710)), accuracy: 80)
+        XCTAssertEqual(r.track.count, 11)
+        XCTAssertEqual(r.distance, GeoMath.length(Array(path.prefix(11))), accuracy: 5)
+        XCTAssertEqual(r.altitude ?? 0, 200, accuracy: 2, "没有 GPS 海拔时按路线海拔估计")
+        XCTAssertEqual(r.ascent, 100, accuracy: 5)
+        XCTAssertEqual(r.tracker?.fraction ?? 0, 0.5, accuracy: 0.02)
+        XCTAssertGreaterThan(r.movingSeconds, 500)
+        r.togglePause()
+        r.ingest(GeoPoint(lat: 30, lon: 120.015, time: t0.addingTimeInterval(800)))
+        XCTAssertEqual(r.track.count, 11, "暂停时不记录")
+        r.togglePause()
+        r.finish()
+        XCTAssertEqual(r.state, .finished)
+    }
+
+    func testOffRouteEventSetsMessage() {
+        let r = OutdoorRecorder()
+        r.setRoute(route(), turnaround: nil, name: nil)
+        r.start()
+        r.ingest(GeoPoint(lat: 30, lon: 120.002, time: .now))
+        r.ingest(GeoPoint(lat: 30.002, lon: 120.003, time: .now.addingTimeInterval(60)))
+        XCTAssertEqual(r.tracker?.isOffRoute, true)
+        XCTAssertTrue(r.lastEvent?.contains("偏离路线") == true)
+    }
+
+    func testOutdoorSaveCalories() {
+        let p = UserProfile(weightKg: 70)
+        let flat = OutdoorSave.calories(activity: "徒步登山", minutes: 120, ascent: 0, profile: p)
+        let hill = OutdoorSave.calories(activity: "徒步登山", minutes: 120, ascent: 600, profile: p)
+        XCTAssertEqual(hill.kcal - flat.kcal, GeoMath.climbKcal(ascentM: 600, weightKg: 70), accuracy: 1)
+        let rec = OutdoorSave.record(activity: "徒步登山", start: .now, minutes: 120, distanceM: 8000, ascent: 600, descent: 590,
+                                     track: route(), routeName: "香山", profile: p)
+        XCTAssertEqual(rec.distanceKm, 8)
+        XCTAssertEqual(rec.track.count, 21)
+        XCTAssertEqual(rec.routeName, "香山")
+    }
+}
