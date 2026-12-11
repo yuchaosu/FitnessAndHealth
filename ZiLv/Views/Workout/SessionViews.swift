@@ -38,7 +38,10 @@ struct SessionView: View {
                                      onDetail: { detailFor = ExerciseLibrary.named(ex.name) },
                                      onDelete: { exercises.removeAll { $0.id == ex.id } },
                                      onMove: { delta in move(ex.id, by: delta) },
-                                     onReplace: { replacing = ex.id })
+                                     onReplace: { replacing = ex.id },
+                                     advice: session.isActive
+                                        ? ProgressionAdvisor.advice(for: ex.name, goal: profile.goal, sessions: sessions, excluding: session.uid)
+                                        : nil)
                     }
                     Button { showPicker = true } label: {
                         Label("添加动作", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 6)
@@ -338,6 +341,9 @@ struct ExerciseCard: View {
     var onMove: ((Int) -> Void)? = nil
     /// 替换动作（器械被占用时）
     var onReplace: (() -> Void)? = nil
+    /// 力量增长建议（只是建议，可以忽略）
+    var advice: ProgressionAdvice? = nil
+    @State private var adviceDismissed = false
     @Query(sort: \BarPathSession.date) private var barPaths: [BarPathSession]
     @State private var bulkEditing = false
     @State private var bulkWeight: Double = 0
@@ -393,6 +399,8 @@ struct ExerciseCard: View {
                     Image(systemName: "ellipsis.circle").font(.title3)
                 }
             }
+
+            if let advice, !adviceDismissed { adviceBox(advice) }
 
             HStack {
                 Text("组").frame(width: 30)
@@ -478,6 +486,31 @@ struct ExerciseCard: View {
                     .toolbar { Button("关闭") { viewing = nil } }
             }
         }
+    }
+
+    private func adviceBox(_ a: ProgressionAdvice) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(a.title, systemImage: a.kind == .deload ? "arrow.down.right.circle" : a.kind == .keep ? "checkmark.seal" : "chart.line.uptrend.xyaxis")
+                .font(.subheadline.bold())
+                .foregroundStyle(a.kind == .deload ? Color.orange : Color.brand)
+            Text(a.reason).font(.caption).foregroundStyle(.secondary)
+            HStack {
+                if a.canApply {
+                    Button("采用") {
+                        ProgressionAdvisor.apply(a, to: &exercise.sets)
+                        adviceDismissed = true
+                    }
+                    .buttonStyle(.borderedProminent).tint(.brand)
+                }
+                Button(a.canApply ? "忽略" : "知道了") { adviceDismissed = true }.buttonStyle(.bordered)
+                Spacer()
+                Text("只是建议").font(.caption2).foregroundStyle(.tertiary)
+            }
+            .font(.subheadline)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
     }
 
     private var columns: [String] {

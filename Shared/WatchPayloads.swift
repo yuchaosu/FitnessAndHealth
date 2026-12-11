@@ -70,6 +70,12 @@ struct WatchPlanExercise: Codable, Hashable, Identifiable, Sendable {
     var isStrength: Bool
     /// 加减重量的步长（哑铃/壶铃 1kg，其余 2.5kg）
     var weightStep: Double = 2.5
+    /// 力量增长建议（iPhone 按历史计算，只是建议）
+    var adviceTitle: String? = nil
+    var adviceReason: String? = nil
+    var adviceWeight: Double? = nil
+    var adviceReps: Int? = nil
+    var adviceExtraSets: Int? = nil
     /// 对应的 HKWorkoutActivityType.rawValue
     var healthActivityRaw: UInt
     /// 计划原文，如 "3 组 × 8-10 次"

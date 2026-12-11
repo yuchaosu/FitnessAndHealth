@@ -261,6 +261,33 @@ final class WatchStore {
         applyToRemaining(exercise: t.current, from: t.currentSet)
     }
 
+    /// 当前动作的力量增长建议（还没采用时）
+    var currentAdvice: WatchPlanExercise? {
+        guard let t = training, t.plan.indices.contains(t.current), t.plan[t.current].name == t.exercises[t.current].name,
+              t.plan[t.current].adviceTitle != nil, !appliedAdvice.contains(t.exercises[t.current].name) else { return nil }
+        return t.plan[t.current]
+    }
+    @ObservationIgnored private var appliedAdvice = Set<String>()
+
+    /// 采用建议：只改当前动作还没做的正式组
+    func applyCurrentAdvice() {
+        guard let pe = currentAdvice, let t = training else { return }
+        let e = t.current
+        update { t in
+            for i in t.exercises[e].sets.indices where !t.exercises[e].sets[i].done && t.exercises[e].sets[i].kind == .working {
+                if let w = pe.adviceWeight { t.exercises[e].sets[i].weight = w }
+                if let r = pe.adviceReps { t.exercises[e].sets[i].reps = r }
+            }
+            for _ in 0..<(pe.adviceExtraSets ?? 0) {
+                var s = t.exercises[e].sets.last(where: { $0.kind == .working }) ?? WatchSetDTO()
+                s.id = UUID(); s.done = false; s.kind = .working
+                t.exercises[e].sets.append(s)
+            }
+        }
+        appliedAdvice.insert(t.exercises[e].name)
+        WKInterfaceDevice.current().play(.success)
+    }
+
     /// 控制页按钮文字（没有其他未完成的组时为 nil）
     var applyToRemainingLabel: String? {
         guard let t = training, t.exercises.indices.contains(t.current),
