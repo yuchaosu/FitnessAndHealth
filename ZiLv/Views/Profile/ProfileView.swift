@@ -208,6 +208,7 @@ struct ProfileView: View {
 
                 Section {
                     NavigationLink("AI 设置") { AISettingsView() }
+                    NavigationLink("备份与导出") { BackupView() }
                     NavigationLink("图片来源与许可") { ImageCreditsView() }
                 } footer: {
                     Text("数据只保存在本机。")

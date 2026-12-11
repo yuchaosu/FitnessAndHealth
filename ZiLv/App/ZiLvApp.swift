@@ -11,6 +11,8 @@ struct ZiLvApp: App {
     private let container: ModelContainer = {
         let schema = Schema([UserProfile.self, FoodEntry.self, WorkoutRecord.self,
                              WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self, BodyMeasurement.self])
+        // 上次在「备份与导出」里选择了恢复：打开数据库之前替换
+        BackupService.applyPendingRestoreIfNeeded()
         do { return try ModelContainer(for: schema) } catch { fatalError("无法打开数据库：\(error)") }
     }()
 
