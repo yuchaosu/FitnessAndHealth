@@ -16,7 +16,8 @@ struct SeededRNG: RandomNumberGenerator {
 final class VisionOCRTests: XCTestCase {
 
     /// 按表格排版渲染标签：每行"项目 / 数值 / 百分比"分三列（真实标签就是这样，Vision 会识别成多个文本块）
-    private func renderLabel(_ rows: [[String]], title: String, rotation: CGFloat = 0, noisy: Bool = false) -> UIImage {
+    private func renderLabel(_ rows: [[String]], title: String, rotation: CGFloat = 0, noisy: Bool = false,
+                             seed: UInt64 = 42, noiseDots: Int = 4000) -> UIImage {
         let size = CGSize(width: 720, height: 120 + CGFloat(rows.count) * 54)
         let format = UIGraphicsImageRendererFormat.default()
         format.scale = 2
@@ -44,8 +45,8 @@ final class VisionOCRTests: XCTestCase {
             }
             if noisy {
                 // 轻微噪点，模拟拍照
-                var rng = SeededRNG(seed: 42)
-                for _ in 0..<4000 {
+                var rng = SeededRNG(seed: seed)
+                for _ in 0..<noiseDots {
                     let p = CGPoint(x: CGFloat.random(in: 0..<size.width, using: &rng), y: CGFloat.random(in: 0..<size.height, using: &rng))
                     UIColor(white: CGFloat.random(in: 0.5...0.9, using: &rng), alpha: 0.5).setFill()
                     cg.fill(CGRect(origin: p, size: CGSize(width: 1.5, height: 1.5)))
@@ -136,6 +137,33 @@ final class VisionOCRTests: XCTestCase {
         let r = NutritionLabelParser.parse(lines: lines)
         XCTAssertEqual(r.per100.fat, 20.1, accuracy: 0.01, "识别行：\(lines)")
         XCTAssertEqual(r.sodiumMg ?? -1, 400, accuracy: 0.01, "识别行：\(lines)")
+    }
+
+    /// 鲁棒性：10 个种子，每个种子随机决定标签类型（美国 / 中国）、倾斜角（±6°）和噪点密度。
+    /// 种子固定，结果可重复；哪个种子失败就在报告里写明，可以用同一种子原样复现。
+    func testRobustnessAcrossSeeds() async throws {
+        var failures: [String] = []
+        for seed in UInt64(1)...10 {
+            var rng = SeededRNG(seed: seed &* 7919)
+            let isUS = Bool.random(using: &rng)
+            let degrees = Double.random(in: -6...6, using: &rng)
+            let dots = Int.random(in: 1000...8000, using: &rng)
+            let img = renderLabel(isUS ? usRows : chinaRows, title: isUS ? "Nutrition Facts" : "营养成分表",
+                                  rotation: CGFloat(degrees * .pi / 180), noisy: true, seed: seed, noiseDots: dots)
+            let lines = try await TextRecognizer.lines(in: img)
+            let r = NutritionLabelParser.parse(lines: lines)
+            let k = isUS ? 100.0 / 55 : 1
+            let expected: [(String, Double, Double)] = isUS
+                ? [("脂肪", r.per100.fat, 8 * k), ("碳水", r.per100.carbs, 37 * k), ("钠", r.sodiumMg ?? -1, 160 * k)]
+                : [("蛋白质", r.per100.protein, 6.5), ("脂肪", r.per100.fat, 20.1), ("钠", r.sodiumMg ?? -1, 400)]
+            let wrong = expected.filter { abs($0.1 - $0.2) > max(0.1, $0.2 * 0.01) }
+            if !wrong.isEmpty {
+                failures.append("种子 \(seed)（\(isUS ? "美国" : "中国")，倾斜 \(String(format: "%.1f", degrees))°，噪点 \(dots)）："
+                                + wrong.map { "\($0.0) 读成 \($0.1)，应为 \($0.2)" }.joined(separator: "；")
+                                + "\n  识别行：\(lines)")
+            }
+        }
+        XCTAssertTrue(failures.isEmpty, "鲁棒性测试失败 \(failures.count)/10：\n" + failures.joined(separator: "\n"))
     }
 }
 
