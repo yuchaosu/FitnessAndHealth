@@ -107,6 +107,22 @@ private struct DebugScreen: ViewModifier {
 
     func body(content: Content) -> some View {
         content.fullScreenCover(isPresented: Binding(get: { screen != nil }, set: { if !$0 { screen = nil } })) {
+            screenView
+                // 调试页是直接全屏打开的，没有导航返回，左上角提供关闭按钮
+                .overlay(alignment: .topLeading) {
+                    Button { screen = nil } label: {
+                        Image(systemName: "xmark").font(.body.weight(.semibold))
+                            .frame(width: 36, height: 36)
+                            .background(.regularMaterial, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.leading, 16)
+                    .accessibilityLabel("关闭调试页")
+                }
+        }
+    }
+
+    @ViewBuilder private var screenView: some View {
             switch screen {
             case "session":
                 if let s = sessions.first(where: \.isActive) { SessionView(session: s, profile: profile) }
@@ -134,7 +150,6 @@ private struct DebugScreen: ViewModifier {
             default:
                 EmptyView()
             }
-        }
     }
 }
 #endif
