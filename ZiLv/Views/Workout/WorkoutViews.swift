@@ -3,6 +3,8 @@ import SwiftData
 
 struct WorkoutListView: View {
     @Bindable var profile: UserProfile
+    /// 在「训练」标签里时，顶部显示记录 / 计划切换
+    var segment: Binding<Int>? = nil
     @Environment(\.modelContext) private var context
     @Environment(HealthKitManager.self) private var health
     @Query(sort: \WorkoutRecord.date, order: .reverse) private var records: [WorkoutRecord]
@@ -92,7 +94,10 @@ struct WorkoutListView: View {
             }
             // 分组列表默认在第一个分区上方留一大段空白；收窄，让内容紧贴标题（与首页、日历一致）
             .contentMargins(.top, 4, for: .scrollContent)
-            .navigationTitle("运动")
+            .safeAreaInset(edge: .top) {
+                if let segment { TrainingSegmentPicker(segment: segment).background(Color(.systemGroupedBackground)) }
+            }
+            .navigationTitle(segment == nil ? "运动" : "训练")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -283,6 +288,34 @@ struct WorkoutLogView: View {
                 RecordStore.addWorkout(r, exercise: exercise, context: context, health: health)
                 onSaved()
             }
+        }
+    }
+}
+
+/// 训练页顶部的「记录 | 计划」切换
+struct TrainingSegmentPicker: View {
+    @Binding var segment: Int
+    var body: some View {
+        Picker("训练", selection: $segment) {
+            Text("记录").tag(0)
+            Text("计划").tag(1)
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal)
+        .padding(.bottom, 6)
+    }
+}
+
+/// 「训练」标签：运动记录与训练计划合在一起，顶部分段切换
+struct TrainingTabView: View {
+    @Bindable var profile: UserProfile
+    @AppStorage("training_segment") private var segment = 0
+
+    var body: some View {
+        if segment == 1 {
+            PlanView(profile: profile, segment: $segment)
+        } else {
+            WorkoutListView(profile: profile, segment: $segment)
         }
     }
 }

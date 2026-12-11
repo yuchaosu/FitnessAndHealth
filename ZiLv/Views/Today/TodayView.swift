@@ -9,7 +9,6 @@ struct TodayView: View {
     @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }, sort: \WorkoutPlan.createdAt, order: .reverse)
     private var plans: [WorkoutPlan]
     @State private var date = Date.now
-    @State private var showProfile = false
     /// 首页圆环是否把运动消耗加回饮食预算（记住用户选择）
     @AppStorage("ring_counts_exercise") private var countsExercise = true
 
@@ -160,10 +159,6 @@ struct TodayView: View {
             .navigationTitle("你好，\(profile.name)")
             .toolbarTitleDisplayMode(.inlineLarge)
             .refreshable { await health.refreshToday() }
-            .toolbar {
-                Button { showProfile = true } label: { Image(systemName: "person.crop.circle").font(.title3) }
-            }
-            .sheet(isPresented: $showProfile) { ProfileView(profile: profile) }
         }
     }
 

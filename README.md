@@ -228,7 +228,7 @@ xcodebuild test -project ZiLv.xcodeproj -scheme ZiLv \
 | 参数 | 作用 |
 |---|---|
 | `-seedDemo YES` | 数据库为空时生成约 14 个月的演示数据（不写入「健康」） |
-| `-startTab N` | 启动后打开第 N 个标签（0 首页、1 日历、2 饮食、3 运动、4 计划） |
+| `-startTab N` | 启动后打开第 N 个标签（0 首页、1 日历、2 饮食、3 训练、4 我的）；`-training_segment 0\|1` 训练页显示记录或计划 |
 | `-calendarKind day\|week\|month\|year`、`-calendarScrollTo exercise\|diet` | 日历默认视图与滚动位置 |
 | `-debugScreen …` | 直接打开某个界面：`session` `library` `recipe` `food` `label` `cycle` `restaurant` `credits` `palette` `planday` `profile` `aisettings` |
 | `-debugRestaurant mcdonalds\|popeyes\|fiveguys\|canes` | 配合 `-debugScreen restaurant` 选择餐厅 |

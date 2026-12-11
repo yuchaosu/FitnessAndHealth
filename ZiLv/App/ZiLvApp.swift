@@ -63,12 +63,11 @@ struct MainTabView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            // iOS 只显示 5 个标签，「我的」放到首页右上角
             Tab("首页", systemImage: "house", value: 0) { TodayView(profile: profile) }
             Tab("日历", systemImage: "calendar", value: 1) { CalendarView(profile: profile) }
             Tab("饮食", systemImage: "fork.knife", value: 2) { DietView(profile: profile) }
-            Tab("运动", systemImage: "figure.run", value: 3) { WorkoutListView(profile: profile) }
-            Tab("计划", systemImage: "list.bullet.clipboard", value: 4) { PlanView(profile: profile) }
+            Tab("训练", systemImage: "figure.run", value: 3) { TrainingTabView(profile: profile) }
+            Tab("我的", systemImage: "person.crop.circle", value: 4) { ProfileView(profile: profile) }
         }
         .watchSyncPrompt()
         .task {

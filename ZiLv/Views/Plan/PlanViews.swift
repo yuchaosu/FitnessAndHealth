@@ -3,6 +3,8 @@ import SwiftData
 
 struct PlanView: View {
     @Bindable var profile: UserProfile
+    /// 在「训练」标签里时，顶部显示记录 / 计划切换
+    var segment: Binding<Int>? = nil
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }, sort: \WorkoutPlan.createdAt, order: .reverse)
     private var plans: [WorkoutPlan]
@@ -26,7 +28,10 @@ struct PlanView: View {
             }
             // 分组列表默认在第一个分区上方留一大段空白；收窄，让内容紧贴标题（与首页、日历一致）
             .contentMargins(.top, 4, for: .scrollContent)
-            .navigationTitle("训练计划")
+            .safeAreaInset(edge: .top) {
+                if let segment { TrainingSegmentPicker(segment: segment).background(Color(.systemGroupedBackground)) }
+            }
+            .navigationTitle(segment == nil ? "训练计划" : "训练")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 if !plans.isEmpty {
