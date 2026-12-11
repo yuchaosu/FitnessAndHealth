@@ -1,0 +1,2124 @@
+{
+ "images": [
+  {
+   "key": "米饭",
+   "file": "food_steamed_rice.jpg",
+   "title": "File:Steamed rice in bowl 01.jpg",
+   "author": "Anna Frodesiak",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Steamed_rice_in_bowl_01.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "糙米",
+   "file": "food_brown_rice.jpg",
+   "title": "File:Par cooked brown rice - stonesoup cropped.jpg",
+   "author": "jules / stonesoup",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Par_cooked_brown_rice_-_stonesoup_cropped.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "小米",
+   "file": "food_millet.jpg",
+   "title": "File:Millet grains sold at Kargil Bazaar.jpg",
+   "author": "Rajani Gairshail",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Millet_grains_sold_at_Kargil_Bazaar.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "大米粥",
+   "file": "food_rice_congee.jpg",
+   "title": "File:Khao tom kui.jpg",
+   "author": "Takeaway",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Khao_tom_kui.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "面条",
+   "file": "food_noodles.jpg",
+   "title": "File:Noodles 2.png",
+   "author": "Tiia Monto",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Noodles_2.png",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "燕麦片",
+   "file": "food_oatmeal.jpg",
+   "title": "File:Cooked oatmeal in bowl 3.jpg",
+   "author": "Bodhi Peace",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Cooked_oatmeal_in_bowl_3.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "馒头",
+   "file": "food_mantou.jpg",
+   "title": "File:ClassicwhiteMantou.jpg",
+   "author": "Sfllaw",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:ClassicwhiteMantou.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "花卷",
+   "file": "food_huajuan.jpg",
+   "title": "File:Mandarinrolls.jpg",
+   "author": "Benjwong",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Mandarinrolls.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "肉包子",
+   "file": "food_baozi_pork.jpg",
+   "title": "File:Broodje Bapao Driekwart.jpg",
+   "author": "Magalhães at Dutch Wikipedia",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Broodje_Bapao_Driekwart.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "菜包子",
+   "file": "food_baozi_vegetable.jpg",
+   "title": "File:Кинески полнети лепчиња, бао ѕи.jpg",
+   "author": "Daniela Eftimova",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%B8%D0%BD%D0%B5%D1%81%D0%BA%D0%B8_%D0%BF%D0%BE%D0%BB%D0%BD%D0%B5%D1%82%D0%B8_%D0%BB%D0%B5%D0%BF%D1%87%D0%B8%D1%9A%D0%B0,_%D0%B1%D0%B0%D0%BE_%D1%95%D0%B8.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "牛肉拉面",
+   "file": "food_beef_lamian.jpg",
+   "title": "File:Lanzhou-style beef noodle soup at Qiaotou (20190610190359).jpg",
+   "author": "N509FZ",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Lanzhou-style_beef_noodle_soup_at_Qiaotou_(20190610190359).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "饺子",
+   "file": "food_jiaozi.jpg",
+   "title": "File:Jiaozi GS CN.jpg",
+   "author": "Emcc83",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Jiaozi_GS_CN.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "馄饨",
+   "file": "food_wonton_soup.jpg",
+   "title": "File:FOOD Wonton Soup.jpg",
+   "author": "Grueslayer",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:FOOD_Wonton_Soup.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "油条",
+   "file": "food_youtiao.jpg",
+   "title": "File:Youtiao.jpg",
+   "author": "Popo le Chien",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Youtiao.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "煎饼果子",
+   "file": "food_jianbing.jpg",
+   "title": "File:Jianbing Guozi 20170610.jpg",
+   "author": "Xrdtj",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Jianbing_Guozi_20170610.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "全麦面包",
+   "file": "food_whole_wheat_bread.jpg",
+   "title": "File:Vegan no-knead whole wheat bread loaf, September 2010.jpg",
+   "author": "Veganbaking.net",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Vegan_no-knead_whole_wheat_bread_loaf,_September_2010.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "吐司",
+   "file": "food_toast.jpg",
+   "title": "File:ToastedWhiteBread.jpg",
+   "author": "Unknown authorUnknown author",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:ToastedWhiteBread.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "玉米",
+   "file": "food_corn.jpg",
+   "title": "File:Air fried corn-on-the-cob (United States).jpg",
+   "author": "NeoBatfreak",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Air_fried_corn-on-the-cob_(United_States).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "红薯",
+   "file": "food_sweet_potato.jpg",
+   "title": "File:Baking Sweet Potato Slices.jpg",
+   "author": "Alabama Extension",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Baking_Sweet_Potato_Slices.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "紫薯",
+   "file": "food_purple_sweet_potato.jpg",
+   "title": "File:Purpleyamphoto.jpg",
+   "author": "Badagnani",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Purpleyamphoto.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "土豆",
+   "file": "food_potato.jpg",
+   "title": "File:Solanum tuberosum Red Scarlett20170523 7825.jpg",
+   "author": "Bff",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Solanum_tuberosum_Red_Scarlett20170523_7825.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "山药",
+   "file": "food_chinese_yam.jpg",
+   "title": "File:Dioscorea polystachya (batatas).jpg",
+   "author": "Unknown author",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Dioscorea_polystachya_(batatas).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蛋炒饭",
+   "file": "food_egg_fried_rice.jpg",
+   "title": "File:Egg Fried Rice.jpg",
+   "author": "Gaurav Dhwaj Khadka",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Egg_Fried_Rice.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "炒面",
+   "file": "food_chow_mein.jpg",
+   "title": "File:Chow mein 1.jpg",
+   "author": "Gaurav Dhwaj Khadka",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Chow_mein_1.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "米粉",
+   "file": "food_rice_noodles.jpg",
+   "title": "File:Boiled rice noodles, vermicelli.jpg",
+   "author": "HungryHuy",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Boiled_rice_noodles,_vermicelli.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "方便面",
+   "file": "food_instant_noodles.jpg",
+   "title": "File:Udon noodle Bowl (Nongshim) 20210701 002.jpg",
+   "author": "Mobius6",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Udon_noodle_Bowl_(Nongshim)_20210701_002.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "粽子",
+   "file": "food_zongzi.jpg",
+   "title": "File:Zongzi Paris.jpg",
+   "author": "Popolon",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Zongzi_Paris.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "肠粉",
+   "file": "food_cheung_fun.jpg",
+   "title": "File:Dried shrimp rice noodle roll.jpg",
+   "author": "ZhengZhou",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Dried_shrimp_rice_noodle_roll.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "面粉",
+   "file": "food_flour.jpg",
+   "title": "File:All-Purpose Flour (4107895947).jpg",
+   "author": "Veganbaking.net from USA",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:All-Purpose_Flour_(4107895947).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "淀粉",
+   "file": "food_starch.jpg",
+   "title": "File:Cornstarch mixed with water.jpg",
+   "author": "Picasa author kalaya",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Cornstarch_mixed_with_water.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "鸡蛋",
+   "file": "food_egg.jpg",
+   "title": "File:Egg cartons with chicken eggs 03.jpg",
+   "author": "Krzysztof Golik",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Egg_cartons_with_chicken_eggs_03.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "鸡蛋白",
+   "file": "food_egg_white.jpg",
+   "title": "File:Overwhipped egg whites on a whisk.jpg",
+   "author": "Cynthinee",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Overwhipped_egg_whites_on_a_whisk.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "鹌鹑蛋",
+   "file": "food_quail_egg.jpg",
+   "title": "File:Quail eggs (Перепелиные яйца).jpg",
+   "author": "Alon-De-Lon",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Quail_eggs_(%D0%9F%D0%B5%D1%80%D0%B5%D0%BF%D0%B5%D0%BB%D0%B8%D0%BD%D1%8B%D0%B5_%D1%8F%D0%B9%D1%86%D0%B0).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "鸡胸肉",
+   "file": "food_chicken_breast.jpg",
+   "title": "File:Grilled Chicken Breasts (28905381261).jpg",
+   "author": "Sharon Chen from Austin, United States",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Grilled_Chicken_Breasts_(28905381261).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "鸡腿",
+   "file": "food_chicken_drumstick.jpg",
+   "title": "File:Uncooked chicken legs.jpg",
+   "author": "micsten",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Uncooked_chicken_legs.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "鸡翅",
+   "file": "food_chicken_wings.jpg",
+   "title": "File:Chicken Wings with Montreal Seasoning.jpg",
+   "author": "Rusty Clark ~ 100K Photos",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Chicken_Wings_with_Montreal_Seasoning.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "鸭肉",
+   "file": "food_duck.jpg",
+   "title": "File:Nanjing roast duck before adding sauce (20240614082330).jpg",
+   "author": "N509FZ",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Nanjing_roast_duck_before_adding_sauce_(20240614082330).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "牛肉（瘦）",
+   "file": "food_lean_beef.jpg",
+   "title": "File:Standing-rib-roast.jpg",
+   "author": "Michael C. Berch, aka MCB at en.wikipedia",
+   "license": "CC BY-SA 2.5",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Standing-rib-roast.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "牛排",
+   "file": "food_steak.jpg",
+   "title": "File:XO Steak and French Fries.jpg",
+   "author": "Yotam Nachum",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:XO_Steak_and_French_Fries.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "肥牛",
+   "file": "food_beef_slices.jpg",
+   "title": "File:DZ3 1231 Hot pot night in Rayong - thin slices of beef and pork simmering in broth with fresh vegetables chopsticks lifting a piece straight from the pan Simple hearty and satisfying.jpg",
+   "author": "PattayaPatrol",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:DZ3_1231_Hot_pot_night_in_Rayong_-_thin_slices_of_beef_and_pork_simmering_in_broth_with_fresh_vegetables_chopsticks_lifting_a_piece_straight_from_the_pan_Simple_hearty_and_satisfying.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "猪里脊",
+   "file": "food_pork_tenderloin.jpg",
+   "title": "File:Garin's pork tenderloin 2007.jpg",
+   "author": "Timothy Vollmer",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Garin%27s_pork_tenderloin_2007.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "猪肉（肥瘦）",
+   "file": "food_pork.jpg",
+   "title": "File:HK food ingredient red meat frozen pork chop raw butt steak October 2021 SS2 011.jpg",
+   "author": "Presixlla MOON",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:HK_food_ingredient_red_meat_frozen_pork_chop_raw_butt_steak_October_2021_SS2_011.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "五花肉",
+   "file": "food_pork_belly.jpg",
+   "title": "File:Roast Pork Belly - Belgian Beer Cafe Bluestone AUD26.90.jpg",
+   "author": "avlxyz",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Roast_Pork_Belly_-_Belgian_Beer_Cafe_Bluestone_AUD26.90.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "排骨",
+   "file": "food_pork_ribs.jpg",
+   "title": "File:Balinese Roasted Pork Ribs - Iga Babi Panggang Bali.JPG",
+   "author": "Gunawan Kartapranata",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Balinese_Roasted_Pork_Ribs_-_Iga_Babi_Panggang_Bali.JPG",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "羊肉",
+   "file": "food_lamb.jpg",
+   "title": "File:Liat Portal for Foodie Disorder - Lamb chops cooking with garlic and rosemary.jpg",
+   "author": "HaJunkiyada",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Lamb_chops_cooking_with_garlic_and_rosemary.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "火腿肠",
+   "file": "food_ham_sausage.jpg",
+   "title": "File:Sausages on a Grill.jpg",
+   "author": "Adrian Scottow from London, England",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sausages_on_a_Grill.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "培根",
+   "file": "food_bacon.jpg",
+   "title": "File:Made20bacon.png",
+   "author": "Made20rder555",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Made20bacon.png",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "三文鱼",
+   "file": "food_salmon.jpg",
+   "title": "File:Grilled plated salmon fillet (cropped).jpg",
+   "author": "DanaTentis",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Grilled_plated_salmon_fillet_(cropped).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "鱼肉",
+   "file": "food_fish_fillet.jpg",
+   "title": "File:Pan-fried white fish fillet with vegetables.jpg",
+   "author": "Armineaghayan",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Pan-fried_white_fish_fillet_with_vegetables.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "虾",
+   "file": "food_shrimp.jpg",
+   "title": "File:Canto white boiled shrimp.jpg",
+   "author": "Alpha",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Canto_white_boiled_shrimp.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "金枪鱼罐头",
+   "file": "food_canned_tuna.jpg",
+   "title": "File:Lata de atún-Albo.jpg",
+   "author": "Tamorlan",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Lata_de_at%C3%BAn-Albo.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "豆腐",
+   "file": "food_tofu.jpg",
+   "title": "File:Zuming soft tofu.jpg",
+   "author": "Fumikas Sagisavas",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Zuming_soft_tofu.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "嫩豆腐",
+   "file": "food_silken_tofu.jpg",
+   "title": "File:Soft tofu 2.jpg",
+   "author": "fireworks",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Soft_tofu_2.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "豆浆",
+   "file": "food_soy_milk.jpg",
+   "title": "File:Soy milk (2).jpg",
+   "author": "LinasD (this version uploaded by SlimVirgin)",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Soy_milk_(2).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "腐竹",
+   "file": "food_yuba.jpg",
+   "title": "File:Yuba - Tofu Skin (8748788819).jpg",
+   "author": "Veganbaking.net from USA",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Yuba_-_Tofu_Skin_(8748788819).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "毛豆",
+   "file": "food_edamame.jpg",
+   "title": "File:Edamame in a tray.jpg",
+   "author": "Jiafei Slay Queen",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Edamame_in_a_tray.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "牛奶",
+   "file": "food_milk.jpg",
+   "title": "File:Glass of Milk (33657535532).jpg",
+   "author": "NIAID",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Glass_of_Milk_(33657535532).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "脱脂牛奶",
+   "file": "food_skim_milk.jpg",
+   "title": "File:Cookies And Milk (198969023).jpeg",
+   "author": "Anna",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Cookies_And_Milk_(198969023).jpeg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "酸奶",
+   "file": "food_yogurt.jpg",
+   "title": "File:Joghurt.jpg",
+   "author": "No machine-readable author provided. Rainer Zenz assumed (based on copyright claims).",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Joghurt.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "希腊酸奶",
+   "file": "food_greek_yogurt.jpg",
+   "title": "File:Yoghurt in bowl.jpg",
+   "author": "Kris Miller from Issaquah",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Yoghurt_in_bowl.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "奶酪",
+   "file": "food_cheese.jpg",
+   "title": "File:Quesos-LaRural-00921.jpg",
+   "author": "Ezarate",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Quesos-LaRural-00921.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蛋白粉",
+   "file": "food_protein_powder.jpg",
+   "title": "File:Fish-protein-powder-500x500 (1).jpg",
+   "author": "Birgit Jarne",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Fish-protein-powder-500x500_(1).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "西兰花",
+   "file": "food_broccoli.jpg",
+   "title": "File:Broccoli florets on ice.jpg",
+   "author": "Jeffery Martin",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Broccoli_florets_on_ice.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "菠菜",
+   "file": "food_spinach.jpg",
+   "title": "File:Fresh Spinach leaves.jpg",
+   "author": "Charipearl",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Fresh_Spinach_leaves.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "生菜",
+   "file": "food_lettuce.jpg",
+   "title": "File:Romaine lettuce.jpg",
+   "author": "Rainer Zenz",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Romaine_lettuce.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "白菜",
+   "file": "food_napa_cabbage.jpg",
+   "title": "File:Brassica rapa 3.jpg",
+   "author": "Comedora",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Brassica_rapa_3.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "青菜",
+   "file": "food_bok_choy.jpg",
+   "title": "File:Brassica rapa var. chinensis (leaf).jpg",
+   "author": "おむこさん志望",
+   "license": "CC BY 2.5",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Brassica_rapa_var._chinensis_(leaf).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "黄瓜",
+   "file": "food_cucumber.jpg",
+   "title": "File:Greek yoghurt cucumbers garlic.jpg",
+   "author": "Nikodem Nijaki",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Greek_yoghurt_cucumbers_garlic.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "番茄",
+   "file": "food_tomato.jpg",
+   "title": "File:Tomato je.jpg",
+   "author": "Softeis",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Tomato_je.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "胡萝卜",
+   "file": "food_carrot.jpg",
+   "title": "File:Carrots of many colors.jpg",
+   "author": "Stephen Ausmus",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Carrots_of_many_colors.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "青椒",
+   "file": "food_bell_pepper.jpg",
+   "title": "File:Capsicum annuum fruits IMGP0049.jpg",
+   "author": "Nikodem Nijaki",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Capsicum_annuum_fruits_IMGP0049.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "茄子",
+   "file": "food_eggplant.jpg",
+   "title": "File:An aubergine-eggplant-brinjal plant with a hanging fruit..jpg",
+   "author": "Azreey",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:An_aubergine-eggplant-brinjal_plant_with_a_hanging_fruit..jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蘑菇",
+   "file": "food_mushroom.jpg",
+   "title": "File:2016-01 Agaricus bisporus 07.jpg",
+   "author": "0x010C",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:2016-01_Agaricus_bisporus_07.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "芹菜",
+   "file": "food_celery.jpg",
+   "title": "File:Celery (177029685).jpeg",
+   "author": "Chuck Spidell",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Celery_(177029685).jpeg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "洋葱",
+   "file": "food_onion.jpg",
+   "title": "File:Mixed onions.jpg",
+   "author": "Colin",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Mixed_onions.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "南瓜",
+   "file": "food_pumpkin.jpg",
+   "title": "File:Cucurbita 2011 G1.jpg",
+   "author": "George Chernilevsky",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Cucurbita_2011_G1.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "豆芽",
+   "file": "food_bean_sprouts.jpg",
+   "title": "File:White bean sprout.jpg",
+   "author": "စာကလေး SarKaLay",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:White_bean_sprout.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "四季豆",
+   "file": "food_green_beans.jpg",
+   "title": "File:Green Beans 1.jpg",
+   "author": "Gaurav Dhwaj Khadka",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Green_Beans_1.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "莲藕",
+   "file": "food_lotus_root.jpg",
+   "title": "File:Pickled lotus root.jpg",
+   "author": "델제수",
+   "license": "CC BY 2.0 kr",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/kr/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Pickled_lotus_root.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "海带",
+   "file": "food_kelp.jpg",
+   "title": "File:Kombu.jpg",
+   "author": "Alice Wiegand, (Lyzzy)",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Kombu.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "大蒜",
+   "file": "food_garlic.jpg",
+   "title": "File:Garlic bulbs and cloves.jpg",
+   "author": "Ivar Leidus",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Garlic_bulbs_and_cloves.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "生姜",
+   "file": "food_ginger.jpg",
+   "title": "File:Ginger rhizomes.jpg",
+   "author": "Judethedeus",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Ginger_rhizomes.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "葱",
+   "file": "food_scallion.jpg",
+   "title": "File:Gemüse auf einem Markt in Gallicano 01.jpg",
+   "author": "Kritzolina",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Gem%C3%BCse_auf_einem_Markt_in_Gallicano_01.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "苹果",
+   "file": "food_apple.jpg",
+   "title": "File:Red Apple.jpg",
+   "author": "Abhijit Tembhekar from Mumbai, India",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Red_Apple.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "香蕉",
+   "file": "food_banana.jpg",
+   "title": "File:Bananas on black background 02.jpg",
+   "author": "Krzysztof Golik",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Bananas_on_black_background_02.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "橙子",
+   "file": "food_orange.jpg",
+   "title": "File:Oranges - whole-halved-segment.jpg",
+   "author": "Ivar Leidus",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Oranges_-_whole-halved-segment.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "葡萄",
+   "file": "food_grapes.jpg",
+   "title": "File:2021-07-11 13 07 30 Red table grapes in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+   "author": "Famartin",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:2021-07-11_13_07_30_Red_table_grapes_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "西瓜",
+   "file": "food_watermelon.jpg",
+   "title": "File:Slice of Watermelon from Wilson Farm, Lexington MA.jpg",
+   "author": "John Phelan",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Slice_of_Watermelon_from_Wilson_Farm,_Lexington_MA.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "草莓",
+   "file": "food_strawberry.jpg",
+   "title": "File:Still life with strawberries in a crystal bowl.jpg",
+   "author": "W.carter",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Still_life_with_strawberries_in_a_crystal_bowl.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "猕猴桃",
+   "file": "food_kiwi.jpg",
+   "title": "File:Kiwi (Actinidia chinensis) 1 Luc Viatour.jpg",
+   "author": "Luc Viatour",
+   "license": "CC BY-SA 2.5",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Kiwi_(Actinidia_chinensis)_1_Luc_Viatour.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "梨",
+   "file": "food_pear.jpg",
+   "title": "File:D'anjou pear.jpg",
+   "author": "Rhododendrites",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:D%27anjou_pear.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "芒果",
+   "file": "food_mango.jpg",
+   "title": "File:Mangos - single and halved.jpg",
+   "author": "Ivar Leidus",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Mangos_-_single_and_halved.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蓝莓",
+   "file": "food_blueberry.jpg",
+   "title": "File:Dish of blueberries.jpg",
+   "author": "Petar Milošević",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Dish_of_blueberries.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "柚子",
+   "file": "food_pomelo.jpg",
+   "title": "File:Pomelo fruit.jpg",
+   "author": "Ivar Leidus",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Pomelo_fruit.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "牛油果",
+   "file": "food_avocado.jpg",
+   "title": "File:Avocado Hass - single and halved.jpg",
+   "author": "Ivar Leidus",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Avocado_Hass_-_single_and_halved.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "桃子",
+   "file": "food_peach.jpg",
+   "title": "File:Autumn Red peaches.jpg",
+   "author": "Jack Dykinga, USDA",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Autumn_Red_peaches.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "火龙果",
+   "file": "food_dragon_fruit.jpg",
+   "title": "File:Webysther 20150409032418 - Pitaya.jpg",
+   "author": "Webysther Nunes",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Webysther_20150409032418_-_Pitaya.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "西红柿炒鸡蛋",
+   "file": "food_tomato_egg_stir_fry.jpg",
+   "title": "File:Hunan cuisine, stir-fried tomato with eggs.jpg",
+   "author": "Huangdan2060",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Hunan_cuisine,_stir-fried_tomato_with_eggs.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "宫保鸡丁",
+   "file": "food_kung_pao_chicken.jpg",
+   "title": "File:Kung-pao-shanghai.jpg",
+   "author": "Steven G. Johnson",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Kung-pao-shanghai.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "鱼香肉丝",
+   "file": "food_yuxiang_shredded_pork.jpg",
+   "title": "File:鱼香肉丝.jpg",
+   "author": "Дмитрий Журавлев (dejur)",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%E9%B1%BC%E9%A6%99%E8%82%89%E4%B8%9D.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "麻婆豆腐",
+   "file": "food_mapo_tofu.jpg",
+   "title": "File:Authentic Mapo Tofu.jpg",
+   "author": "Sichuanfoodlover",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Authentic_Mapo_Tofu.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "红烧肉",
+   "file": "food_red_braised_pork.jpg",
+   "title": "File:Red braised pork (20141106191221).JPG",
+   "author": "N509FZ",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Red_braised_pork_(20141106191221).JPG",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "糖醋里脊",
+   "file": "food_sweet_and_sour_pork.jpg",
+   "title": "File:菠萝咕噜肉.jpg",
+   "author": "Walter Grassroot",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%E8%8F%A0%E8%90%9D%E5%92%95%E5%99%9C%E8%82%89.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "青椒肉丝",
+   "file": "food_pepper_pork_stir_fry.jpg",
+   "title": "File:Qīngjiāo ròusī (2352323028).jpg",
+   "author": "pelican from Tokyo, Japan",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Q%C4%ABngji%C4%81o_r%C3%B2us%C4%AB_(2352323028).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "回锅肉",
+   "file": "food_twice_cooked_pork.jpg",
+   "title": "File:Twice-cooked Pork 回锅肉 (1648213963).jpg",
+   "author": "Alpha from Melbourne, Australia",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Twice-cooked_Pork_%E5%9B%9E%E9%94%85%E8%82%89_(1648213963).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "酸辣土豆丝",
+   "file": "food_shredded_potato_stir_fry.jpg",
+   "title": "File:Taste of Beijing, Soho, London (4363975792).jpg",
+   "author": "Ewan Munro from London, UK",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Taste_of_Beijing,_Soho,_London_(4363975792).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "清炒时蔬",
+   "file": "food_stir_fried_greens.jpg",
+   "title": "File:Stir Fried Bok Choy, Aug 2025.jpg",
+   "author": "Ralff Nestor Nacor",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Stir_Fried_Bok_Choy,_Aug_2025.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "地三鲜",
+   "file": "food_di_san_xian.jpg",
+   "title": "File:지삼선.jpg",
+   "author": "Paularis",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%EC%A7%80%EC%82%BC%EC%84%A0.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "水煮鱼",
+   "file": "food_boiled_fish.jpg",
+   "title": "File:Shuizhuyu soup, Zhaoqing.jpg",
+   "author": "Bjankuloski06",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Shuizhuyu_soup,_Zhaoqing.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "红烧排骨",
+   "file": "food_braised_spare_ribs.jpg",
+   "title": "File:Braised Pork Spare Ribs with Preserved Mustard Greens.jpg",
+   "author": "Alpha",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Braised_Pork_Spare_Ribs_with_Preserved_Mustard_Greens.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "可乐鸡翅",
+   "file": "food_cola_chicken_wings.jpg",
+   "title": "File:HK SSP 深水埗 Sham Shui Po 元州街 Un Chau Street 桂林街 50 Kweilin Street 同德大廈 Tung Tak Building 大碗飯皇 Big Bowl Rice King Food shop April 2022 Px3 04.jpg",
+   "author": "Hung Shing Chiamz RM30216",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:HK_SSP_%E6%B7%B1%E6%B0%B4%E5%9F%97_Sham_Shui_Po_%E5%85%83%E5%B7%9E%E8%A1%97_Un_Chau_Street_%E6%A1%82%E6%9E%97%E8%A1%97_50_Kweilin_Street_%E5%90%8C%E5%BE%B7%E5%A4%A7%E5%BB%88_Tung_Tak_Building_%E5%A4%A7%E7%A2%97%E9%A3%AF%E7%9A%87_Big_Bowl_Rice_King_Food_shop_April_2022_Px3_04.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "麻辣烫",
+   "file": "food_malatang.jpg",
+   "title": "File:Malatang from Hope Tree (20220226172344).jpg",
+   "author": "N509FZ",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Malatang_from_Hope_Tree_(20220226172344).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "黄焖鸡米饭",
+   "file": "food_braised_chicken_rice.jpg",
+   "title": "File:黄焖鸡米饭.jpg",
+   "author": "汮汐",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%E9%BB%84%E7%84%96%E9%B8%A1%E7%B1%B3%E9%A5%AD.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蔬菜沙拉",
+   "file": "food_garden_salad.jpg",
+   "title": "File:Fresh salad with arugula, cabbage and tomato in a glass bowl.jpg",
+   "author": "Horacio Cambeiro",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Fresh_salad_with_arugula,_cabbage_and_tomato_in_a_glass_bowl.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "凯撒沙拉",
+   "file": "food_caesar_salad.jpg",
+   "title": "File:Caesar salad (2).jpg",
+   "author": "Geoff Peters from Vancouver, BC, Canada",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Caesar_salad_(2).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "汉堡",
+   "file": "food_hamburger.jpg",
+   "title": "File:Cultivated hamburger, 2013.jpg",
+   "author": "Mosa Meat",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Cultivated_hamburger,_2013.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "炸鸡块",
+   "file": "food_fried_chicken.jpg",
+   "title": "File:Fried-Chicken-Set.jpg",
+   "author": "Evan-Amos",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Fried-Chicken-Set.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "薯条",
+   "file": "food_french_fries.jpg",
+   "title": "File:Truffle oil french fries (33024792848).jpg",
+   "author": "Tony Webster from Minneapolis, Minnesota, United States",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Truffle_oil_french_fries_(33024792848).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "披萨",
+   "file": "food_pizza.jpg",
+   "title": "File:Eq it-na pizza-margherita sep2005 sml.jpg",
+   "author": "Valerio Capello at English Wikipedia",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Eq_it-na_pizza-margherita_sep2005_sml.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "寿司",
+   "file": "food_sushi.jpg",
+   "title": "File:2007feb-sushi-odaiba-manytypes.jpg",
+   "author": "Nesnad",
+   "license": "CC BY 2.5",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:2007feb-sushi-odaiba-manytypes.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "烤串",
+   "file": "food_skewers.jpg",
+   "title": "File:Lamb kebabs on grill at Ancient City of Kashi (20230923224509).jpg",
+   "author": "N509FZ",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Lamb_kebabs_on_grill_at_Ancient_City_of_Kashi_(20230923224509).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "可乐",
+   "file": "food_cola.jpg",
+   "title": "File:Tumbler of cola with ice.jpg",
+   "author": "Simon Cousins from High Wycombe, England",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Tumbler_of_cola_with_ice.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "无糖可乐",
+   "file": "food_diet_cola.jpg",
+   "title": "File:Glass of Cola.jpg",
+   "author": "Cocktailmarler",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Glass_of_Cola.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "橙汁",
+   "file": "food_orange_juice.jpg",
+   "title": "File:Orange juice 1 edit1.jpg",
+   "author": "Agency of the United States Department of Agriculture Edited Version by: Arad",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Orange_juice_1_edit1.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "奶茶",
+   "file": "food_bubble_tea.jpg",
+   "title": "File:Pearl Milk Tea in Chun Shui Tang.jpg",
+   "author": "Battlesnake1",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Pearl_Milk_Tea_in_Chun_Shui_Tang.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "美式咖啡",
+   "file": "food_americano.jpg",
+   "title": "File:A small cup of coffee.JPG",
+   "author": "Julius Schorzman",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:A_small_cup_of_coffee.JPG",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "拿铁",
+   "file": "food_latte.jpg",
+   "title": "File:Caffè Latte at Sainsbury's Low Hall, Chingford, London 1.jpg",
+   "author": "Acabashi",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Caff%C3%A8_Latte_at_Sainsbury%27s_Low_Hall,_Chingford,_London_1.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "啤酒",
+   "file": "food_beer.jpg",
+   "title": "File:Mug of beer from above (ubt 2005).jpg",
+   "author": "© 2005 by Tomasz Sienicki [user: tsca, mail: tomasz.sienicki at gmail.com]",
+   "license": "CC BY 2.5",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Mug_of_beer_from_above_(ubt_2005).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "红酒",
+   "file": "food_red_wine.jpg",
+   "title": "File:Red Wine Glass.jpg",
+   "author": "André Karwath aka Aka",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Red_Wine_Glass.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "白酒",
+   "file": "food_baijiu.jpg",
+   "title": "File:Jiugui.jpg",
+   "author": "Badagnani",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Jiugui.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "薯片",
+   "file": "food_potato_chips.jpg",
+   "title": "File:Potato-Chips.jpg",
+   "author": "Evan-Amos for those who dont know, this guy wrote this",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Potato-Chips.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "饼干",
+   "file": "food_biscuits.jpg",
+   "title": "File:Koekjestrommel open.jpg",
+   "author": "Pudding4brains",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Koekjestrommel_open.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "黑巧克力",
+   "file": "food_dark_chocolate.jpg",
+   "title": "File:2023 Gorzka czekolada.jpg",
+   "author": "Jacek Halicki",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:2023_Gorzka_czekolada.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蛋糕",
+   "file": "food_cake.jpg",
+   "title": "File:Piece of chocolate cake on a white plate decorated with chocolate sauce.jpg",
+   "author": "Daria YakovlevaMinor edits made by Subsidiary account",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Piece_of_chocolate_cake_on_a_white_plate_decorated_with_chocolate_sauce.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "冰淇淋",
+   "file": "food_ice_cream.jpg",
+   "title": "File:Bowl ~ Ice cream.jpg",
+   "author": "Mitchellhobbs",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Bowl_~_Ice_cream.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "花生",
+   "file": "food_peanuts.jpg",
+   "title": "File:Peanuts (Arachis hypogaea) - in shell, shell cracked open, shelled, peeled.jpg",
+   "author": "Ivar Leidus",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Peanuts_(Arachis_hypogaea)_-_in_shell,_shell_cracked_open,_shelled,_peeled.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "核桃",
+   "file": "food_walnuts.jpg",
+   "title": "File:Walnuts - whole and open with halved kernel.jpg",
+   "author": "Ivar Leidus",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Walnuts_-_whole_and_open_with_halved_kernel.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "杏仁",
+   "file": "food_almonds.jpg",
+   "title": "File:Almonds - in shell, shell cracked open, shelled, blanched.jpg",
+   "author": "Ivar Leidus",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Almonds_-_in_shell,_shell_cracked_open,_shelled,_blanched.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "混合坚果",
+   "file": "food_mixed_nuts.jpg",
+   "title": "File:Liat Portal for Foodie Disorder - Mixed nuts and dried fruit.jpg",
+   "author": "HaJunkiyada",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Mixed_nuts_and_dried_fruit.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蛋白棒",
+   "file": "food_protein_bar.jpg",
+   "title": "File:Three protein bars.jpg",
+   "author": "Mx. Granger",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Three_protein_bars.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "食用油",
+   "file": "food_cooking_oil.jpg",
+   "title": "File:Many types of Oils.jpg",
+   "author": "Netojinn",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Many_types_of_Oils.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "黄油",
+   "file": "food_butter.jpg",
+   "title": "File:2023 Masło w maselniczce.jpg",
+   "author": "Jacek Halicki",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:2023_Mas%C5%82o_w_maselniczce.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "白糖",
+   "file": "food_sugar.jpg",
+   "title": "File:Sugar on a blue plate (close up).jpg",
+   "author": "User:Lcarsdata",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Sugar_on_a_blue_plate_(close_up).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蜂蜜",
+   "file": "food_honey.jpg",
+   "title": "File:Runny hunny.jpg",
+   "author": "Scott Bauer, USDA ARS",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Runny_hunny.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "酱油",
+   "file": "food_soy_sauce.jpg",
+   "title": "File:Soy sauce 2.jpg",
+   "author": "국립국어원",
+   "license": "CC BY-SA 2.0 kr",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/kr/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Soy_sauce_2.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蚝油",
+   "file": "food_oyster_sauce.jpg",
+   "title": "File:OysterSauce2.jpg",
+   "author": "Gossipguy",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:OysterSauce2.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "料酒",
+   "file": "food_cooking_wine.jpg",
+   "title": "File:Shaoxing Rice Wine, Huadiao, 10ys.jpg",
+   "author": "wyinoue",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Shaoxing_Rice_Wine,_Huadiao,_10ys.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "沙拉酱",
+   "file": "food_mayonnaise.jpg",
+   "title": "File:Mayonnaise (1).jpg",
+   "author": "jules",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Mayonnaise_(1).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "芝麻酱",
+   "file": "food_sesame_paste.jpg",
+   "title": "File:Roasted Eggplant Dip 3.jpg",
+   "author": "U.S. Department of Agriculture",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Roasted_Eggplant_Dip_3.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "花生酱",
+   "file": "food_peanut_butter.jpg",
+   "title": "File:Peanut butter glass 3.jpg",
+   "author": "Shisma",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Peanut_butter_glass_3.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "番茄酱",
+   "file": "food_ketchup.jpg",
+   "title": "File:Ketchup 20160918 181342.jpg",
+   "author": "Kim Holger Kelting",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Ketchup_20160918_181342.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "豆瓣酱",
+   "file": "food_doubanjiang.jpg",
+   "title": "File:Hot doubanjiang made by myself.jpg",
+   "author": "LNDDYL",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Hot_doubanjiang_made_by_myself.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "盐",
+   "file": "food_salt.jpg",
+   "title": "File:Salt crystals, Dead Sea..jpg",
+   "author": "Klára Nováková (Altáriel)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Salt_crystals,_Dead_Sea..jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "贝果",
+   "file": "food_bagel.jpg",
+   "title": "File:Bagel-Plain-Alt.jpg",
+   "author": "Evan-Amos",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Bagel-Plain-Alt.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "英式松饼",
+   "file": "food_english_muffin.jpg",
+   "title": "File:Peanut butter jelly sandwich on an English muffin.jpg",
+   "author": "User:Oganguly",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Peanut_butter_jelly_sandwich_on_an_English_muffin.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "美式松饼",
+   "file": "food_pancakes.jpg",
+   "title": "File:Foodiesfeed.com pouring-honey-on-pancakes-with-walnuts.jpg",
+   "author": "Mae Mu",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Foodiesfeed.com_pouring-honey-on-pancakes-with-walnuts.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "华夫饼",
+   "file": "food_waffle.jpg",
+   "title": "File:Waffle, Baytree Waffle House, Remerton.jpg",
+   "author": "Michael Rivera",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Waffle,_Baytree_Waffle_House,_Remerton.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "甜甜圈",
+   "file": "food_doughnut.jpg",
+   "title": "File:Glazed doughnut (1387333).jpg",
+   "author": "Unknown authorUnknown author",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Glazed_doughnut_(1387333).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蓝莓玛芬",
+   "file": "food_blueberry_muffin.jpg",
+   "title": "File:Muffin NIH.jpg",
+   "author": "National Cancer Institute, Renee Comet (photographer)",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Muffin_NIH.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "即食谷物麦片",
+   "file": "food_breakfast_cereal.jpg",
+   "title": "File:Bowl of whole wheat cereal with banana.jpg",
+   "author": "RebecaLR",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Bowl_of_whole_wheat_cereal_with_banana.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "格兰诺拉",
+   "file": "food_granola.jpg",
+   "title": "File:Granola Honey and Vanilla Top.jpg",
+   "author": "Bajinra",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Granola_Honey_and_Vanilla_Top.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "花生酱果酱三明治",
+   "file": "food_pbj_sandwich.jpg",
+   "title": "File:Peanut-Butter-Jelly-Sandwich.jpg",
+   "author": "Evan-Amos",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Peanut-Butter-Jelly-Sandwich.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "火鸡胸肉片",
+   "file": "food_sliced_turkey.jpg",
+   "title": "File:Cooked turkey breast - November 2023 - Sarah Stierch.jpg",
+   "author": "Missvain",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Cooked_turkey_breast_-_November_2023_-_Sarah_Stierch.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "牛肉饼",
+   "file": "food_beef_patty.jpg",
+   "title": "File:Hamburger patty.jpg",
+   "author": "Lucas, cropped from PDphoto.org",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Hamburger_patty.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "墨西哥卷饼",
+   "file": "food_burrito.jpg",
+   "title": "File:Burrito.JPG",
+   "author": "samuelfernandezrivera",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Burrito.JPG",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "塔可",
+   "file": "food_taco.jpg",
+   "title": "File:001 Tacos de carnitas, carne asada y al pastor.jpg",
+   "author": "Larry Miller",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:001_Tacos_de_carnitas,_carne_asada_y_al_pastor.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "面粉玉米饼",
+   "file": "food_flour_tortilla.jpg",
+   "title": "File:Corn tortilla, medium flour tortilla, and large flour tortilla, stacked.jpg",
+   "author": "Vigilantcosmicpenguin",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Corn_tortilla,_medium_flour_tortilla,_and_large_flour_tortilla,_stacked.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "芝士通心粉",
+   "file": "food_mac_and_cheese.jpg",
+   "title": "File:Flickr stuart spivack 173603796--Macaroni and cheese.jpg",
+   "author": "Stuart Spivack from Cleveland, Ohio, USA",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Flickr_stuart_spivack_173603796--Macaroni_and_cheese.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "热狗",
+   "file": "food_hot_dog.jpg",
+   "title": "File:Hot dog 01.jpg",
+   "author": "stu_spivack",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Hot_dog_01.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "火鸡三明治",
+   "file": "food_turkey_sandwich.jpg",
+   "title": "File:Korbel Champagne Cellars - Stierch - April 2019 05.jpg",
+   "author": "Missvain",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Korbel_Champagne_Cellars_-_Stierch_-_April_2019_05.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "藜麦",
+   "file": "food_quinoa.jpg",
+   "title": "File:Quinoa 2.jpg",
+   "author": "ProjectManhattan",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Quinoa_2.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "燕麦奶",
+   "file": "food_oat_milk.jpg",
+   "title": "File:Oatmilk 1.jpg",
+   "author": "Mx. Granger",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Oatmilk_1.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "杏仁奶（无糖）",
+   "file": "food_almond_milk.jpg",
+   "title": "File:Home-made almond milk, November 2012.jpg",
+   "author": "Amazing Almonds",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Home-made_almond_milk,_November_2012.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "切达奶酪",
+   "file": "food_cheddar.jpg",
+   "title": "File:Somerset-Cheddar.jpg",
+   "author": "J.P.Lon",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Somerset-Cheddar.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "奶酪棒",
+   "file": "food_string_cheese.jpg",
+   "title": "File:String cheese.jpg",
+   "author": "이동원 lee",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:String_cheese.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "牛肉干",
+   "file": "food_beef_jerky.jpg",
+   "title": "File:Beef-jerky.jpg",
+   "author": "Severein",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Beef-jerky.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "蛋白奶昔（即饮）",
+   "file": "food_protein_shake.jpg",
+   "title": "File:Protein shake.jpg",
+   "author": "Sandstein",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Protein_shake.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "芝士蛋糕",
+   "file": "food_cheesecake.jpg",
+   "title": "File:2023 Sernik z rodzynkami.jpg",
+   "author": "Jacek Halicki",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:2023_Sernik_z_rodzynkami.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "爆米花",
+   "file": "food_popcorn.jpg",
+   "title": "File:Popcorn 11.jpg",
+   "author": "Gaurav Dhwaj Khadka",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Popcorn_11.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "水果冰沙",
+   "file": "food_smoothie.jpg",
+   "title": "File:Kiwi Smoothie.jpg",
+   "author": "rawpixel.com",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Kiwi_Smoothie.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "鸡肉凯撒卷",
+   "file": "food_chicken_caesar_wrap.jpg",
+   "title": "File:Crispy Chick'n Caesar Wrap.jpg",
+   "author": "Mx. Granger",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Crispy_Chick%27n_Caesar_Wrap.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:burger",
+   "file": "ff_burger.jpg",
+   "title": "File:NCI Visuals Food Hamburger.jpg",
+   "author": "Len Rizzi (photographer)",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:NCI_Visuals_Food_Hamburger.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:cheeseburger",
+   "file": "ff_cheeseburger.jpg",
+   "title": "File:Cheeseburger.jpg",
+   "author": "Renee Comet (photographer)",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Cheeseburger.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:fries",
+   "file": "ff_fries.jpg",
+   "title": "File:DoughnDolce Beef Sandwich.jpg",
+   "author": "Vincent60030",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:DoughnDolce_Beef_Sandwich.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:hot_dog",
+   "file": "ff_hot_dog.jpg",
+   "title": "File:Hot dog with mustard.png",
+   "author": "Czar, original photographed by Renee Comet",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Hot_dog_with_mustard.png",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:chicken_sandwich",
+   "file": "ff_chicken_sandwich.jpg",
+   "title": "File:Argentine chicken burger sandwich with lettuce, tomato, fried egg, and mozzarella cheese on Don Yeyo bun - Front view.jpg",
+   "author": "Horacio Cambeiro",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Argentine_chicken_burger_sandwich_with_lettuce,_tomato,_fried_egg,_and_mozzarella_cheese_on_Don_Yeyo_bun_-_Front_view.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:chicken_tenders",
+   "file": "ff_chicken_tenders.jpg",
+   "title": "File:Crispy Chicken Strips - FotoosVanRobin.jpg",
+   "author": "FotoosVanRobin from Netherlands",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Crispy_Chicken_Strips_-_FotoosVanRobin.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:fried_chicken",
+   "file": "ff_fried_chicken.jpg",
+   "title": "File:Fried Chicken (Unsplash).jpg",
+   "author": "Brian Chan tigerrulezzz",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Fried_Chicken_(Unsplash).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:nuggets",
+   "file": "ff_nuggets.jpg",
+   "title": "File:Impossible chicken nuggets 2.jpg",
+   "author": "Mx. Granger",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Impossible_chicken_nuggets_2.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:biscuit",
+   "file": "ff_biscuit.jpg",
+   "title": "File:Buttermilk biscuits (6340812760).jpg",
+   "author": "jeffreyw",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Buttermilk_biscuits_(6340812760).jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:milkshake",
+   "file": "ff_milkshake.jpg",
+   "title": "File:Strawberry milk shake in cola glass.jpg",
+   "author": "Punker1999",
+   "license": "CC0",
+   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Strawberry_milk_shake_in_cola_glass.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:soda",
+   "file": "ff_soda.jpg",
+   "title": "File:Glass of Cola.jpg",
+   "author": "Cocktailmarler",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Glass_of_Cola.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:iced_tea",
+   "file": "ff_iced_tea.jpg",
+   "title": "File:Iced Tea from flickr.jpg",
+   "author": "Melissa Doroquez",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Iced_Tea_from_flickr.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:lemonade",
+   "file": "ff_lemonade.jpg",
+   "title": "File:Lemonade - 27682817724.jpg",
+   "author": "HarshLight",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Lemonade_-_27682817724.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:coleslaw",
+   "file": "ff_coleslaw.jpg",
+   "title": "File:Coleslaw at Charlies.jpg",
+   "author": "Stanistani",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Coleslaw_at_Charlies.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:mashed_potatoes",
+   "file": "ff_mashed_potatoes.jpg",
+   "title": "File:2019-11-28 14 29 27 A bowl of mashed potatoes laid out for Thanksgiving Dinner in the Parkway Village section of Ewing Township, Mercer County, New Jersey.jpg",
+   "author": "Famartin",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:2019-11-28_14_29_27_A_bowl_of_mashed_potatoes_laid_out_for_Thanksgiving_Dinner_in_the_Parkway_Village_section_of_Ewing_Township,_Mercer_County,_New_Jersey.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:red_beans_rice",
+   "file": "ff_red_beans_rice.jpg",
+   "title": "File:Red Beans and Rice.jpg",
+   "author": "Arnold Gatilao from Fremont, CA, USA",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Red_Beans_and_Rice.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:mac_and_cheese",
+   "file": "ff_mac_and_cheese.jpg",
+   "title": "File:Original Mac n Cheese .jpg",
+   "author": "Texasfoodgawker",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Original_Mac_n_Cheese_.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:texas_toast",
+   "file": "ff_texas_toast.jpg",
+   "title": "File:Toast Sandwich.jpg",
+   "author": "ToastSandwichMan",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Toast_Sandwich.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:dipping_sauce",
+   "file": "ff_dipping_sauce.jpg",
+   "title": "File:Ranch dressing.jpg",
+   "author": "Whitney from Chicago, IL",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Ranch_dressing.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:bacon",
+   "file": "ff_bacon.jpg",
+   "title": "File:Bacon strips.jpg",
+   "author": "Didriks from Cambridge, MA, USA",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Bacon_strips.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:grilled_cheese",
+   "file": "ff_grilled_cheese.jpg",
+   "title": "File:Grilled cheese sandwich.jpg",
+   "author": "Maggie Hoffman",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Grilled_cheese_sandwich.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:salad",
+   "file": "ff_salad.jpg",
+   "title": "File:Fresh garden salad with grilled chicken, lettuce, radishes, and a creamy dressing undefined.jpg",
+   "author": "Shixart1985",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Fresh_garden_salad_with_grilled_chicken,_lettuce,_radishes,_and_a_creamy_dressing_undefined.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:breakfast_sandwich",
+   "file": "ff_breakfast_sandwich.jpg",
+   "title": "File:Egg and cheese breakfast sandwich.jpg",
+   "author": "John Verive",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Egg_and_cheese_breakfast_sandwich.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:hash_brown",
+   "file": "ff_hash_brown.jpg",
+   "title": "File:Hash browns on white plate.jpg",
+   "author": "Jason Zhang",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Hash_browns_on_white_plate.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:pancakes",
+   "file": "ff_pancakes.jpg",
+   "title": "File:Pancake with maple syrup 1.jpg",
+   "author": "Maffeth.opiana",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Pancake_with_maple_syrup_1.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:apple_pie",
+   "file": "ff_apple_pie.jpg",
+   "title": "File:Appleturnover.jpg",
+   "author": "This apple turnover was made and photographed by Musical Linguist on 2 December 2005.",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Appleturnover.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:cookie",
+   "file": "ff_cookie.jpg",
+   "title": "File:Choc-Chip-Cookie.jpg",
+   "author": "Evan-Amos",
+   "license": "Public domain",
+   "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Choc-Chip-Cookie.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:coffee",
+   "file": "ff_coffee.jpg",
+   "title": "File:A small cup of coffee.JPG",
+   "author": "Julius Schorzman",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:A_small_cup_of_coffee.JPG",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:peanuts",
+   "file": "ff_peanuts.jpg",
+   "title": "File:Roasted Peanuts with shell.jpg",
+   "author": "Sanjay Acharya",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Roasted_Peanuts_with_shell.jpg",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:toppings",
+   "file": "ff_toppings.jpg",
+   "title": "File:Lettuce, Tomato and Onion Salad - Traditional Side Dish for Argentine Asado.png",
+   "author": "Horacio Cambeiro",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Lettuce,_Tomato_and_Onion_Salad_-_Traditional_Side_Dish_for_Argentine_Asado.png",
+   "modified": "cropped and resized"
+  },
+  {
+   "key": "ff:cajun_fries",
+   "file": "ff_cajun_fries.jpg",
+   "title": "File:Homemade salsa with Cajun fries.jpg",
+   "author": "에그란",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Homemade_salsa_with_Cajun_fries.jpg",
+   "modified": "cropped and resized"
+  }
+ ]
+}
