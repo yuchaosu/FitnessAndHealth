@@ -201,6 +201,7 @@ private struct SetEntryPage: View {
     /// 上次成绩或计划（有力量增长建议时显示建议）
     private func hint(_ t: InProgressTraining) -> String {
         let ex = t.exercises[t.current]
+        if let r = store.recordMessage { return r }
         if let a = store.currentAdvice?.adviceTitle { return "↑ " + a }
         if let sc = ex.scheme, sc != .straight {
             if sc == .superset, t.current + 1 < t.exercises.count { return "超级组 → 接着做 \(t.exercises[t.current + 1].name)" }

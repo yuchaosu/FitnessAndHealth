@@ -43,7 +43,7 @@ final class PhoneSessionBridge {
             base.scheme = w.scheme ?? .straight
             base.sets = w.sets.map { d in
                 WorkoutSet(id: d.id, kind: SetKind(rawValue: d.kind.rawValue) ?? .working, weight: d.weight, reps: d.reps,
-                           seconds: d.seconds, distanceKm: d.distanceKm, done: d.done)
+                           seconds: d.seconds, distanceKm: d.distanceKm, done: d.done, rir: d.rir)
             }
             return base
         }

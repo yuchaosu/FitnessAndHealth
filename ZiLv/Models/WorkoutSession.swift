@@ -33,6 +33,8 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
     var seconds: Double = 0
     var distanceKm: Double = 0
     var done = false
+    /// 余力：这组做完还能再做几次（可不填）
+    var rir: Int? = nil
 
     /// 容量（重量 × 次数），热身组不计
     var volume: Double { kind == .warmup || !done ? 0 : weight * Double(reps) }

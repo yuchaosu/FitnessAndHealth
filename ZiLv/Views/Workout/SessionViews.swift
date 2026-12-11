@@ -16,6 +16,7 @@ struct SessionView: View {
     @State private var exercises: [SessionExercise] = []
     @State private var showPicker = false
     @State private var replacing: UUID?
+    @State private var prMessage: String?
     private struct ReplaceBox: Identifiable { let id: UUID }
     @State private var detailFor: Exercise?
     @State private var restEnd: Date?
@@ -59,6 +60,16 @@ struct SessionView: View {
             .background(Color(.systemGroupedBackground))
             .scrollDismissesKeyboard(.interactively)
             .overlay(alignment: .bottom) { if let restEnd { RestTimerBar(end: $restEnd, total: $restTotal, endDate: restEnd) } }
+            .overlay(alignment: .top) {
+                if let prMessage {
+                    Text(prMessage).font(.subheadline.bold()).foregroundStyle(.white)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(Color.orange.gradient, in: Capsule())
+                        .padding(.top, 6)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .animation(.spring, value: prMessage)
             .navigationTitle(session.isActive ? "训练中" : "编辑训练")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -220,6 +231,13 @@ struct SessionView: View {
     /// 完成一组后：超级组接着做下一个动作（不休息），一轮做完再休息
     private func setDone(_ id: UUID) {
         guard let i = exercises.firstIndex(where: { $0.id == id }) else { return }
+        // 破纪录提示
+        let prev = PersonalRecords.all(sessions.filter { $0.uid != session.uid }).first { $0.name == exercises[i].name }
+        if let last = exercises[i].sets.last(where: \.done), let msg = PersonalRecords.isRecord(last, previous: prev) {
+            prMessage = "🏆 \(exercises[i].name) \(msg)"
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            Task { try? await Task.sleep(for: .seconds(4)); prMessage = nil }
+        }
         if exercises[i].scheme == .superset, i + 1 < exercises.count, exercises[i + 1].sets.contains(where: { !$0.done }) {
             restEnd = nil
             return
@@ -612,6 +630,19 @@ struct SetRow: View {
                 field(Binding(get: { set.seconds / 60 }, set: { set.seconds = $0 * 60 }), placeholder: previous.map { $0.seconds / 60 })
             }
 
+            if set.done && (recordType == .weightReps || recordType == .reps) {
+                Menu {
+                    Picker("余力", selection: $set.rir) {
+                        Text("不记").tag(Int?.none)
+                        ForEach(0..<5) { n in Text(n == 4 ? "还能 4 次以上" : "还能 \(n) 次").tag(Int?.some(n)) }
+                    }
+                } label: {
+                    Text(set.rir.map { "余\($0 == 4 ? "4+" : "\($0)")" } ?? "余?").font(.caption2.monospacedDigit())
+                        .foregroundStyle(set.rir == nil ? Color.secondary : Color.brand)
+                        .frame(width: 30)
+                }
+                .accessibilityLabel("余力：这组做完还能做几次")
+            }
             Button {
                 if !set.done, let previous, isEmpty { fill(from: previous) }
                 set.done.toggle()

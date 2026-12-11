@@ -81,8 +81,25 @@ final class WatchStore {
             WatchFinishedExercise(name: $0.name, recordType: $0.recordType, restSeconds: $0.restSeconds,
                                   sets: $0.initialSets(previous: previous[$0.name] ?? []), scheme: $0.scheme)
         }
-        let t = InProgressTraining(title: day.title, weekdayIndex: day.weekdayIndex, activityTypeRaw: day.activityTypeRaw,
-                                   startedAt: .now, exercises: exercises, plan: day.exercises, previousSets: previous)
+        var list = exercises
+        if plan?.deload == true {
+            // 减量周：正式组约 60%，重量 90%
+            for i in list.indices where list[i].recordType == .weightReps || list[i].recordType == .reps {
+                let step = day.exercises.indices.contains(i) ? day.exercises[i].weightStep : 2.5
+                var kept = 0
+                let keep = max(1, Int((Double(list[i].sets.filter { $0.kind == .working }.count) * 0.6).rounded()))
+                list[i].sets = list[i].sets.compactMap { s in
+                    var s = s
+                    if s.kind == .drop || s.kind == .failure { return nil }
+                    if s.kind == .working { kept += 1; if kept > keep { return nil } }
+                    if s.kind != .warmup && s.weight > 0 { s.weight = (s.weight * 0.9 / step).rounded() * step }
+                    return s
+                }
+            }
+        }
+        let t = InProgressTraining(title: plan?.deload == true ? day.title + "（减量）" : day.title, weekdayIndex: day.weekdayIndex,
+                                   activityTypeRaw: day.activityTypeRaw,
+                                   startedAt: .now, exercises: list, plan: day.exercises, previousSets: previous)
         training = t
         saveNow()
         Task { await workout.start(activityRaw: t.activityTypeRaw, at: t.startedAt) }
@@ -240,6 +257,7 @@ final class WatchStore {
             }
         }
         WKInterfaceDevice.current().play(.success)
+        checkRecord(exercise: e, set: i)
         if training?.allDone == true { rest = 0 }
         if rest > 0 { startRest(rest) }
     }
@@ -268,6 +286,32 @@ final class WatchStore {
     func applyCurrentToRemaining() {
         guard let t = training else { return }
         applyToRemaining(exercise: t.current, from: t.currentSet)
+    }
+
+    /// 刚破纪录的提示（几秒后消失）
+    private(set) var recordMessage: String?
+
+    private func checkRecord(exercise e: Int, set i: Int) {
+        guard let t = training, t.plan.indices.contains(e), t.plan[e].name == t.exercises[e].name,
+              t.exercises[e].sets.indices.contains(i) else { return }
+        let s = t.exercises[e].sets[i]
+        guard s.kind != .warmup, s.weight > 0 else { return }
+        let rm = s.weight * (1 + Double(s.reps + (s.rir ?? 0)) / 30)
+        var msg: String?
+        if let w = t.plan[e].recordWeight, s.weight > w + 0.01 { msg = "新纪录 " + WeightUnit.current.text(s.weight) }
+        else if let r = t.plan[e].record1RM, rm > r + 0.5 { msg = "1RM 新纪录 " + WeightUnit.current.text(rm) }
+        guard let msg else { return }
+        recordMessage = "🏆 " + msg
+        // 更新本次训练内的纪录，避免同一重量反复提示
+        update { t in
+            t.plan[e].recordWeight = max(t.plan[e].recordWeight ?? 0, s.weight)
+            t.plan[e].record1RM = max(t.plan[e].record1RM ?? 0, rm)
+        }
+        Task { @MainActor in
+            WKInterfaceDevice.current().play(.notification)
+            try? await Task.sleep(for: .seconds(4))
+            self.recordMessage = nil
+        }
     }
 
     /// 当前动作的力量增长建议（还没采用时）
