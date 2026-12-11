@@ -48,6 +48,7 @@ enum LiveActivityManager {
 /// 今天的摘要：发给手表（表盘复杂功能）
 @MainActor
 enum TodaySummary {
+    @MainActor
     static func make(_ context: ModelContext, now: Date = .now) -> TodaySnapshot? {
         guard let profile = (try? context.fetch(FetchDescriptor<UserProfile>()))?.first else { return nil }
         let start = Calendar.current.startOfDay(for: now)
@@ -55,7 +56,9 @@ enum TodaySummary {
         let workouts = (try? context.fetch(FetchDescriptor<WorkoutRecord>(predicate: #Predicate { $0.date >= start }))) ?? []
         let t = CalorieCalculator.targets(for: profile)
         let counts = UserDefaults.standard.object(forKey: "ring_counts_exercise") as? Bool ?? true
-        let budget = t.calories + (counts ? workouts.reduce(0) { $0 + $1.calories } : 0)
+        let bonus = ActivityEnergy.todayBonus(profile: profile, workouts: workouts,
+                                              samples: HealthKitManager.shared.todayEnergySamples, date: now)
+        let budget = t.calories + (counts ? workouts.reduce(0) { $0 + $1.calories } + bonus : 0)
         let intake = foods.reduce(0) { $0 + $1.calories }
         let plan = ((try? context.fetch(FetchDescriptor<WorkoutPlan>(predicate: #Predicate { $0.isActive }))) ?? [])
             .max { $0.createdAt < $1.createdAt }
