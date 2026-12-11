@@ -22,6 +22,9 @@ struct DaySummaryView: View {
                         Text(verdict(exP, dietP)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                if engine.profile.sex == .female {
+                    CyclePhaseBadge(date: date)
+                }
             }
             ExercisePart(engine: engine, kind: .day, interval: interval, comparisons: []).id("exercise")
             DietPart(engine: engine, kind: .day, interval: interval, comparisons: []).id("diet")

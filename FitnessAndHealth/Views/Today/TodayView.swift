@@ -75,6 +75,20 @@ struct TodayView: View {
                         }
                     }
 
+                    if profile.sex == .female {
+                        NavigationLink { CycleHomeView() } label: {
+                            Card {
+                                HStack {
+                                    Label("经期", systemImage: "drop.fill").font(.headline).foregroundStyle(.pink)
+                                    Spacer()
+                                    CyclePhaseBadge(date: date)
+                                    Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+
                     if let plan = plans.first, let day = plan.day(for: date) {
                         NavigationLink {
                             PlanDayDetailView(plan: plan, day: day, date: date, profile: profile)

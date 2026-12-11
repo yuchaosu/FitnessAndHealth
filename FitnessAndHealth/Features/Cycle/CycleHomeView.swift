@@ -1,0 +1,224 @@
+import SwiftUI
+import SwiftData
+
+/// 经期记录与阶段预测主页（由首页 push 进入，自身不包含 NavigationStack）
+struct CycleHomeView: View {
+    @Query(sort: \PeriodDay.date) private var records: [PeriodDay]
+    @Environment(\.modelContext) private var context
+
+    // 观察设置变化以便重新计算预测
+    @AppStorage(CycleSettings.defaultCycleKey) private var defaultCycle = 28
+    @AppStorage(CycleSettings.defaultPeriodKey) private var defaultPeriod = 5
+    @AppStorage(CycleSettings.endedPeriodKey) private var endedPeriodStamp: Double = 0
+
+    @State private var month = Date.now
+    @State private var editing: CycleEditTarget?
+    @State private var showSettings = false
+    @State private var importing = false
+    @State private var message: String?
+    @State private var errorMessage: String?
+
+    init() {}
+
+    private var predictor: CyclePredictor {
+        CyclePredictor(flowDays: records.map { ($0.date, $0.flow) },
+                       today: .now,
+                       defaultCycleLength: (21...45).contains(defaultCycle) ? defaultCycle : 28,
+                       defaultPeriodLength: (2...10).contains(defaultPeriod) ? defaultPeriod : 5,
+                       endedPeriodStart: endedPeriodStamp > 0 ? Date(timeIntervalSince1970: endedPeriodStamp) : nil)
+    }
+
+    var body: some View {
+        let p = predictor
+        ScrollView {
+            VStack(spacing: 16) {
+                if p.isIrregular {
+                    Label(CycleTips.irregularNote, systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                }
+
+                CycleTodayCard(predictor: p)
+                quickAction(p)
+
+                Card {
+                    CycleMonthCalendar(predictor: p, records: records, month: $month) { day in
+                        editing = CycleEditTarget(date: day)
+                    }
+                    Text("点选日期记录经量和症状").font(.caption2).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                }
+
+                if let phase = p.phase(on: p.today) {
+                    CycleTipsCard(phase: phase)
+                }
+
+                CycleStatsCard(predictor: p)
+
+                Text(CycleTips.disclaimer)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+            }
+            .padding()
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("经期")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button {
+                        Task { await importFromHealth() }
+                    } label: {
+                        Label("从「健康」导入", systemImage: "heart.text.square")
+                    }
+                    .disabled(importing)
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Label("设置", systemImage: "gearshape")
+                    }
+                } label: {
+                    if importing { ProgressView() } else { Image(systemName: "ellipsis.circle") }
+                }
+                .accessibilityLabel("更多")
+            }
+        }
+        .sheet(item: $editing) { target in
+            CycleDayEditor(date: target.date, info: p.info(on: target.date))
+        }
+        .sheet(isPresented: $showSettings) {
+            CycleSettingsView(onImport: { Task { await importFromHealth() } })
+        }
+        .alert("导入完成", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("好") { message = nil }
+        } message: {
+            Text(message ?? "")
+        }
+        .errorAlert($errorMessage)
+    }
+
+    @ViewBuilder private func quickAction(_ p: CyclePredictor) -> some View {
+        if p.isPeriodOngoing {
+            Button {
+                CycleStore.endPeriod(p)
+            } label: {
+                Label("月经结束", systemImage: "checkmark.circle")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.bordered)
+            .tint(Color.cycleMenstrual)
+        } else {
+            Button {
+                CycleStore.startPeriod(context)
+            } label: {
+                Label("月经来了", systemImage: "drop.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Color.cycleMenstrual)
+        }
+    }
+
+    private func importFromHealth() async {
+        guard CycleHealthSync.shared.isAvailable else {
+            errorMessage = "此设备不支持「健康」"
+            return
+        }
+        importing = true
+        let n = await CycleStore.importFromHealth(context)
+        importing = false
+        message = n > 0 ? "已从「健康」导入 \(n) 天的经期记录。" : "没有找到需要导入的新记录（或未授权读取经期数据）。"
+    }
+}
+
+/// 设置：无历史记录时的默认周期/经期长度
+struct CycleSettingsView: View {
+    var onImport: (() -> Void)?
+
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(CycleSettings.defaultCycleKey) private var defaultCycle = 28
+    @AppStorage(CycleSettings.defaultPeriodKey) private var defaultPeriod = 5
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Stepper("周期长度 \(defaultCycle) 天", value: $defaultCycle, in: 21...45)
+                    Stepper("经期长度 \(defaultPeriod) 天", value: $defaultPeriod, in: 2...10)
+                } header: {
+                    Text("默认值")
+                } footer: {
+                    Text("记录不足时用于预测。记录 2 次以上经期后，会自动改用你最近 6 个周期的平均值。")
+                }
+
+                Section {
+                    Button {
+                        dismiss()
+                        onImport?()
+                    } label: {
+                        Label("从「健康」导入最近 12 个月", systemImage: "heart.text.square")
+                    }
+                } header: {
+                    Text("Apple 健康")
+                } footer: {
+                    Text("开启「我的」中的自动同步后，记录的经量会写入「健康」的「月经」数据，修改或删除时同步更新。")
+                }
+
+                Section("说明") {
+                    Text("排卵日按「下次月经前 14 天」推算，易孕期为排卵日前 5 天至后 1 天。")
+                    Text(CycleTips.disclaimer).foregroundStyle(.secondary)
+                }
+                .font(.footnote)
+            }
+            .navigationTitle("经期设置")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
+            }
+        }
+    }
+}
+
+#if DEBUG
+enum CyclePreviewData {
+    /// 内存数据库，含最近 4 次经期（周期约 28–31 天）
+    @MainActor static func container() -> ModelContainer {
+        let c = try! ModelContainer(for: PeriodDay.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        seed(c.mainContext)
+        return c
+    }
+
+    @MainActor static func seed(_ context: ModelContext, today: Date = .now) {
+        let offsets = [-100, -71, -41, -12]
+        for (n, start) in offsets.enumerated() {
+            for i in 0..<5 {
+                let flow: FlowLevel = i == 0 ? .medium : i == 1 ? .heavy : i == 4 ? .light : .medium
+                let d = PeriodDay(date: today.startOfDay.adding(days: start + i), flow: flow,
+                                  symptoms: i == 0 ? ["痛经", "腰酸"] : [])
+                context.insert(d)
+            }
+            if n == 2 { context.insert(PeriodDay(date: today.startOfDay.adding(days: start + 14), flow: .spotting)) }
+        }
+        try? context.save()
+    }
+}
+
+#Preview("经期") {
+    NavigationStack { CycleHomeView() }
+        .modelContainer(CyclePreviewData.container())
+}
+
+#Preview("经期 深色") {
+    NavigationStack { CycleHomeView() }
+        .modelContainer(CyclePreviewData.container())
+        .preferredColorScheme(.dark)
+}
+#endif
