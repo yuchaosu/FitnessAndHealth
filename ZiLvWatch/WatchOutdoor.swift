@@ -403,3 +403,63 @@ struct WatchOutdoorSummaryView: View {
         }
     }
 }
+
+/// iPhone 上进行中的户外记录：数据和地图，可在手表上暂停 / 结束
+struct WatchPhoneOutdoorView: View {
+    let store: WatchStore
+    let state: WatchLiveState
+    let outdoor: OutdoorLive
+    @State private var confirmEnd = false
+
+    var body: some View {
+        TabView {
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                VStack(alignment: .leading, spacing: 3) {
+                    Label("iPhone 记录中", systemImage: "iphone").font(.caption2).foregroundStyle(.secondary)
+                    Text(watchClock(state.elapsed(at: ctx.date))).font(.system(.title2, design: .rounded).monospacedDigit().bold())
+                        .foregroundStyle(Color.brand)
+                    if let f = outdoor.fraction {
+                        ProgressView(value: f).tint(outdoor.isOffRoute ? .red : .brand)
+                        Text("\(Int(f * 100))% · 剩 \(String(format: "%.2f", (outdoor.remainingM ?? 0) / 1000)) km").font(.caption2)
+                    }
+                    row("距离", String(format: "%.2f km", outdoor.distanceM / 1000))
+                    row("配速", GeoMath.paceText(metersPerSecond: outdoor.speed))
+                    row("海拔", outdoor.altitude.map { "\(Int($0)) m" } ?? "--")
+                    row("爬升", "↑\(Int(outdoor.ascentM)) ↓\(Int(outdoor.descentM)) m")
+                    if let e = outdoor.lastEvent { Text(e).font(.caption2.bold()).foregroundStyle(outdoor.isOffRoute ? .red : .orange) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Map {
+                if outdoor.track.count >= 2 {
+                    MapPolyline(coordinates: outdoor.track.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) })
+                        .stroke(Color.brand, lineWidth: 4)
+                }
+                if let last = outdoor.track.last {
+                    Annotation("", coordinate: CLLocationCoordinate2D(latitude: last.lat, longitude: last.lon)) {
+                        Image(systemName: "figure.hiking").foregroundStyle(.white).padding(4).background(Color.brand, in: Circle())
+                    }
+                }
+            }
+            .mapStyle(.standard(elevation: .realistic, emphasis: .muted))
+            VStack(spacing: 10) {
+                Button { PhoneConnector.shared.sendPhoneCommand(.togglePause) } label: {
+                    Label(state.isPaused ? "继续" : "暂停", systemImage: state.isPaused ? "play.fill" : "pause.fill").frame(maxWidth: .infinity)
+                }
+                .tint(.yellow)
+                Button { confirmEnd = true } label: { Label("结束", systemImage: "stop.fill").frame(maxWidth: .infinity) }
+                    .tint(.red)
+                Button("只在手表上隐藏") { store.hidePhoneOutdoor() }.font(.footnote)
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .tabViewStyle(.verticalPage)
+        .confirmationDialog("结束 iPhone 上的户外记录？", isPresented: $confirmEnd, titleVisibility: .visible) {
+            Button("结束并保存") { PhoneConnector.shared.sendPhoneCommand(.finish) }
+        }
+    }
+
+    private func row(_ k: String, _ v: String) -> some View {
+        HStack { Text(k).foregroundStyle(.secondary); Spacer(); Text(v).monospacedDigit() }.font(.footnote)
+    }
+}

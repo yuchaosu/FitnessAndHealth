@@ -48,6 +48,8 @@ final class WatchStore {
     @ObservationIgnored private var liveTask: Task<Void, Never>?
     /// 正在显示 iPhone 上开始的训练（手表只做显示和操作，数据以 iPhone 为准）
     private(set) var mirroringPhone = false
+    /// iPhone 上正在进行的户外记录（手表显示数据和地图，可暂停 / 结束）
+    private(set) var phoneOutdoor: WatchLiveState?
     private(set) var phoneHeartRate: Double = 0
     /// 右上角显示的心率
     var displayHeartRate: Double { mirroringPhone ? phoneHeartRate : workout.heartRate }
@@ -524,6 +526,12 @@ final class WatchStore {
     /// 收到 iPhone 训练的最新状态：自动进入训练模式（手表自己有训练在进行时不打扰）
     func applyPhoneState(_ s: WatchLiveState) {
         guard s.origin == .phone, s.uid != ignoredPhoneUID, outdoor == nil else { return }
+        if s.outdoor != nil {
+            guard training == nil else { return }
+            if phoneOutdoor?.uid != s.uid { WKInterfaceDevice.current().play(.start) }
+            phoneOutdoor = s
+            return
+        }
         if training != nil && !mirroringPhone { return }
         let isNew = training?.uid != s.uid
         applyingRemote = true
@@ -549,7 +557,18 @@ final class WatchStore {
         if isNew { WKInterfaceDevice.current().play(.start) }
     }
 
+    func endPhoneOutdoor(uid: String? = nil) {
+        if uid == nil || phoneOutdoor?.uid == uid { phoneOutdoor = nil }
+    }
+
+    /// 只在手表上不显示（iPhone 继续记录）
+    func hidePhoneOutdoor() {
+        ignoredPhoneUID = phoneOutdoor?.uid
+        phoneOutdoor = nil
+    }
+
     func endPhoneMirror(uid: String? = nil) {
+        endPhoneOutdoor(uid: uid)
         guard mirroringPhone, uid == nil || training?.uid == uid else { return }
         restTask?.cancel()
         restEnd = nil
@@ -559,6 +578,7 @@ final class WatchStore {
 
     /// iPhone 上已经没有进行中的训练
     func phoneLiveCleared() {
+        phoneOutdoor = nil
         if mirroringPhone { endPhoneMirror() }
         ignoredPhoneUID = nil
     }

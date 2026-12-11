@@ -15,6 +15,8 @@ struct OutdoorSessionView: View {
     @State private var weather: OutdoorWeather?
     @State private var saved: WorkoutRecord?
     @State private var showProfile = false
+    /// 这次户外记录的标识（同步到手表用）
+    @State private var liveUID = UUID().uuidString
 
     private var planned: (points: [GeoPoint], turnaround: Int?) { route?.expanded ?? ([], nil) }
 
@@ -50,7 +52,10 @@ struct OutdoorSessionView: View {
             }
             .confirmationDialog("结束这次\(activity)？", isPresented: $confirmEnd, titleVisibility: .visible) {
                 Button("结束并保存") { finish() }
-                Button("放弃记录", role: .destructive) { recorder.finish(); dismiss() }
+                Button("放弃记录", role: .destructive) {
+                    WatchSync.shared.sendPhoneLiveEnded(uid: liveUID)
+                    recorder.finish(); dismiss()
+                }
             }
             .sheet(item: $saved) { r in
                 NavigationStack { OutdoorTrackView(record: r, profile: profile) }
@@ -59,12 +64,30 @@ struct OutdoorSessionView: View {
             .task {
                 if let route { recorder.setRoute(planned.points, turnaround: planned.turnaround, name: route.name) }
                 recorder.warmUp()
+                PhoneSessionBridge.shared.outdoorHandler = { c in
+                    switch c {
+                    case .togglePause: recorder.togglePause(); publishToWatch()
+                    case .finish: if recorder.state == .running || recorder.state == .paused { finish() }
+                    default: break
+                    }
+                }
                 #if DEBUG
                 // 截图 / 界面测试：`-outdoorAutoStart YES` 打开即开始记录
                 if UserDefaults.standard.bool(forKey: "outdoorAutoStart") { recorder.start(); showProfile = true }
                 #endif
                 if let p = route?.path.first {
                     weather = try? await WeatherService.fetch(lat: p.lat, lon: p.lon)
+                }
+            }
+            .onDisappear {
+                PhoneSessionBridge.shared.outdoorHandler = nil
+                if recorder.state == .running || recorder.state == .paused { WatchSync.shared.sendPhoneLiveEnded(uid: liveUID) }
+            }
+            .task(id: recorder.state == .running || recorder.state == .paused) {
+                // 记录中每 3 秒同步到手表（手表 App 开着时自动进入户外模式）
+                while recorder.state == .running || recorder.state == .paused, !Task.isCancelled {
+                    publishToWatch()
+                    try? await Task.sleep(for: .seconds(3))
                 }
             }
             .onChange(of: recorder.track.count) { _, n in
@@ -174,8 +197,23 @@ struct OutdoorSessionView: View {
         return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) : String(format: "%02d:%02d", t / 60, t % 60)
     }
 
+    private func publishToWatch() {
+        guard recorder.state == .running || recorder.state == .paused else { return }
+        let o = OutdoorLive(activityName: activity, routeID: route?.uid, routeName: route?.name, distanceM: recorder.distance,
+                            ascentM: recorder.ascent, descentM: recorder.descent, altitude: recorder.altitude, speed: recorder.speed,
+                            fraction: recorder.tracker?.fraction, remainingM: recorder.tracker?.remaining,
+                            isOffRoute: recorder.tracker?.isOffRoute ?? false, lastEvent: recorder.lastEvent,
+                            track: GeoMath.resample(recorder.track, maxPoints: 300))
+        let now = Date.now
+        WatchSync.shared.sendPhoneLive(WatchLiveState(uid: liveUID, title: route?.name ?? activity, startedAt: recorder.startDate ?? now,
+                                                      elapsed: recorder.elapsed(at: now), sentAt: now, heartRate: 0, activeEnergy: 0,
+                                                      exercises: [], current: 0, currentSet: 0, restEnd: nil, restTotal: 0,
+                                                      isPaused: recorder.state == .paused, outdoor: o, origin: .phone))
+    }
+
     private func finish() {
         let start = recorder.startDate ?? .now
+        WatchSync.shared.sendPhoneLiveEnded(uid: liveUID)
         recorder.finish()
         let minutes = max(1, recorder.elapsed() / 60)
         let r = OutdoorSave.record(activity: activity, start: start, minutes: minutes, distanceM: recorder.distance,
