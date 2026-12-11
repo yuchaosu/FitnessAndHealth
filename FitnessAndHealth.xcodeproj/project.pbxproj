@@ -224,6 +224,7 @@
 		B12C327F053CB9038ADFF050 /* food_bean_sprouts.jpg in Resources */ = {isa = PBXBuildFile; fileRef = B5931C2393FA95D2E8BBD923 /* food_bean_sprouts.jpg */; };
 		B2F0C080E622713A362943C1 /* CycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15712AFD98B7AF405D115F04 /* CycleTests.swift */; };
 		B4AE5089A06CCF842EAA24E3 /* BodyMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92729C693F7043374AF384A4 /* BodyMapView.swift */; };
+		B4D94DB3E128EE64238EB52C /* KimiSelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36A990D5428F1BBDC8835C7D /* KimiSelfTest.swift */; };
 		B539794C723B44BE8C9AA51E /* CycleHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 956263A1D5D67B14ADD92E9E /* CycleHomeView.swift */; };
 		B598B2003C2790B34BDE11EF /* FoodAIAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC58D60AF0618319584F7CC /* FoodAIAnalyzer.swift */; };
 		B5DE7A8C1D3EEF711E7800BC /* food_honey.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 3801DF2E6735D5737B2AFF8D /* food_honey.jpg */; };
@@ -300,6 +301,7 @@
 		ED88DEC32F132770005F2C94 /* food_cola.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 58EA609248D5302B67C5EC5E /* food_cola.jpg */; };
 		EDEBC1731F500B349D00884C /* food_dragon_fruit.jpg in Resources */ = {isa = PBXBuildFile; fileRef = A9D87F731F8B4D3986BC2E6D /* food_dragon_fruit.jpg */; };
 		EF8EF62773E5B4A97D1ACB9B /* food_cucumber.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 4F5E44EBA03E53EDCDBE1592 /* food_cucumber.jpg */; };
+		EF8EFF5A402B8E1FB967A8A1 /* KimiUsage.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4432C8AF09ED77CF25B3A9 /* KimiUsage.swift */; };
 		F027D833DF321AC763DBBCE0 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAADD7F401CD47275B2FFAA7 /* TodayView.swift */; };
 		F05741777FC06896C84A0B9A /* RecordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BECBE9438CF08424C318DD5 /* RecordStore.swift */; };
 		F330AE694D462E5CB4591369 /* food_stir_fried_greens.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 04DE5BAD2748F84D2A3A8752 /* food_stir_fried_greens.jpg */; };
@@ -421,6 +423,7 @@
 		306E915F9FEDD079FE012A57 /* food_almonds.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_almonds.jpg; sourceTree = "<group>"; };
 		3095C25AA1F0A3924CF9F691 /* food_wonton_soup.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_wonton_soup.jpg; sourceTree = "<group>"; };
 		35E328C0C3A72F5C15153CEB /* WorkoutSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSession.swift; sourceTree = "<group>"; };
+		36A990D5428F1BBDC8835C7D /* KimiSelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KimiSelfTest.swift; sourceTree = "<group>"; };
 		3801DF2E6735D5737B2AFF8D /* food_honey.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_honey.jpg; sourceTree = "<group>"; };
 		3A2C411078875FCC59ED7CBE /* BodyMapPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyMapPaths.swift; sourceTree = "<group>"; };
 		3A32E99BD06D2730CB1819F4 /* CycleTips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleTips.swift; sourceTree = "<group>"; };
@@ -618,6 +621,7 @@
 		D7BB3C10142D4F670DEA84D1 /* food_chicken_wings.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_chicken_wings.jpg; sourceTree = "<group>"; };
 		D97B4DBF154A735F8C1433F4 /* food_orange.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_orange.jpg; sourceTree = "<group>"; };
 		D9F9F5798F12084D255E45ED /* food_shredded_potato_stir_fry.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_shredded_potato_stir_fry.jpg; sourceTree = "<group>"; };
+		DA4432C8AF09ED77CF25B3A9 /* KimiUsage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KimiUsage.swift; sourceTree = "<group>"; };
 		DB28592FCC7B5AA6A1CC6317 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
 		DC9D87ACD833512BC63CE7E8 /* food_mango.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_mango.jpg; sourceTree = "<group>"; };
 		DCD07E8EA904796E76B22907 /* AIFoodViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIFoodViews.swift; sourceTree = "<group>"; };
@@ -792,6 +796,8 @@
 				17AACFFBDF1EEEDC2831BFE1 /* HealthKitManager.swift */,
 				0AB3256057D0AB56F219223A /* KeychainStore.swift */,
 				B05F847AE1692808308BC417 /* KimiClient.swift */,
+				36A990D5428F1BBDC8835C7D /* KimiSelfTest.swift */,
+				DA4432C8AF09ED77CF25B3A9 /* KimiUsage.swift */,
 				CE761A96AEF64191663FC601 /* LiveWorkoutManager.swift */,
 				06E127DE1B967360F326B7C4 /* MuscleMap.swift */,
 				9C5518C5F429788FE3163A4D /* NutritionLabelParser.swift */,
@@ -1525,6 +1531,8 @@
 				AB54A6C66C9AAF91513AC695 /* IngredientEditor.swift in Sources */,
 				25C4A95397222172ED93BCEC /* KeychainStore.swift in Sources */,
 				0A2C8ED5B8AFB0D51F3210B1 /* KimiClient.swift in Sources */,
+				B4D94DB3E128EE64238EB52C /* KimiSelfTest.swift in Sources */,
+				EF8EFF5A402B8E1FB967A8A1 /* KimiUsage.swift in Sources */,
 				4FBD1E5B47B4CB1A446CF588 /* LabelScanViews.swift in Sources */,
 				ACD6D173F7D00102CC47D32C /* LiveWorkoutManager.swift in Sources */,
 				944F2B49591C5B6CBD309EFA /* MuscleMap.swift in Sources */,

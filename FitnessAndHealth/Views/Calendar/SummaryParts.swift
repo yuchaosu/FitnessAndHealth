@@ -101,7 +101,7 @@ struct ExercisePart: View {
             Divider()
             let rules = ExerciseAnalyzer.suggestions(s, profile: engine.profile, kind: kind)
             SuggestionList(title: "\(kind.next)训练建议", items: rules)
-            AISuggestionView(context: SuggestionOptimizer.trainingContext(s, profile: engine.profile, kind: kind, rules: rules))
+            AISuggestionView(context: SuggestionOptimizer.trainingContext(s, profile: engine.profile, kind: kind, rules: rules), topic: .training)
         }
     }
 
@@ -240,7 +240,7 @@ struct DietPart: View {
             if s.loggedDays > 0 {
                 AISuggestionView(context: SuggestionOptimizer.dietContext(
                     s, targets: t, profile: engine.profile, kind: kind,
-                    findings: DietAnalyzer.findings(s, targets: t), rules: rules))
+                    findings: DietAnalyzer.findings(s, targets: t), rules: rules), topic: .diet)
             }
         }
     }

@@ -20,7 +20,12 @@ struct FitnessAndHealthApp: App {
                 .environment(health)
                 // 日期、星期等统一按简体中文格式显示
                 .environment(\.locale, Locale(identifier: "zh_CN"))
-                .task { WatchSync.shared.activate(container: container) }
+                .task {
+                    WatchSync.shared.activate(container: container)
+                    #if DEBUG
+                    await KimiSelfTest.runIfRequested()
+                    #endif
+                }
         }
         .modelContainer(container)
         .onChange(of: scenePhase) { _, phase in

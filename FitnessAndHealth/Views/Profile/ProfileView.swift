@@ -308,6 +308,13 @@ struct AISettingsView: View {
             } footer: {
                 Text("仅 Kimi K3 系列支持。")
             }
+            Section("本月用量") {
+                let m = KimiUsage.thisMonth()
+                LabeledContent("调用次数", value: "\(m.calls)")
+                LabeledContent("输入 tokens", value: m.prompt.formatted())
+                LabeledContent("输出 tokens", value: m.completion.formatted() + (m.reasoning > 0 ? "（思考 \(m.reasoning.formatted())）" : ""))
+                NavigationLink("最近调用") { KimiUsageListView() }
+            }
             Section {
                 Toggle("用大模型优化建议", isOn: $optimizeSuggestions)
             } footer: {
@@ -344,6 +351,38 @@ struct AISettingsView: View {
             platformModels = UserDefaults.standard.stringArray(forKey: FoodAIAnalyzer.modelListKey) ?? []
         } else {
             checkResult = "验证没有通过，请检查 Key 和网络。"
+        }
+    }
+}
+
+/// 最近的 Kimi 调用明细
+struct KimiUsageListView: View {
+    @State private var records = KimiUsage.records
+
+    var body: some View {
+        List {
+            if records.isEmpty {
+                Text("还没有调用记录").foregroundStyle(.secondary)
+            }
+            ForEach(records) { r in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(r.feature).font(.subheadline.bold())
+                        Spacer()
+                        Text(r.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("\(r.model)\(r.effort.map { " · 思考 \($0)" } ?? "") · \(String(format: "%.1f", r.seconds)) 秒")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Text("输入 \(r.promptTokens) · 输出 \(r.completionTokens)（思考 \(r.reasoningTokens)）· 合计 \(r.totalTokens)")
+                        .font(.caption.monospacedDigit())
+                }
+            }
+        }
+        .navigationTitle("最近调用")
+        .toolbar {
+            if !records.isEmpty {
+                Button("清空", role: .destructive) { KimiUsage.clear(); records = [] }
+            }
         }
     }
 }

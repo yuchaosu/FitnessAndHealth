@@ -8,9 +8,17 @@ enum SuggestionOptimizer {
 
     private struct Result: Decodable { var suggestions: [String] }
 
+    enum Topic: String {
+        case diet, training
+        var scope: String {
+            self == .diet ? "只给饮食方面的建议（吃什么、吃多少、怎么分配三餐），不要涉及训练。"
+                          : "只给训练方面的建议（练什么、练多少、怎么安排），不要涉及饮食。"
+        }
+    }
+
     /// 同样的数据不重复请求（本次运行内）
     @MainActor private static var cache: [String: [String]] = [:]
-    @MainActor static func cached(_ context: String) -> [String]? { cache[context] }
+    @MainActor static func cached(_ context: String, topic: Topic) -> [String]? { cache[topic.rawValue + context] }
 
     static let systemPrompt = """
     你是注册营养师兼体能教练。用户会给出一段时间的统计数据，以及 App 按固定规则算出的建议。
@@ -23,14 +31,16 @@ enum SuggestionOptimizer {
     """
 
     @MainActor
-    static func optimize(context: String) async throws -> [String] {
-        if let hit = cache[context] { return hit }
-        let text = try await KimiClient.completeJSON(system: systemPrompt, user: context)
+    static func optimize(context: String, topic: Topic) async throws -> [String] {
+        let cacheKey = topic.rawValue + context
+        if let hit = cache[cacheKey] { return hit }
+        let text = try await KimiClient.completeJSON(system: systemPrompt + "\n" + topic.scope, user: context,
+                                                     feature: topic == .diet ? "饮食建议优化" : "训练建议优化")
         guard let r = try? JSONDecoder().decode(Result.self, from: Data(text.utf8)), !r.suggestions.isEmpty else {
             throw FoodAIError.decoding("没有得到建议列表")
         }
         let list = Array(r.suggestions.prefix(6))
-        cache[context] = list
+        cache[cacheKey] = list
         return list
     }
 

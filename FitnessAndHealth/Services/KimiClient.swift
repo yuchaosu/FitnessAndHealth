@@ -3,7 +3,7 @@ import Foundation
 /// Kimi（Moonshot AI）Chat Completions 的通用调用：使用「AI 设置」里的 Key、平台和模型
 enum KimiClient {
     /// 纯文本请求，要求返回 JSON 对象；返回模型输出中的 JSON 文本
-    static func completeJSON(system: String, user: String) async throws -> String {
+    static func completeJSON(system: String, user: String, feature: String) async throws -> String {
         let settings = FoodAIAnalyzer()
         guard let apiKey = settings.apiKey, !apiKey.isEmpty else { throw FoodAIError.missingKey }
         var body: [String: Any] = [
@@ -19,7 +19,12 @@ enum KimiClient {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let start = Date.now
         let (data, response) = try await URLSession.shared.data(for: request)
+        if let u = KimiUsageRecord.parse(data, feature: feature, model: settings.model, effort: settings.effortParameter,
+                                         seconds: Date.now.timeIntervalSince(start)) {
+            KimiUsage.add(u)
+        }
         return try jsonContent(data: data, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 

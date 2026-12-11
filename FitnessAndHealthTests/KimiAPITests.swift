@@ -119,3 +119,20 @@ final class KimiModelListTests: XCTestCase {
         XCTAssertThrowsError(try KimiClient.parseModels(data: Data(#"{"error":{"message":"bad key"}}"#.utf8), status: 401))
     }
 }
+
+final class AIIngredientOilTests: XCTestCase {
+    private func ai(_ name: String, _ state: String, _ grams: Double) -> AIIngredient {
+        AIIngredient(name: name, state: state, amount: grams, unit: "g", grams: grams,
+                     kcalPer100: 100, proteinPer100: 10, carbsPer100: 1, fatPer100: 5)
+    }
+
+    /// 油已单独列出时，不再选"（含油）"状态，避免油算两次
+    func testOilNotCountedTwice() {
+        let withOil = FoodAIAnalyzer.toIngredients([ai("鸡胸肉", "煎", 150), ai("青椒", "清炒", 50), ai("食用油", "", 15)])
+        XCTAssertEqual(withOil[0].variant, "水煮/蒸")
+        XCTAssertEqual(withOil[1].variant, "水煮")
+        // 没有单独列油：保留含油状态
+        let noOil = FoodAIAnalyzer.toIngredients([ai("鸡胸肉", "煎", 150)])
+        XCTAssertEqual(noOil[0].variant, "煎（含油）")
+    }
+}

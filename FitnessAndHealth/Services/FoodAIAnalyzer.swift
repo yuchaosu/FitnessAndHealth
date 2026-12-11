@@ -165,7 +165,12 @@ struct FoodAIAnalyzer {
     func analyze(image: UIImage, hint: String) async throws -> AIPhotoResult {
         guard let apiKey, !apiKey.isEmpty else { throw FoodAIError.missingKey }
         let request = try makeRequest(image: image, hint: hint, apiKey: apiKey)
+        let start = Date.now
         let (data, response) = try await URLSession.shared.data(for: request)
+        if let u = KimiUsageRecord.parse(data, feature: "拍照识别", model: model, effort: effortParameter,
+                                         seconds: Date.now.timeIntervalSince(start)) {
+            KimiUsage.add(u)
+        }
         return try Self.parse(data: data, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 
@@ -178,9 +183,14 @@ struct FoodAIAnalyzer {
 
     /// AI 结果 → 规则化食材。能匹配本地库的，用本地库该状态的营养数据（保证同一食材前后一致）
     static func toIngredients(_ items: [AIIngredient]) -> [Ingredient] {
-        items.map { a in
+        // 模型按要求把烹调油单独列出时，其他食材不能再选"（含油）"的状态，否则油会算两次
+        let oilListed = items.contains { $0.name.contains("油") && !$0.name.contains("油条") && !$0.name.contains("油麦") }
+        return items.map { a in
             if let food = FoodDatabase.bestMatch(for: a.name) {
-                let v = FoodDatabase.bestVariant(of: food, state: a.state)
+                var v = FoodDatabase.bestVariant(of: food, state: a.state)
+                if oilListed, v.label.contains("含油"), let plain = FoodDatabase.oilFreeVariant(of: food, state: a.state) {
+                    v = plain
+                }
                 let unit = food.unit(for: v)
                 let useUnit = a.unit == unit && a.amount > 0
                 return Ingredient(name: food.name, variant: v.label,

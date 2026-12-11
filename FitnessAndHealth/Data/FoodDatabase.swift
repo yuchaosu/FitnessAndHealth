@@ -465,6 +465,18 @@ enum FoodDatabase {
         return item.variants.max { score($0) < score($1) } ?? item.defaultVariant
     }
 
+    /// 不含烹调油的状态：炒、煎等熟制按"水煮/蒸/熟"计（油另算），生的按"生"
+    static func oilFreeVariant(of item: FoodItem, state: String) -> FoodVariant? {
+        let plain = item.variants.filter { !$0.label.contains("含油") }
+        guard !plain.isEmpty else { return nil }
+        let raw = state.contains("生") && !state.contains("熟")
+        let preferred = raw ? ["生"] : ["水煮", "蒸", "熟"]
+        for key in preferred {
+            if let v = plain.first(where: { $0.label.contains(key) }) { return v }
+        }
+        return plain.first
+    }
+
     private static let synonyms: [(String, String)] = [
         ("煮", "水煮"), ("白煮", "水煮"), ("蒸", "蒸"), ("烤", "烤"), ("卤", "卤"), ("炖", "熟"),
         ("煎", "煎"), ("炸", "炸"), ("炒", "炒"), ("生", "生"), ("未煮", "生"), ("干", "干")

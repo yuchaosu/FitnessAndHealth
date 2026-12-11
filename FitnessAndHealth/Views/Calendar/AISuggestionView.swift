@@ -4,6 +4,7 @@ import SwiftUI
 struct AISuggestionView: View {
     /// 发送给模型的数据（同时作为缓存键：数据不变就不重复请求）
     let context: String
+    let topic: SuggestionOptimizer.Topic
     @AppStorage(SuggestionOptimizer.enabledKey) private var enabled = false
     @State private var items: [String]?
     @State private var loading = false
@@ -35,7 +36,7 @@ struct AISuggestionView: View {
                 }
             }
             .task(id: context) {
-                items = SuggestionOptimizer.cached(context)
+                items = SuggestionOptimizer.cached(context, topic: topic)
                 error = nil
             }
         }
@@ -44,7 +45,7 @@ struct AISuggestionView: View {
     private func run() async {
         loading = true
         defer { loading = false }
-        do { items = try await SuggestionOptimizer.optimize(context: context) }
+        do { items = try await SuggestionOptimizer.optimize(context: context, topic: topic) }
         catch { self.error = error.localizedDescription }
     }
 }
