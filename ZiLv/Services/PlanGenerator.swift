@@ -21,7 +21,9 @@ enum PlanGenerator {
 
     private enum Slot { case squat, hinge, lunge, horizontalPush, verticalPush, horizontalPull, verticalPull, arms, shoulders, calves, core }
 
-    static func generate(options o: PlanOptions, profile: UserProfile) -> WorkoutPlan {
+    static func generate(options input: PlanOptions, profile: UserProfile) -> WorkoutPlan {
+        var o = input
+        o.minutesPerSession = max(15, min(180, o.minutesPerSession))   // 与资料页可填范围一致
         let days = max(2, min(6, o.daysPerWeek))
         let sessions = schedule(goal: o.goal, days: days, level: o.experience)
         let trainingIdx = weekdayIndices(days)

@@ -127,7 +127,11 @@ enum CalorieCalculator {
         }
         var kcal = baseline + requested
         var capped = false
-        if requested < 0, kcal < floor { kcal = floor; capped = true }
+        if kcal < floor {
+            // 安全下限对所有目的都生效（身材娇小或年长时日常消耗本身可能低于下限）
+            capped = requested < 0
+            kcal = floor
+        }
         let custom = profile.customCalorieTarget > 0
         if custom { kcal = profile.customCalorieTarget }
         let delta = kcal - baseline
