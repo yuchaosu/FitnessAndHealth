@@ -48,7 +48,7 @@ struct DayMicroCard: View {
         NavigationLink {
             List {
                 Section("血糖负荷") {
-                    let gl = GlycemicLoad(entries.flatMap(\.ingredients)).gl
+                    let gl = GlycemicLoad(entries.flatMap(\.analysisIngredients)).gl
                     LabeledContent("全天 GL") {
                         HStack(spacing: 6) {
                             Text("\(Int(gl.rounded()))").monospacedDigit()
@@ -69,19 +69,25 @@ struct DayMicroCard: View {
                 Text("营养素").font(.subheadline.bold())
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), spacing: 6) {
                     ForEach(Micro.highlights) { m in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(m.title).font(.caption2).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(m.title).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                             if let v = micros[m], let t = targets[m] {
-                                Text("\(m.format(v))/\(m.format(t.value)) \(m.unit)")
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(t.isLimit && v > t.value ? Color.red : Color.primary)
+                                let over = t.isLimit && v > t.value
+                                Text("\(m.format(v)) \(m.unit)")
+                                    .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                                    .foregroundStyle(over ? Color.red : Color.primary)
+                                ProgressView(value: min(v, t.value), total: max(t.value, 0.001))
+                                    .tint(over ? .red : (t.isLimit ? .orange : (v >= t.value ? .green : .brand)))
+                                    .scaleEffect(y: 0.6)
                             } else {
                                 Text("—").font(.caption)
                             }
                         }
+                        .padding(.trailing, 6)
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

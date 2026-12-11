@@ -123,9 +123,19 @@ extension Array where Element == Ingredient {
 }
 
 extension FoodEntry {
-    /// 这条记录的营养素（没有食材明细的旧记录 / 手动输入为空）
-    var micros: Micros {
+    /// 用于营养素 / GI 的食材：有明细用明细；旧记录名称是内置食物（如「鸡蛋·水煮」）时按克数补一条
+    var analysisIngredients: [Ingredient] {
         let list = ingredients
+        if !list.isEmpty { return list }
+        let parts = name.split(separator: "·", maxSplits: 1).map(String.init)
+        guard source == .database, grams > 0, let food = FoodDatabase.named(parts[0]) else { return [] }
+        let v = parts.count > 1 ? (food.variant(parts[1]) ?? food.defaultVariant) : food.defaultVariant
+        return [food.ingredient(variant: v, amount: grams, inGrams: true)]
+    }
+
+    /// 这条记录的营养素（手动输入等没有数据时为空，并计入缺少数据的克数）
+    var micros: Micros {
+        let list = analysisIngredients
         guard !list.isEmpty else { var u = Micros(); u.unknownGrams = grams; return u }
         return list.totalMicros
     }

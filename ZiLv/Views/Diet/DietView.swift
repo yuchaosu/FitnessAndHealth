@@ -199,7 +199,7 @@ struct FoodEntryEditView: View {
                 LabeledContent("脂肪", value: String(format: "%.1f g", entry.fat))
             }
             Section("营养素") {
-                GlycemicRows(ingredients: entry.ingredients)
+                GlycemicRows(ingredients: entry.analysisIngredients)
                 MicroNutrientRows(micros: entry.micros)
             }
             if !entry.note.isEmpty {
