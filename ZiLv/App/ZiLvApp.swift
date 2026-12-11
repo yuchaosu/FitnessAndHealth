@@ -14,6 +14,12 @@ struct ZiLvApp: App {
                              OutdoorRoute.self, BodyMeasurement.self])
         // 上次在「备份与导出」里选择了恢复：打开数据库之前替换
         BackupService.applyPendingRestoreIfNeeded()
+        #if DEBUG
+        // 界面测试：`-resetData YES` 每次从空数据开始（再配合 -seedDemo），避免测试之间互相影响
+        if UserDefaults.standard.bool(forKey: "resetData") {
+            for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: BackupService.defaultStore.path + suffix) }
+        }
+        #endif
         do { return try ModelContainer(for: schema) } catch { fatalError("无法打开数据库：\(error)") }
     }()
 
