@@ -36,6 +36,12 @@ enum CalorieCalculator {
         return base + (b.sex == .male ? 5 : -161)
     }
 
+    /// Katch-McArdle 公式（按去脂体重），有体脂率时作参考：370 + 21.6 × 去脂体重
+    static func bmrKatchMcArdle(weightKg: Double, bodyFatPercent: Double) -> Double? {
+        guard bodyFatPercent > 0, bodyFatPercent < 70 else { return nil }
+        return 370 + 21.6 * weightKg * (1 - bodyFatPercent / 100)
+    }
+
     /// 不含刻意运动的每日总消耗
     static func dailyBaseline(_ b: BodyMetrics, activity: ActivityLevel) -> Double {
         bmr(b) * activity.factor

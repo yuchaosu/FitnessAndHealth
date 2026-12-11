@@ -55,7 +55,8 @@ enum RecordStore {
 
     static func deleteWeight(_ record: WeightRecord, context: ModelContext, health: HealthKitManager) {
         let id = record.healthSampleID
+        let imported = record.importedFromHealth
         context.delete(record)
-        if let id { Task { await health.deleteSamples(ids: [id]) } }
+        if let id, !imported { Task { await health.deleteSamples(ids: [id]) } }
     }
 }

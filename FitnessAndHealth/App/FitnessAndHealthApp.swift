@@ -52,6 +52,7 @@ struct MainTabView: View {
     @Bindable var profile: UserProfile
     @Environment(HealthKitManager.self) private var health
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var context
     // 调试时可用启动参数 `-startTab N` 直接打开某个标签
     @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
 
@@ -67,9 +68,16 @@ struct MainTabView: View {
         .task {
             if !health.hasRequestedAuthorization { await health.requestAuthorization() }
             await health.refreshToday()
+            await BodyImporter.sync(context: context, profile: profile, health: health)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await health.refreshToday() } }
+            if phase == .active {
+                Task {
+                    await health.refreshToday()
+                    // 体脂秤（如 Renpho）同步到「健康」的新称重
+                    await BodyImporter.sync(context: context, profile: profile, health: health)
+                }
+            }
         }
         #if DEBUG
         .modifier(DebugScreen(profile: profile))

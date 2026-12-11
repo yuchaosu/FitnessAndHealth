@@ -17,6 +17,8 @@ final class UserProfile {
     var hasGymAccess: Bool
     /// 用户手动覆盖的每日摄入目标（0 表示使用自动计算）
     var customCalorieTarget: Double
+    /// 最近一次体脂率（%），来自体脂秤；-1 表示未知
+    var bodyFatPercent: Double = -1
 
     init(name: String = "我",
          sex: Sex = .male,
@@ -181,6 +183,14 @@ final class WeightRecord {
     var date: Date
     var weightKg: Double
     var healthSampleID: String?
+    /// 体脂率（%），体脂秤经「健康」同步时有，-1 表示无
+    var bodyFatPercent: Double = -1
+    /// 去脂体重（kg），-1 表示无
+    var leanMassKg: Double = -1
+    /// 来源（如 RENPHO Health）；本 App 手动记录为空
+    var sourceName: String = ""
+    /// 从「健康」导入：删除时不删除「健康」中的原始数据
+    var importedFromHealth: Bool = false
 
     init(date: Date = .now, weightKg: Double) {
         self.date = date

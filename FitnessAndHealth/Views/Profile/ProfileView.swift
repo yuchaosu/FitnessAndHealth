@@ -11,6 +11,7 @@ struct ProfileView: View {
     @State private var showWeight = false
     @AppStorage("exercise_goal_kcal") private var exerciseGoal: Double = 300
     @AppStorage(NutritionStandard.storageKey) private var standardRaw = NutritionStandard.both.rawValue
+    @State private var importMessage: String?
 
     var body: some View {
         let body = profile.body
@@ -34,6 +35,10 @@ struct ProfileView: View {
                 Section {
                     LabeledContent("BMI", value: String(format: "%.1f（%@）", body.bmi, body.bmiCategory))
                     LabeledContent("基础代谢 BMR", value: "\(Int(CalorieCalculator.bmr(body))) 千卡/天")
+                    if let katch = CalorieCalculator.bmrKatchMcArdle(weightKg: profile.weightKg, bodyFatPercent: profile.bodyFatPercent) {
+                        LabeledContent("按体脂率（Katch-McArdle）", value: "\(Int(katch)) 千卡/天")
+                        LabeledContent("体脂率", value: String(format: "%.1f%%", profile.bodyFatPercent))
+                    }
                     LabeledContent("日常消耗（不含运动）", value: "\(Int(CalorieCalculator.dailyBaseline(body, activity: profile.activity))) 千卡/天")
                     LabeledContent("每日摄入目标", value: "\(Int(targets.calories)) 千卡")
                     LabeledContent("蛋白 / 碳水 / 脂肪", value: "\(Int(targets.protein)) / \(Int(targets.carbs)) / \(Int(targets.fat)) g")
@@ -59,8 +64,28 @@ struct ProfileView: View {
                         .frame(height: 180)
                         RuleMarkLegend(target: profile.targetWeightKg)
                     }
+                    let fats = weights.filter { $0.bodyFatPercent > 0 }
+                    if fats.count >= 2 {
+                        Text("体脂率（%）").font(.caption).foregroundStyle(.secondary)
+                        Chart(fats) { w in
+                            LineMark(x: .value("日期", w.date), y: .value("体脂率", w.bodyFatPercent))
+                                .interpolationMethod(.catmullRom)
+                            PointMark(x: .value("日期", w.date), y: .value("体脂率", w.bodyFatPercent))
+                                .symbolSize(20)
+                        }
+                        .chartYScale(domain: .automatic(includesZero: false))
+                        .foregroundStyle(Color.orange)
+                        .frame(height: 140)
+                    }
                     ForEach(weights.reversed().prefix(10)) { w in
-                        LabeledContent(w.date.formatted(date: .abbreviated, time: .omitted), value: "\(w.weightKg.cleanString) kg")
+                        LabeledContent {
+                            Text("\(w.weightKg.cleanString) kg" + (w.bodyFatPercent > 0 ? String(format: " · 体脂 %.1f%%", w.bodyFatPercent) : ""))
+                        } label: {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(w.date.formatted(date: .abbreviated, time: .omitted))
+                                if !w.sourceName.isEmpty { Text(w.sourceName).font(.caption2).foregroundStyle(.secondary) }
+                            }
+                        }
                     }
                     .onDelete { idx in
                         let recent = Array(weights.reversed().prefix(10))
@@ -80,10 +105,17 @@ struct ProfileView: View {
                             if let w = await health.latestWeightKg() { profile.weightKg = (w * 10).rounded() / 10 }
                         }
                     }
+                    Button("导入体脂秤数据（Renpho 等，近一年）") {
+                        Task {
+                            await health.requestAuthorization()
+                            let n = await BodyImporter.sync(context: context, profile: profile, health: health, full: true)
+                            importMessage = n > 0 ? "导入了 \(n) 次称重" : "没有新的称重数据。请确认 Renpho App 已打开「Apple 健康」同步。"
+                        }
+                    }
                 } header: {
                     Text("Apple 健康")
                 } footer: {
-                    Text("写入：体能训练、活动能量、饮食热量与三大营养素、体重。读取：步数、活动能量、身高体重、其他设备的体能训练。如需修改权限，请到「设置 → 健康 → 数据访问与设备」。")
+                    Text("写入：体能训练、活动能量、饮食热量与三大营养素、体重。读取：步数、活动能量、心率、身高体重、体脂率（体脂秤经「健康」同步）、其他设备的体能训练。Renpho 等体脂秤：在其 App 中打开 Apple 健康同步，本 App 打开时会自动导入新的称重。如需修改权限，请到「设置 → 健康 → 数据访问与设备」。")
                 }
 
                 Section {
@@ -101,6 +133,9 @@ struct ProfileView: View {
                 }
             }
             .navigationTitle("我的")
+            .alert("体脂秤数据", isPresented: Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
+                Button("好") {}
+            } message: { Text(importMessage ?? "") }
             .sheet(isPresented: $showEdit) { ProfileEditView(profile: profile) }
             .sheet(isPresented: $showWeight) {
                 WeightEntryView(initial: profile.weightKg) { kg, date in

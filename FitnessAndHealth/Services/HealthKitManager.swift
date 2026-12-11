@@ -50,6 +50,7 @@ final class HealthKitManager {
     }
     private var readTypes: Set<HKObjectType> {
         [HKObjectType.workoutType(), energy, dietaryEnergy, bodyMass, height, stepCount, HKQuantityType(.heartRate),
+         HKQuantityType(.bodyFatPercentage), HKQuantityType(.leanBodyMass),
          distanceWalkRun, distanceCycling, distanceSwimming]
     }
 
@@ -87,6 +88,41 @@ final class HealthKitManager {
             limit: 1)
         let samples = try? await descriptor.result(for: store)
         return samples?.first?.quantity.doubleValue(for: unit)
+    }
+
+    struct BodySample {
+        let uuid: UUID
+        let date: Date
+        let weightKg: Double
+        var bodyFatPercent: Double?
+        var leanMassKg: Double?
+        let sourceName: String
+    }
+
+    /// 读取其他 App / 体脂秤（如 Renpho）写入「健康」的体重，并按时间就近合并体脂率、去脂体重
+    func externalBodySamples(since start: Date) async -> [BodySample] {
+        guard isAvailable else { return [] }
+        let myBundle = Bundle.main.bundleIdentifier ?? ""
+        func fetch(_ type: HKQuantityType) async -> [HKQuantitySample] {
+            let d = HKSampleQueryDescriptor(
+                predicates: [.quantitySample(type: type, predicate: HKQuery.predicateForSamples(withStart: start, end: .now))],
+                sortDescriptors: [SortDescriptor(\.startDate)])
+            return ((try? await d.result(for: store)) ?? []).filter { $0.sourceRevision.source.bundleIdentifier != myBundle }
+        }
+        let weights = await fetch(bodyMass)
+        let fats = await fetch(HKQuantityType(.bodyFatPercentage))
+        let leans = await fetch(HKQuantityType(.leanBodyMass))
+        func nearest(_ list: [HKQuantitySample], _ date: Date) -> HKQuantitySample? {
+            list.filter { abs($0.startDate.timeIntervalSince(date)) <= 300 }
+                .min { abs($0.startDate.timeIntervalSince(date)) < abs($1.startDate.timeIntervalSince(date)) }
+        }
+        return weights.map { w in
+            BodySample(uuid: w.uuid, date: w.startDate,
+                       weightKg: w.quantity.doubleValue(for: .gramUnit(with: .kilo)),
+                       bodyFatPercent: nearest(fats, w.startDate).map { $0.quantity.doubleValue(for: .percent()) * 100 },
+                       leanMassKg: nearest(leans, w.startDate).map { $0.quantity.doubleValue(for: .gramUnit(with: .kilo)) },
+                       sourceName: w.sourceRevision.source.name)
+        }
     }
 
     func latestWeightKg() async -> Double? { await latestQuantity(bodyMass, unit: .gramUnit(with: .kilo)) }
