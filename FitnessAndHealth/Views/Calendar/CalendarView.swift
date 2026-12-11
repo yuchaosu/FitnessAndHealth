@@ -7,6 +7,8 @@ struct CalendarView: View {
     @Query(sort: \WorkoutRecord.date) private var workouts: [WorkoutRecord]
     @Query(sort: \WeightRecord.date) private var weights: [WeightRecord]
     @AppStorage("exercise_goal_kcal") private var exerciseGoal: Double = 300
+    /// 切换配色后整页重建，圆环立即换色
+    @AppStorage(RingPalette.storageKey) private var ringPalette = RingPalette.ocean.rawValue
     @State private var kind: PeriodKind = PeriodKind(rawValue: UserDefaults.standard.string(forKey: "calendarKind") ?? "") ?? .week
     @State private var anchor = Date.now
 
@@ -65,6 +67,7 @@ struct CalendarView: View {
             #endif
             }
             .background(Color(.systemGroupedBackground))
+            .id(ringPalette)
             .navigationTitle("日历")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
@@ -263,7 +266,7 @@ struct MiniMonth: View {
                     if diet > 1 { ctx.fill(sector(center, inner, min(diet - 1, 1)), with: .color(.overflow)) }
                 } else {
                     ctx.fill(Path(ellipseIn: CGRect(x: center.x - inner, y: center.y - inner, width: inner * 2, height: inner * 2)),
-                             with: .color(Color.mint1.opacity(future ? 0.04 : 0.12)))
+                             with: .color(Color.dietRing.opacity(future ? 0.04 : 0.12)))
                 }
             }
         }

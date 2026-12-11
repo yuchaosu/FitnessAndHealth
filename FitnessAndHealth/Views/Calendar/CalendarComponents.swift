@@ -1,14 +1,74 @@
 import SwiftUI
 
+/// 日历圆环配色：外圈（运动）、饼图（饮食达标）、饼图（吃得偏少）、超出部分
+enum RingPalette: String, CaseIterable, Identifiable {
+    case ocean, sunset, morandi, accessible, classic
+    static let storageKey = "ring_palette"
+    static var current: RingPalette {
+        RingPalette(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "") ?? .ocean
+    }
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .ocean: return "海盐"
+        case .sunset: return "暖阳"
+        case .morandi: return "莫兰迪"
+        case .accessible: return "色弱友好"
+        case .classic: return "经典"
+        }
+    }
+    private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
+
+    var exercise: Color {
+        switch self {
+        case .ocean: return Self.rgb(0.18, 0.42, 1.00)
+        case .sunset: return Self.rgb(1.00, 0.42, 0.24)
+        case .morandi: return Self.rgb(0.78, 0.47, 0.49)
+        case .accessible: return Self.rgb(0.00, 0.45, 0.70)
+        case .classic: return Self.rgb(0.98, 0.24, 0.40)
+        }
+    }
+    var diet: Color {
+        switch self {
+        case .ocean: return Self.rgb(0.12, 0.71, 0.66)
+        case .sunset: return Self.rgb(0.96, 0.71, 0.25)
+        case .morandi: return Self.rgb(0.55, 0.67, 0.57)
+        case .accessible: return Self.rgb(0.00, 0.62, 0.45)
+        case .classic: return Self.rgb(0.18, 0.78, 0.60)
+        }
+    }
+    /// 吃得偏少（低于目标 90%）
+    var dietLow: Color {
+        switch self {
+        case .ocean: return Self.rgb(0.58, 0.74, 0.84)
+        case .sunset: return Self.rgb(0.97, 0.83, 0.60)
+        case .morandi: return Self.rgb(0.66, 0.72, 0.79)
+        case .accessible: return Self.rgb(0.34, 0.71, 0.91)
+        case .classic: return Self.rgb(0.35, 0.62, 0.95)
+        }
+    }
+    var overflow: Color {
+        switch self {
+        case .ocean: return Self.rgb(1.00, 0.62, 0.11)
+        case .sunset: return Self.rgb(0.61, 0.24, 0.84)
+        case .morandi: return Self.rgb(0.82, 0.55, 0.31)
+        case .accessible: return Self.rgb(0.84, 0.37, 0.00)
+        case .classic: return Self.rgb(0.92, 0.25, 0.20)
+        }
+    }
+}
+
 extension Color {
-    static let exerciseRing = Color(red: 0.98, green: 0.24, blue: 0.40)
-    static let overflow = Color(red: 0.92, green: 0.25, blue: 0.20)
+    static var exerciseRing: Color { RingPalette.current.exercise }
+    static var dietRing: Color { RingPalette.current.diet }
+    static var overflow: Color { RingPalette.current.overflow }
 }
 
 /// 饼图进度：超过 100% 时，超出部分以橙色从 12 点方向重新叠加，并标出百分比
 struct OverflowPie: View {
     var progress: Double
-    var color: Color = .mint1
+    var color: Color = .dietRing
     var showLabel = true
     var label: String? = nil
 
@@ -99,9 +159,9 @@ struct DayRingCell: View {
 
 func dietColor(_ progress: Double) -> Color {
     switch progress {
-    case 0: return .mint1
-    case ..<0.9: return Color(red: 0.35, green: 0.62, blue: 0.95)
-    default: return .mint1
+    case 0: return .dietRing
+    case ..<0.9: return RingPalette.current.dietLow
+    default: return .dietRing
     }
 }
 
@@ -109,7 +169,7 @@ struct RingLegend: View {
     var body: some View {
         HStack(spacing: 14) {
             Label { Text("外圈：运动消耗") } icon: { Circle().stroke(Color.exerciseRing, lineWidth: 3).frame(width: 10) }
-            Label { Text("饼图：饮食摄入") } icon: { Circle().fill(Color.mint1).frame(width: 10) }
+            Label { Text("饼图：饮食摄入") } icon: { Circle().fill(Color.dietRing).frame(width: 10) }
             Label { Text("超出") } icon: { Circle().fill(Color.overflow).frame(width: 10) }
         }
         .font(.caption2)

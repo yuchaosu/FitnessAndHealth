@@ -242,6 +242,7 @@
 		C86554EDC7A8C2811CC3A6D4 /* food_oatmeal.jpg in Resources */ = {isa = PBXBuildFile; fileRef = B93F8BF1F4C034DB37CD9B90 /* food_oatmeal.jpg */; };
 		C8E4AECBD77D1DF5C420F287 /* food_whole_wheat_bread.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 2BD5249C90C6D8C6285DFD64 /* food_whole_wheat_bread.jpg */; };
 		C94CA3D426FE46932541FBFA /* food_potato_chips.jpg in Resources */ = {isa = PBXBuildFile; fileRef = F107884F8C1FE08D855A33A9 /* food_potato_chips.jpg */; };
+		C9D2262B0422CA03AC1F8E65 /* RingPaletteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23AFC63E8159E7315BD6C581 /* RingPaletteView.swift */; };
 		CDF83A280C28E2834269A820 /* food_rice_congee.jpg in Resources */ = {isa = PBXBuildFile; fileRef = CAE6FFF6251C7AAC7505489A /* food_rice_congee.jpg */; };
 		CFEE263C38D8533B9BA0FA48 /* food_beef_jerky.jpg in Resources */ = {isa = PBXBuildFile; fileRef = CC221B1D98B156850CAC04D1 /* food_beef_jerky.jpg */; };
 		D004FF5390320B75015A4D4F /* TrainingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACAA1838F7FC288B4B569BCD /* TrainingView.swift */; };
@@ -392,6 +393,7 @@
 		1CA61C5D5DBAFA1B05D03C73 /* food_blueberry.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_blueberry.jpg; sourceTree = "<group>"; };
 		20BF61ED616DE6EF6A42E485 /* ff_mac_and_cheese.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = ff_mac_and_cheese.jpg; sourceTree = "<group>"; };
 		210382F123CA651D162C7407 /* Records.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Records.swift; sourceTree = "<group>"; };
+		23AFC63E8159E7315BD6C581 /* RingPaletteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingPaletteView.swift; sourceTree = "<group>"; };
 		2460587B15E289A554BA6592 /* ExerciseLibraryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLibraryViews.swift; sourceTree = "<group>"; };
 		24665B76F13D96B85D66F3B1 /* food_popcorn.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_popcorn.jpg; sourceTree = "<group>"; };
 		26DB18E13F4D10362275607A /* food_baijiu.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_baijiu.jpg; sourceTree = "<group>"; };
@@ -1036,6 +1038,7 @@
 				92729C693F7043374AF384A4 /* BodyMapView.swift */,
 				9705F06ADF9495FB54E12751 /* CalendarComponents.swift */,
 				B749A84B381E10193F32DC4E /* CalendarView.swift */,
+				23AFC63E8159E7315BD6C581 /* RingPaletteView.swift */,
 				5117016AF4612F0487E7B24C /* SummaryParts.swift */,
 			);
 			path = Calendar;
@@ -1519,6 +1522,7 @@
 				5712765AE75CD56B6689F122 /* Records.swift in Sources */,
 				3C8D1F268DBEFCBE94BD15D3 /* RestaurantMenus.swift in Sources */,
 				6F505678E538A03C0B3D89B9 /* RestaurantViews.swift in Sources */,
+				C9D2262B0422CA03AC1F8E65 /* RingPaletteView.swift in Sources */,
 				0A1C00442837298D1769E096 /* SessionStore.swift in Sources */,
 				D145D95C0CC6F7C4FCBF376B /* SessionViews.swift in Sources */,
 				9B7B4F0E5F9F67682F1615A1 /* StatsEngine.swift in Sources */,

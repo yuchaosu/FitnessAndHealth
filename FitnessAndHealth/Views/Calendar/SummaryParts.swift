@@ -18,7 +18,7 @@ struct DaySummaryView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         ringStat("运动", "\(Int(data.burned)) / \(Int(engine.exerciseGoal)) 千卡", exP, .exerciseRing)
                         ringStat("饮食", "\(Int(data.intake.calories)) / \(Int(engine.targets.calories)) 千卡", dietP,
-                                 dietP > 1 ? .overflow : .mint1)
+                                 dietP > 1 ? .overflow : .dietRing)
                         Text(verdict(exP, dietP)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -326,7 +326,7 @@ struct IntakeChart: View {
             Chart {
                 ForEach(points) { p in
                     BarMark(x: .value("日期", p.date, unit: kind == .year ? .month : .day), y: .value("千卡", p.value))
-                        .foregroundStyle(p.value > target * 1.1 ? Color.overflow : (p.value < target * 0.9 ? Color.carbsColor : Color.mint1))
+                        .foregroundStyle(p.value > target * 1.1 ? Color.overflow : (p.value < target * 0.9 ? RingPalette.current.dietLow : Color.dietRing))
                 }
                 RuleMark(y: .value("目标", target))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
