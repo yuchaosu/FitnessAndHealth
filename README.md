@@ -11,7 +11,7 @@
 [![HealthKit](https://img.shields.io/badge/HealthKit-sync-FF2D55?logo=apple&logoColor=white)](https://developer.apple.com/health-fitness/)
 [![Xcode](https://img.shields.io/badge/Xcode-27.2-147EFB?logo=xcode&logoColor=white)](https://developer.apple.com/xcode/)
 <br>
-[![Tests](https://img.shields.io/badge/tests-36%20passed-brightgreen?logo=xcode&logoColor=white)](#测试)
+[![Tests](https://github.com/yuchaosu/FitnessAndHealth/actions/workflows/tests.yml/badge.svg)](https://github.com/yuchaosu/FitnessAndHealth/actions/workflows/tests.yml)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)](#工程信息)
 [![Offline](https://img.shields.io/badge/data-on--device%20only-34C759)](#联网与隐私)
 [![LLM](https://img.shields.io/badge/LLM-optional%20(photo%20only)-8E8E93)](#拍照识别可选)
@@ -208,6 +208,8 @@ open FitnessAndHealth.xcodeproj
 - **实时预览**：打开带 `#Preview` 的文件（如 `CalendarView.swift`），按 ⌥⌘↩ 打开画布。预览使用内存中的演示数据。
 
 ### 测试
+
+每次推送到 `main` 或 `feature/**` 分支、以及每个 Pull Request，都会通过 [GitHub Actions](.github/workflows/tests.yml) 在 `xcode-27` 运行环境（Xcode 27.2，iPhone 18 Pro 模拟器 iOS 27.2）上自动运行全部测试，并检查 `FitnessAndHealth.xcodeproj` 与 `project.yml` 是否一致。本地运行：
 
 ```bash
 xcodebuild test -project FitnessAndHealth.xcodeproj -scheme FitnessAndHealth \

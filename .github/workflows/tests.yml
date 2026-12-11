@@ -1,0 +1,76 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 单元测试（iOS 模拟器）
+    # GitHub 托管的 Xcode 27 镜像（macOS 27，arm64）
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DESTINATION: platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 环境信息
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "iPhone 18 Pro " || true
+
+      - name: 检查工程文件与 project.yml 一致
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          if ! git diff --quiet -- FitnessAndHealth.xcodeproj; then
+            echo "::error::FitnessAndHealth.xcodeproj 与 project.yml 不一致，请在本地运行 xcodegen generate 后提交"
+            git diff --stat -- FitnessAndHealth.xcodeproj
+            exit 1
+          fi
+
+      - name: 构建并运行测试
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project FitnessAndHealth.xcodeproj \
+            -scheme FitnessAndHealth \
+            -destination "$DESTINATION" \
+            -derivedDataPath build \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild.log \
+            | grep -E "Test Case .* (passed|failed)|error:|warning: .*\.swift|Executed [0-9]+ tests|\*\* (TEST|BUILD) "
+
+      - name: 测试摘要
+        if: always()
+        run: |
+          {
+            echo "### 测试结果"
+            echo '```'
+            grep -E "Executed [0-9]+ tests|\*\* TEST" xcodebuild.log | tail -3 || echo "没有测试输出"
+            echo '```'
+            if grep -q "failed (" xcodebuild.log; then
+              echo "#### 失败的测试"
+              grep -E "Test Case .* failed" xcodebuild.log | sed 's/^/- /'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传测试结果
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            TestResults.xcresult
+            xcodebuild.log
+          retention-days: 7
