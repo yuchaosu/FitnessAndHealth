@@ -311,7 +311,15 @@ struct PlanDayDetailView: View {
             // 有氧/拉伸：一组，按计划时长
             return SessionExercise(exercise: ex, sets: [WorkoutSet(seconds: pe.durationMinutes * 60)])
         }
-        let s = WorkoutSession(title: day.title, exercises: exercises)
+        var list = exercises
+        if DeloadPlanner.isActive {
+            for i in list.indices where list[i].recordType == .weightReps || list[i].recordType == .reps {
+                let ex = ExerciseLibrary.named(list[i].name)
+                list[i].sets = DeloadPlanner.apply(list[i].sets,
+                                                        kgStep: ex.map { [.dumbbell, .kettlebell].contains($0.equipment) ? 1 : 2.5 } ?? 2.5)
+            }
+        }
+        let s = WorkoutSession(title: DeloadPlanner.isActive ? day.title + "（减量）" : day.title, exercises: list)
         context.insert(s)
         plan.completedDays.append(DayKey.string(from: date))
         session = s

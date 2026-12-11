@@ -26,6 +26,12 @@ struct WorkoutListView: View {
                 if WatchSync.shared.liveFromWatch != nil {
                     Section { WatchLiveBanner() }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                 }
+                Section { DeloadBanner(sessions: sessions, goal: profile.goal) }
+                Section {
+                    NavigationLink { BodyPartStatsView(sessions: sessions) } label: {
+                        WeeklyVolumeCard(sessions: sessions, goal: profile.goal)
+                    }
+                }
                 Section {
                     if let active = activeSession {
                         Button { openSession = active } label: {
@@ -57,6 +63,9 @@ struct WorkoutListView: View {
                     }
                     NavigationLink { ExerciseLibraryView(profile: profile) } label: {
                         Label("动作库", systemImage: "books.vertical")
+                    }
+                    NavigationLink { PersonalRecordsView() } label: {
+                        Label("个人纪录", systemImage: "trophy")
                     }
                     NavigationLink { BodyPartStatsView(sessions: sessions) } label: {
                         Label("部位训练统计", systemImage: "chart.bar.xaxis")

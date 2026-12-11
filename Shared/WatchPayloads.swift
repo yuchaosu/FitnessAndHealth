@@ -37,6 +37,7 @@ struct WatchSetDTO: Codable, Hashable, Identifiable, Sendable {
     var seconds: Double = 0
     var distanceKm: Double = 0
     var done = false
+    var rir: Int? = nil
 
     /// 容量（重量 × 次数），热身组和未完成的组不计
     var volume: Double { kind == .warmup || !done ? 0 : weight * Double(reps) }
@@ -72,6 +73,9 @@ struct WatchPlanExercise: Codable, Hashable, Identifiable, Sendable {
     var weightStep: Double = 2.5
     /// 训练方式（旧数据没有 = 常规组）
     var scheme: TrainingScheme? = nil
+    /// 个人纪录（手表上破纪录时提醒）
+    var recordWeight: Double? = nil
+    var record1RM: Double? = nil
     /// 力量增长建议（iPhone 按历史计算，只是建议）
     var adviceTitle: String? = nil
     var adviceReason: String? = nil
@@ -87,7 +91,7 @@ struct WatchPlanExercise: Codable, Hashable, Identifiable, Sendable {
     func initialSets(previous: [WatchSetDTO]) -> [WatchSetDTO] {
         // 非常规训练方式：按上次成绩估算 1RM，预测目标次数下的重量再生成各组（之后可以改）
         if let scheme, scheme != .straight, recordType == .weightReps, sets > 0 {
-            let e1 = TrainingScheme.e1RM(previous.filter { $0.kind == .working }.map { ($0.weight, $0.reps) })
+            let e1 = TrainingScheme.e1RM(previous.filter { $0.kind == .working }.map { ($0.weight, $0.reps + ($0.rir ?? 0)) })
             let unit = WeightUnit.current
             let step = unit.coarseStep(kgStep: weightStep)
             let round: (Double) -> Double = { kg in unit.kgFromInput((unit.fromKg(kg) / step).rounded() * step) }
@@ -161,6 +165,8 @@ struct WatchPlanPayload: Codable, Sendable {
     var previousSets: [String: [WatchSetDTO]]
     /// iPhone 上选择的重量单位（旧版本没有，按公斤）
     var weightUnit: WeightUnit? = nil
+    /// 减量周进行中
+    var deload: Bool? = nil
 
     var sortedDays: [WatchPlanDay] { days.sorted { $0.weekdayIndex < $1.weekdayIndex } }
 }

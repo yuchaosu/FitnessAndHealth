@@ -58,7 +58,7 @@ enum ProgressionAdvisor {
         guard !working.isEmpty else { return nil }
         let top = working.map(\.weight).max() ?? 0
         let atTop = working.filter { abs($0.weight - top) < 0.01 }.map(\.reps)
-        let e1rm = working.map { $0.weight * (1 + Double($0.reps) / 30) }.max() ?? 0
+        let e1rm = working.map { $0.weight * (1 + Double($0.reps + ($0.rir ?? 0)) / 30) }.max() ?? 0
         return SessionStat(topWeight: top, repsAtTop: atTop, workingSets: working.count, best1RM: e1rm)
     }
 

@@ -61,6 +61,11 @@ struct DietView: View {
                         HStack {
                             Label(m.title, systemImage: m.symbol)
                             Spacer()
+                            if ProteinPlan.countsPerMeal(m) && !items.isEmpty {
+                                let p = items.reduce(0) { $0 + $1.protein }
+                                let goal = ProteinPlan.perMeal(weightKg: profile.weightKg)
+                                Text("蛋白 \(Int(p))/\(Int(goal)) g").foregroundStyle(p >= goal ? Color.green : Color.orange)
+                            }
                             if !items.isEmpty { Text("\(Int(items.reduce(0) { $0 + $1.calories })) 千卡") }
                         }
                     }

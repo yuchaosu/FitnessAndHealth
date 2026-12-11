@@ -11,7 +11,9 @@ struct ZiLvApp: App {
     private let container: ModelContainer = {
         let schema = Schema([UserProfile.self, FoodEntry.self, WorkoutRecord.self,
                              WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self,
-                             OutdoorRoute.self])
+                             OutdoorRoute.self, BodyMeasurement.self])
+        // 上次在「备份与导出」里选择了恢复：打开数据库之前替换
+        BackupService.applyPendingRestoreIfNeeded()
         do { return try ModelContainer(for: schema) } catch { fatalError("无法打开数据库：\(error)") }
     }()
 
@@ -38,7 +40,11 @@ struct ZiLvApp: App {
             if phase == .active {
                 WatchSync.shared.pushPlan(context: container.mainContext)
                 // 预测会随时间和记录变化：每次回到前台重新排定经期提醒
-                Task { await CycleReminders.reschedule(container.mainContext) }
+                Task {
+                    await CycleReminders.reschedule(container.mainContext)
+                    await ProteinPlan.reschedule(container.mainContext)
+                    WatchSync.shared.pushToday()
+                }
             }
         }
     }
