@@ -108,7 +108,8 @@ enum CalorieCalculator {
 
     static func targetPlan(for profile: UserProfile) -> TargetPlan {
         let body = profile.body
-        let baseline = dailyBaseline(body, activity: profile.activity)
+        // 开启「按实测校准」时，用饮食记录和体重趋势推算的日常消耗
+        let baseline = WeightTrend.calibratedBaseline(formula: dailyBaseline(body, activity: profile.activity), bmr: bmr(body))
         let floor = max(bmr(body), profile.sex == .male ? 1500 : 1200)
         let goal = profile.goal
         let rate = goal.rateOptions.contains(profile.weeklyRateKg) ? profile.weeklyRateKg : goal.defaultRate

@@ -10,7 +10,7 @@ struct ZiLvApp: App {
     // （显式创建容器，以便手表同步在后台收到训练时也能写入）
     private let container: ModelContainer = {
         let schema = Schema([UserProfile.self, FoodEntry.self, WorkoutRecord.self,
-                             WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self])
+                             WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self, BodyMeasurement.self])
         do { return try ModelContainer(for: schema) } catch { fatalError("无法打开数据库：\(error)") }
     }()
 
@@ -37,7 +37,10 @@ struct ZiLvApp: App {
             if phase == .active {
                 WatchSync.shared.pushPlan(context: container.mainContext)
                 // 预测会随时间和记录变化：每次回到前台重新排定经期提醒
-                Task { await CycleReminders.reschedule(container.mainContext) }
+                Task {
+                    await CycleReminders.reschedule(container.mainContext)
+                    await ProteinPlan.reschedule(container.mainContext)
+                }
             }
         }
     }
