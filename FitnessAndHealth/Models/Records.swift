@@ -83,6 +83,11 @@ final class FoodEntry {
     var note: String
     /// 写入"健康"后对应样本的 UUID，删除时一并从"健康"移除
     var healthSampleIDs: [String]
+    /// 食材明细（规则化），可编辑；旧记录为空
+    var ingredientsData: Data? = nil
+    /// 来自某一锅菜时，吃了几份
+    var portion: Double = 0
+    var batch: RecipeBatch? = nil
 
     init(date: Date = .now, meal: MealType, name: String, grams: Double,
          calories: Double, protein: Double, carbs: Double, fat: Double,
@@ -105,6 +110,25 @@ final class FoodEntry {
         set { mealRaw = newValue.rawValue }
     }
     var source: FoodSource { FoodSource(rawValue: sourceRaw) ?? .manual }
+
+    var ingredients: [Ingredient] {
+        get { Ingredient.decode(ingredientsData) }
+        set {
+            ingredientsData = Ingredient.encode(newValue)
+            let n = newValue.totalNutrition
+            grams = newValue.totalGrams
+            calories = n.calories; protein = n.protein; carbs = n.carbs; fat = n.fat
+        }
+    }
+
+    /// 由食材明细创建一条饮食记录
+    convenience init(date: Date, meal: MealType, name: String, ingredients: [Ingredient],
+                     source: FoodSource, note: String = "") {
+        let n = ingredients.totalNutrition
+        self.init(date: date, meal: meal, name: name, grams: ingredients.totalGrams, calories: n.calories,
+                  protein: n.protein, carbs: n.carbs, fat: n.fat, source: source, note: note)
+        self.ingredientsData = Ingredient.encode(ingredients)
+    }
 }
 
 @Model
@@ -123,6 +147,12 @@ final class WorkoutRecord {
     /// 从"健康"导入的体能训练 UUID，或本 App 写入"健康"后的 UUID
     var healthWorkoutID: String?
     var importedFromHealth: Bool
+    /// 自定义动作的目标肌群（Muscle.rawValue）；内置动作为空，按动作名查表
+    var musclesRaw: [String] = []
+    /// 用户手动改过消耗时为 true，之后编辑时长等不再自动重算
+    var caloriesEdited: Bool = false
+    /// 由一次训练（WorkoutSession）生成时，对应会话的 uid
+    var sessionUID: String? = nil
 
     init(date: Date = .now, exerciseName: String, category: ExerciseCategory,
          durationMinutes: Double, met: Double, calories: Double,

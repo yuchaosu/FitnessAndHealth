@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 enum AddFoodMode: String, Identifiable {
-    case search, photo, recipe, manual
+    case search, photo, recipe, label, manual
     var id: String { rawValue }
 }
 
@@ -79,18 +79,28 @@ struct DietView: View {
                 switch mode {
                 case .search: FoodSearchView(meal: meal, date: logDate)
                 case .photo: PhotoFoodView(meal: meal, date: logDate)
-                case .recipe: RecipeEstimateView(meal: meal, date: logDate)
+                case .recipe: RecipeListView(meal: meal, date: logDate)
+                case .label: NutritionLabelScanView { food in addCustom(food, logDate) }
                 case .manual: ManualFoodView(meal: meal, date: logDate)
                 }
             }
         }
     }
 
+    private func addCustom(_ food: CustomFood, _ date: Date) {
+        let i = food.ingredient()
+        RecordStore.addFood(FoodEntry(date: date, meal: meal, name: i.displayName, ingredients: [i], source: .database),
+                            context: context, health: health)
+    }
+
     @ViewBuilder
     private func addButtons(for m: MealType) -> some View {
         Button { meal = m; mode = .search } label: { Label("搜索食物库", systemImage: "magnifyingglass") }
-        Button { meal = m; mode = .photo } label: { Label("拍照识别", systemImage: "camera") }
-        Button { meal = m; mode = .recipe } label: { Label("菜谱 / 配料估算", systemImage: "list.bullet.clipboard") }
+        Button { meal = m; mode = .recipe } label: { Label("自制菜谱", systemImage: "frying.pan") }
+        Button { meal = m; mode = .label } label: { Label("成品（拍营养成分表）", systemImage: "doc.text.viewfinder") }
+        if FoodAIAnalyzer.isConfigured {
+            Button { meal = m; mode = .photo } label: { Label("拍照识别（AI）", systemImage: "camera") }
+        }
         Button { meal = m; mode = .manual } label: { Label("手动输入", systemImage: "square.and.pencil") }
     }
 }
@@ -111,6 +121,7 @@ struct FoodEntryRow: View {
 
 struct FoodEntryEditView: View {
     @Bindable var entry: FoodEntry
+    @State private var ingredients: [Ingredient] = []
 
     var body: some View {
         Form {
@@ -120,13 +131,21 @@ struct FoodEntryEditView: View {
                     ForEach(MealType.allCases) { Text($0.title).tag($0) }
                 }
                 DatePicker("时间", selection: $entry.date)
-            }
-            Section {
-                Stepper(value: Binding(get: { entry.grams }, set: { scale(to: $0) }), in: 1...5000, step: 10) {
-                    LabeledContent("重量", value: "\(Int(entry.grams)) g")
+                if let b = entry.batch, let r = b.recipe {
+                    LabeledContent("来自", value: "\(r.name) · \(b.cookedAt.formatted(.dateTime.month().day().locale(.zhCN)))那锅")
                 }
-            } footer: {
-                Text("调整重量会按比例换算热量和营养素。")
+            }
+            if entry.ingredientsData != nil {
+                IngredientListEditor(ingredients: $ingredients, title: "吃的食材")
+                    .onChange(of: ingredients) { _, new in entry.ingredients = new }
+            } else {
+                Section {
+                    Stepper(value: Binding(get: { entry.grams }, set: { scale(to: $0) }), in: 1...5000, step: 10) {
+                        LabeledContent("重量", value: "\(Int(entry.grams)) g")
+                    }
+                } footer: {
+                    Text("调整重量会按比例换算热量和营养素。")
+                }
             }
             Section("营养") {
                 LabeledContent("热量", value: "\(Int(entry.calories)) 千卡")
@@ -140,6 +159,7 @@ struct FoodEntryEditView: View {
         }
         .navigationTitle("编辑")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { ingredients = entry.ingredients }
     }
 
     private func scale(to grams: Double) {

@@ -5,96 +5,53 @@ struct FoodSearchView: View {
     @State var meal: MealType
     let date: Date
     @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
-    @State private var selected: FoodItem?
+    @State private var picked: Ingredient?
+    @State private var saved = false
 
     var body: some View {
-        NavigationStack {
-            List(FoodDatabase.search(query)) { item in
-                Button { selected = item } label: {
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(item.name).foregroundStyle(.primary)
-                            Text("1\(item.servingUnit) ≈ \(Int(item.servingGrams)) g").font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text("\(Int(item.kcal)) 千卡/100g").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    }
-                }
+        FoodPickerView(dismissOnPick: false) { picked = $0 }
+            .sheet(item: $picked, onDismiss: { if saved { dismiss() } }) { i in
+                FoodAmountView(ingredient: i, meal: meal, date: date) { saved = true }
+                    .presentationDetents([.medium, .large])
             }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "米饭、鸡胸肉、拿铁…")
-            .overlay {
-                if FoodDatabase.search(query).isEmpty {
-                    ContentUnavailableView("没找到\"\(query)\"", systemImage: "magnifyingglass",
-                                           description: Text("可以试试「拍照识别」或「手动输入」"))
-                }
-            }
-            .navigationTitle("添加\(meal.title)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
-            .sheet(item: $selected) { item in
-                FoodAmountView(item: item, meal: meal, date: date) { dismiss() }
-                    .presentationDetents([.medium])
-            }
-        }
     }
 }
 
+/// 记录单个食物：选状态、数量和单位
 struct FoodAmountView: View {
-    let item: FoodItem
+    @State var ingredient: Ingredient
     @State var meal: MealType
     let date: Date
-    var onSaved: () -> Void
+    var onSaved: () -> Void = {}
     @Environment(\.modelContext) private var context
     @Environment(HealthKitManager.self) private var health
     @Environment(\.dismiss) private var dismiss
-    @State private var useServings = true
-    @State private var servings: Double = 1
-    @State private var grams: Double = 100
-
-    private var totalGrams: Double { useServings ? servings * item.servingGrams : grams }
 
     var body: some View {
-        let n = item.nutrition(grams: totalGrams)
         NavigationStack {
             Form {
                 Picker("餐次", selection: $meal) {
                     ForEach(MealType.allCases) { Text($0.title).tag($0) }
                 }
-                Picker("单位", selection: $useServings) {
-                    Text("按\(item.servingUnit)").tag(true)
-                    Text("按克").tag(false)
-                }
-                .pickerStyle(.segmented)
-                if useServings {
-                    Stepper(value: $servings, in: 0.5...20, step: 0.5) {
-                        LabeledContent("\(servings.cleanString) \(item.servingUnit)", value: "\(Int(totalGrams)) g")
-                    }
-                } else {
-                    Stepper(value: $grams, in: 5...3000, step: 10) {
-                        HStack {
-                            TextField("克", value: $grams, format: .number).keyboardType(.decimalPad).frame(width: 80)
-                            Text("g")
-                        }
-                    }
-                }
+                Section { IngredientRow(item: $ingredient) }
                 Section {
-                    LabeledContent("热量", value: "\(Int(n.calories)) 千卡")
-                    NutritionLine(n: n)
+                    LabeledContent("热量", value: "\(Int(ingredient.nutrition.calories)) 千卡")
+                    NutritionLine(n: ingredient.nutrition)
                 }
             }
-            .navigationTitle(item.name)
+            .navigationTitle(ingredient.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
-                        let entry = FoodEntry(date: date, meal: meal, name: item.name, grams: totalGrams,
-                                              calories: n.calories, protein: n.protein, carbs: n.carbs, fat: n.fat,
-                                              source: .database)
+                        let entry = FoodEntry(date: date, meal: meal, name: ingredient.displayName,
+                                              ingredients: [ingredient], source: .database)
                         RecordStore.addFood(entry, context: context, health: health)
-                        dismiss()
                         onSaved()
+                        dismiss()
                     }
+                    .disabled(ingredient.grams <= 0)
                 }
             }
         }

@@ -1,0 +1,155 @@
+import Foundation
+import SwiftData
+
+enum IngredientSource: String, Codable {
+    case database, custom, photoAI, label, barcode
+}
+
+/// 规则化的食材条目：食材 + 状态 + 数量 + 单位
+struct Ingredient: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var name: String
+    /// 状态，如"水煮"、"去皮·熟"；空字符串表示无区分
+    var variant: String
+    var amount: Double
+    /// "g" 或份量单位（颗、个、碗…）
+    var unit: String
+    /// 1 个单位对应的可食部克数
+    var unitGrams: Double
+    var per100: Per100
+    var source: IngredientSource
+
+    var grams: Double { unit == "g" ? amount : amount * unitGrams }
+    var nutrition: Nutrition { per100.nutrition(grams: grams) }
+    var displayName: String { variant.isEmpty ? name : "\(name)·\(variant)" }
+    var amountText: String { unit == "g" ? "\(amount.cleanString) g" : "\(amount.cleanString) \(unit)" }
+
+    /// 换单位时保持克数不变
+    mutating func switchUnit(to newUnit: String) {
+        guard newUnit != unit else { return }
+        let g = grams
+        unit = newUnit
+        amount = newUnit == "g" ? g.rounded() : ((g / max(unitGrams, 1)) * 10).rounded() / 10
+    }
+
+    /// 按比例缩放（吃了一锅中的一部分）
+    func scaled(_ k: Double) -> Ingredient {
+        var c = self
+        c.amount = (amount * k * 10).rounded() / 10
+        return c
+    }
+
+    static func encode(_ list: [Ingredient]) -> Data { (try? JSONEncoder().encode(list)) ?? Data() }
+    static func decode(_ data: Data?) -> [Ingredient] {
+        guard let data, !data.isEmpty else { return [] }
+        return (try? JSONDecoder().decode([Ingredient].self, from: data)) ?? []
+    }
+}
+
+extension Array where Element == Ingredient {
+    var totalNutrition: Nutrition { reduce(Nutrition()) { $0 + $1.nutrition } }
+    var totalGrams: Double { reduce(0) { $0 + $1.grams } }
+}
+
+/// 用户自建食物：成品（扫营养成分表/条码）或库里没有的食材
+@Model
+final class CustomFood {
+    var name: String
+    var variant: String
+    var brand: String
+    var barcode: String
+    var kcal: Double
+    var protein: Double
+    var carbs: Double
+    var fat: Double
+    /// 每 100 g 的钠（毫克）与糖（克），成分表提供时记录；-1 表示未知
+    var sodiumMg: Double
+    var sugar: Double
+    var unit: String
+    var unitGrams: Double
+    var sourceRaw: String
+    var createdAt: Date
+
+    init(name: String, variant: String = "", brand: String = "", barcode: String = "",
+         per100: Per100, sodiumMg: Double = -1, sugar: Double = -1,
+         unit: String = "份", unitGrams: Double = 100, source: IngredientSource = .custom) {
+        self.name = name
+        self.variant = variant
+        self.brand = brand
+        self.barcode = barcode
+        self.kcal = per100.kcal
+        self.protein = per100.protein
+        self.carbs = per100.carbs
+        self.fat = per100.fat
+        self.sodiumMg = sodiumMg
+        self.sugar = sugar
+        self.unit = unit
+        self.unitGrams = unitGrams
+        self.sourceRaw = source.rawValue
+        self.createdAt = .now
+    }
+
+    var per100: Per100 { Per100(kcal: kcal, protein: protein, carbs: carbs, fat: fat) }
+    var source: IngredientSource { IngredientSource(rawValue: sourceRaw) ?? .custom }
+    var displayName: String { brand.isEmpty ? name : "\(brand) \(name)" }
+
+    func ingredient(amount: Double = 1) -> Ingredient {
+        Ingredient(name: displayName, variant: variant, amount: amount, unit: unit, unitGrams: unitGrams,
+                   per100: per100, source: source)
+    }
+}
+
+/// 自定义菜谱：保存的是"最近一次"的食材组合，下次做饭时自动带出
+@Model
+final class Recipe {
+    var name: String
+    var createdAt: Date
+    var updatedAt: Date
+    var ingredientsData: Data
+    var servings: Double
+    @Relationship(deleteRule: .cascade, inverse: \RecipeBatch.recipe)
+    var batches: [RecipeBatch] = []
+
+    init(name: String, ingredients: [Ingredient], servings: Double) {
+        self.name = name
+        self.createdAt = .now
+        self.updatedAt = .now
+        self.ingredientsData = Ingredient.encode(ingredients)
+        self.servings = servings
+    }
+
+    var ingredients: [Ingredient] {
+        get { Ingredient.decode(ingredientsData) }
+        set { ingredientsData = Ingredient.encode(newValue) }
+    }
+    var sortedBatches: [RecipeBatch] { batches.sorted { $0.cookedAt > $1.cookedAt } }
+}
+
+/// 一次实际做饭（一锅）。同一锅可以分多顿吃完，每顿对应一条 FoodEntry
+@Model
+final class RecipeBatch {
+    var cookedAt: Date
+    var ingredientsData: Data
+    var servings: Double
+    /// 熟重（整锅称重，克），0 表示没称
+    var cookedWeight: Double
+    var recipe: Recipe?
+    @Relationship(deleteRule: .nullify, inverse: \FoodEntry.batch)
+    var entries: [FoodEntry] = []
+
+    init(ingredients: [Ingredient], servings: Double, cookedWeight: Double = 0, cookedAt: Date = .now) {
+        self.cookedAt = cookedAt
+        self.ingredientsData = Ingredient.encode(ingredients)
+        self.servings = servings
+        self.cookedWeight = cookedWeight
+    }
+
+    var ingredients: [Ingredient] {
+        get { Ingredient.decode(ingredientsData) }
+        set { ingredientsData = Ingredient.encode(newValue) }
+    }
+    var total: Nutrition { ingredients.totalNutrition }
+    var perServing: Nutrition { total.scaled(1 / max(servings, 0.5)) }
+    var portionsEaten: Double { entries.reduce(0) { $0 + $1.portion } }
+    var portionsLeft: Double { max(0, servings - portionsEaten) }
+}
