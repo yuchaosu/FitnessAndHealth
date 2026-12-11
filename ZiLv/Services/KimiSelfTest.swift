@@ -69,6 +69,15 @@ enum KimiSelfTest {
                 say("3 拍照识别【\(name)】失败：\(error.localizedDescription)")
             }
         }
+        // 4. 动作分析（新动作）
+        do {
+            let r = try await ExerciseAIAnalyzer.analyze(name: "保加利亚分腿蹲", existing: nil)
+            say("4 动作分析【保加利亚分腿蹲】→ \(r.bodyPart.title) · \(r.equipment.title) · \(r.recordType.title) · MET \(r.met.cleanString) · 肌群 \(r.muscles.map(\.title).joined(separator: "、"))：\(lastUsage())")
+            say("   要领：" + r.steps.joined(separator: " / "))
+            say("   注意：" + r.cautions.joined(separator: " / "))
+        } catch {
+            say("4 动作分析失败：\(error.localizedDescription)")
+        }
         let m = KimiUsage.thisMonth()
         say("完成。本月累计 \(m.calls) 次，输入 \(m.prompt)，输出 \(m.completion)（思考 \(m.reasoning)）")
     }

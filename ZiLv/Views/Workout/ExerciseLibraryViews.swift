@@ -39,8 +39,10 @@ struct ExerciseLibraryView: View {
                         .onDelete { idx in for i in idx { if let c = mine[i].custom { context.delete(c) } } }
                 }
             }
+            let overridden = Set(customs.map(\.name))
             ForEach(BodyPart.allCases) { p in
-                let items = ExerciseLibrary.byPart(p).filter(matches)
+                // 自己修改过的内置动作只在「我的动作」里显示修改版
+                let items = ExerciseLibrary.byPart(p).filter { matches($0) && !overridden.contains($0.name) }
                 if !items.isEmpty {
                     Section("\(p.title)（\(items.count)）") { ForEach(items) { row($0) } }
                 }
@@ -123,7 +125,7 @@ struct ExerciseDetailView: View {
         let guide = ExerciseGuides.guide(for: exercise.name)
         List {
             Section {
-                if let guide { Text(guide.summary) }
+                if let guide, exercise.custom == nil { Text(guide.summary) }
                 LabeledContent("部位", value: exercise.bodyPart.title)
                 if exercise.equipment != .none { LabeledContent("器械", value: exercise.equipment.title) }
                 LabeledContent("记录方式", value: exercise.recordType.title)
@@ -136,7 +138,7 @@ struct ExerciseDetailView: View {
                     BodyMapView(muscles: Dictionary(uniqueKeysWithValues: exercise.muscles.enumerated().map { ($1, $0 == 0 ? 1.6 : 0.8) }))
                 }
             }
-            if let guide {
+            if let guide, exercise.custom == nil {
                 listSection("动作要领", guide.steps, numbered: true, icon: nil, color: .primary)
                 listSection("注意事项", guide.cautions, numbered: false, icon: "exclamationmark.triangle.fill", color: .orange)
                 listSection("常见错误", guide.mistakes, numbered: false, icon: "xmark.circle", color: .red)
@@ -158,10 +160,11 @@ struct ExerciseDetailView: View {
             }
         }
         .navigationTitle(exercise.name)
-        .toolbar {
-            if exercise.custom != nil { Button("编辑") { editing = true } }
+        .toolbar { Button("编辑") { editing = true } }
+        .sheet(isPresented: $editing) {
+            // 内置动作：以内置内容为底稿，保存后作为「我的动作」替换内置版本
+            CustomExerciseFormView(existing: exercise.custom, prefill: exercise.custom == nil ? exercise : nil)
         }
-        .sheet(isPresented: $editing) { CustomExerciseFormView(existing: exercise.custom) }
         .sheet(isPresented: $logging) {
             NavigationStack { WorkoutLogView(exercise: exercise, profile: profile) { logging = false } }
         }
@@ -189,6 +192,8 @@ struct ExerciseDetailView: View {
 
 struct CustomExerciseFormView: View {
     let existing: CustomExercise?
+    /// 编辑内置动作时的底稿
+    var prefill: Exercise? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @State private var name = ""
@@ -199,10 +204,30 @@ struct CustomExerciseFormView: View {
     @State private var part: BodyPart = .chest
     @State private var equipment: Equipment = .dumbbell
     @State private var recordType: RecordType = .weightReps
+    @State private var analyzing = false
+    @State private var aiMessage: String?
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button {
+                        Task { await analyze() }
+                    } label: {
+                        HStack {
+                            Label(existing == nil && prefill == nil ? "用 Kimi 分析这个动作" : "用 Kimi 更新要点", systemImage: "sparkles")
+                            if analyzing { Spacer(); ProgressView() }
+                        }
+                    }
+                    .disabled(analyzing || !FoodAIAnalyzer.isConfigured || name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    if let aiMessage {
+                        Text(aiMessage).font(.footnote).foregroundStyle(.secondary)
+                    } else if !FoodAIAnalyzer.isConfigured {
+                        Text("在「我的 → AI 设置」填写 Kimi Key 后可用。").font(.footnote).foregroundStyle(.secondary)
+                    }
+                } footer: {
+                    Text("先填动作名称。分析结果会填进下面的表单，检查后再保存。")
+                }
                 Section {
                     TextField("动作名称", text: $name)
                     Picker("部位", selection: $part) {
@@ -214,7 +239,7 @@ struct CustomExerciseFormView: View {
                     Picker("记录方式", selection: $recordType) {
                         ForEach(RecordType.allCases) { Text($0.title).tag($0) }
                     }
-                    Stepper(value: $met, in: 1...20, step: 0.5) { LabeledContent("强度 MET", value: met.cleanString) }
+                    NumberField(title: "强度 MET", value: $met, unit: "", fractionDigits: 1, range: 1...20)
                 } footer: {
                     Text("MET 参考：散步 3、快走 4.3、力量训练 3.5-6、慢跑 7、跑步 10、跳绳 11。")
                 }
@@ -234,9 +259,17 @@ struct CustomExerciseFormView: View {
                     }
                 } header: { Text("目标肌群") } footer: { Text("第一个选中的为主要肌群。") }
                 Section("动作要领") { TextEditor(text: $steps).frame(minHeight: 80) }
-                Section("注意事项") { TextEditor(text: $cautions).frame(minHeight: 80) }
+                Section {
+                    TextEditor(text: $cautions).frame(minHeight: 80)
+                } header: {
+                    Text("注意事项")
+                } footer: {
+                    if prefill != nil {
+                        Text("保存后，这个动作在你的动作库里会替换为你修改的版本；在「我的动作」里删除它即可恢复内置版本。")
+                    }
+                }
             }
-            .navigationTitle(existing == nil ? "新建动作" : "编辑动作")
+            .navigationTitle(existing == nil && prefill == nil ? "新建动作" : "编辑动作")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
@@ -245,12 +278,48 @@ struct CustomExerciseFormView: View {
                 }
             }
             .onAppear {
-                guard let e = existing else { return }
-                name = e.name; met = e.met; muscles = e.muscles
-                steps = e.steps; cautions = e.cautions
-                part = e.bodyPart; equipment = e.equipment; recordType = e.recordType
+                if let e = existing {
+                    name = e.name; met = e.met; muscles = e.muscles
+                    steps = e.steps; cautions = e.cautions
+                    part = e.bodyPart; equipment = e.equipment; recordType = e.recordType
+                } else if let e = prefill {
+                    name = e.name; met = e.met; muscles = e.muscles
+                    part = e.bodyPart; equipment = e.equipment; recordType = e.recordType
+                    if let g = ExerciseGuides.guide(for: e.name) {
+                        steps = Self.numbered(g.steps)
+                        cautions = Self.bulleted(g.cautions, mistakes: g.mistakes)
+                    }
+                }
             }
         }
+    }
+
+    private func analyze() async {
+        analyzing = true
+        aiMessage = nil
+        defer { analyzing = false }
+        let existingText = [steps.isEmpty ? nil : "动作要领：\n\(steps)", cautions.isEmpty ? nil : "注意事项：\n\(cautions)"]
+            .compactMap { $0 }.joined(separator: "\n")
+        do {
+            let r = try await ExerciseAIAnalyzer.analyze(name: name.trimmingCharacters(in: .whitespaces), existing: existingText)
+            part = r.bodyPart; equipment = r.equipment; recordType = r.recordType; met = r.met
+            if !r.muscles.isEmpty { muscles = r.muscles }
+            if !r.steps.isEmpty { steps = (r.summary.isEmpty ? "" : r.summary + "\n") + Self.numbered(r.steps) }
+            if !r.cautions.isEmpty || !r.mistakes.isEmpty { cautions = Self.bulleted(r.cautions, mistakes: r.mistakes) }
+            aiMessage = "已用 Kimi 分析，请检查下面的内容后保存。"
+        } catch {
+            aiMessage = "分析失败：\(error.localizedDescription)"
+        }
+    }
+
+    static func numbered(_ items: [String]) -> String {
+        items.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
+    }
+
+    static func bulleted(_ cautions: [String], mistakes: [String]) -> String {
+        var lines = cautions.map { "• \($0)" }
+        if !mistakes.isEmpty { lines.append("常见错误："); lines += mistakes.map { "• \($0)" } }
+        return lines.joined(separator: "\n")
     }
 
     private func save() {

@@ -136,3 +136,23 @@ final class AIIngredientOilTests: XCTestCase {
         XCTAssertEqual(noOil[0].variant, "煎（含油）")
     }
 }
+
+final class ExerciseAIAnalyzerTests: XCTestCase {
+    func testParseMapsEnumsAndCleansText() throws {
+        let json = #"{"body_part":"legs","equipment":"杠铃","record_type":"weightReps","met":30,"muscles":["quads","臀","glutes","unknown"],"summary":"下肢力量","steps":[" 站稳 ",""],"cautions":["膝盖与脚尖同向"],"mistakes":["塌腰"]}"#
+        let r = try ExerciseAIAnalyzer.parse(json)
+        XCTAssertEqual(r.bodyPart, .legs)
+        XCTAssertEqual(r.equipment, .barbell)          // 中文名也能识别
+        XCTAssertEqual(r.met, 20)                      // 超出范围被限制
+        XCTAssertEqual(r.muscles, [.quads, .glutes])   // 去重、忽略不认识的
+        XCTAssertEqual(r.steps, ["站稳"])
+        XCTAssertThrowsError(try ExerciseAIAnalyzer.parse("不是 JSON"))
+    }
+
+    func testPromptListsAllowedCodes() {
+        let p = ExerciseAIAnalyzer.systemPrompt
+        XCTAssertTrue(p.contains("quads=大腿前侧"))
+        XCTAssertTrue(p.contains("barbell=杠铃"))
+        XCTAssertTrue(ExerciseAIAnalyzer.userMessage(name: "保加利亚分腿蹲", existing: nil).contains("保加利亚分腿蹲"))
+    }
+}

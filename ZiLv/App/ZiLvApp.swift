@@ -103,7 +103,7 @@ struct MainTabView: View {
 #endif
 
 #if DEBUG
-/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label|restaurant|credits|palette|planday|profile|aisettings`（restaurant 可配 `-debugRestaurant mcdonalds|popeyes|fiveguys|canes`） 直接打开某个界面，便于截图检查
+/// 调试：启动参数 `-debugScreen session|library|recipe|food|cycle|label|restaurant|credits|palette|planday|profile|aisettings|exerciseedit`（restaurant 可配 `-debugRestaurant mcdonalds|popeyes|fiveguys|canes`） 直接打开某个界面，便于截图检查
 private struct DebugScreen: ViewModifier {
     let profile: UserProfile
     @State private var screen = UserDefaults.standard.string(forKey: "debugScreen")
@@ -156,6 +156,8 @@ private struct DebugScreen: ViewModifier {
                     // 没有进行中的训练时生成一场示例（部分组已完成），便于截图
                     Color.clear.onAppear { context.insert(Self.sampleSession()) }
                 }
+            case "exerciseedit":
+                CustomExerciseFormView(existing: nil, prefill: ExerciseLibrary.named("深蹲"))
             case "library":
                 NavigationStack { ExerciseDetailView(exercise: ExerciseLibrary.named("深蹲")!, profile: profile) }
             case "recipe":
