@@ -86,7 +86,7 @@ enum WatchPayloadMapper {
 @Observable
 final class WatchSync: NSObject, WCSessionDelegate {
     static let shared = WatchSync()
-    private static let log = Logger(subsystem: "com.ycsu.FitnessAndHealth", category: "WatchSync")
+    private static let log = Logger(subsystem: "com.ycsu.ZiLv", category: "WatchSync")
 
     /// 手表上已完成、但 iPhone 还没收到的训练（手表通过 applicationContext 告知，已和本地记录比对）
     private(set) var pendingFromWatch: [WatchPendingItem] = []

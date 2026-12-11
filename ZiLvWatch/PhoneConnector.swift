@@ -8,7 +8,7 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
     static let shared = PhoneConnector()
 
     private static let outboxKey = "watchOutboxByUID"
-    private static let log = Logger(subsystem: "com.ycsu.FitnessAndHealth.watchkitapp", category: "PhoneConnector")
+    private static let log = Logger(subsystem: "com.ycsu.ZiLv.watchkitapp", category: "PhoneConnector")
     private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
 
     /// 已经交给 transferUserInfo 排队的 uid（本次运行内只排队一次）

@@ -39,7 +39,7 @@ targets:
         NSMicrophoneUsageDescription: 录制训练视频时同时录音（杠铃轨迹分析只使用画面）。
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.ycsu.FitnessAndHealth
+        PRODUCT_BUNDLE_IDENTIFIER: com.ycsu.ZiLv
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -60,13 +60,13 @@ targets:
       properties:
         CFBundleDisplayName: 紫律
         WKApplication: true
-        WKCompanionAppBundleIdentifier: com.ycsu.FitnessAndHealth
+        WKCompanionAppBundleIdentifier: com.ycsu.ZiLv
         WKBackgroundModes: [workout-processing]
         NSHealthShareUsageDescription: 读取训练中的心率和活动能量，用于显示实时数据和训练总结。
         NSHealthUpdateUsageDescription: 将在手表上完成的力量训练保存到"健康"App。
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.ycsu.FitnessAndHealth.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: com.ycsu.ZiLv.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "4"
         CODE_SIGN_STYLE: Automatic
@@ -81,7 +81,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.ycsu.FitnessAndHealthTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.ycsu.ZiLvTests
 schemes:
   ZiLv:
     build:

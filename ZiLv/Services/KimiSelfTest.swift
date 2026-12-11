@@ -7,7 +7,7 @@ import os
 /// 查看：xcrun simctl spawn <设备> log show --predicate 'category == "KimiSelfTest"'
 @MainActor
 enum KimiSelfTest {
-    private static let log = Logger(subsystem: "com.ycsu.FitnessAndHealth", category: "KimiSelfTest")
+    private static let log = Logger(subsystem: "com.ycsu.ZiLv", category: "KimiSelfTest")
 
     static func runIfRequested() async {
         guard UserDefaults.standard.bool(forKey: "kimiSelfTest") else { return }
