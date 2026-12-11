@@ -86,6 +86,51 @@ final class CalculationTests: XCTestCase {
         XCTAssertEqual(r.sodiumMg ?? 0, 400, accuracy: 0.01)
     }
 
+    func testUSNutritionFactsParsing() {
+        let lines = ["Nutrition Facts", "8 servings per container", "Serving size 2/3 cup (55g)",
+                     "Amount per serving", "Calories 230", "% Daily Value*", "Total Fat 8g 10%",
+                     "Saturated Fat 1g 5%", "Trans Fat Og", "Cholesterol Omg 0%", "Sodium 160mg 7%",
+                     "Total Carbohydrate 37g 13%", "Dietary Fiber 4g 14%", "Total Sugars 12g",
+                     "Includes 10g Added Sugars 20%", "Protein 3g"]
+        let r = NutritionLabelParser.parse(lines: lines)
+        XCTAssertEqual(r.format, "美国 Nutrition Facts")
+        XCTAssertEqual(r.servingGrams, 55)
+        let k = 100.0 / 55
+        XCTAssertEqual(r.per100.kcal, 230 * k, accuracy: 0.5)
+        XCTAssertEqual(r.per100.fat, 8 * k, accuracy: 0.01)
+        XCTAssertEqual(r.per100.carbs, 37 * k, accuracy: 0.01)
+        XCTAssertEqual(r.per100.protein, 3 * k, accuracy: 0.01)
+        XCTAssertEqual(r.saturatedFat ?? -1, 1 * k, accuracy: 0.01)
+        XCTAssertEqual(r.transFat ?? -1, 0, accuracy: 0.01)
+        XCTAssertEqual(r.cholesterolMg ?? -1, 0, accuracy: 0.01)
+        XCTAssertEqual(r.sodiumMg ?? -1, 160 * k, accuracy: 0.01)
+        XCTAssertEqual(r.fiber ?? -1, 4 * k, accuracy: 0.01)
+        XCTAssertEqual(r.sugar ?? -1, 12 * k, accuracy: 0.01)
+        XCTAssertEqual(r.addedSugar ?? -1, 10 * k, accuracy: 0.01)
+    }
+
+    func testUSUnitsAndEnglishSearch() {
+        var steak = FoodDatabase.named("牛排")!.ingredient(amount: 8, inGrams: true)
+        steak.switchUnit(to: "g")
+        steak.amount = 226.8
+        steak.switchUnit(to: "oz")
+        XCTAssertEqual(steak.amount, 8, accuracy: 0.05)
+        XCTAssertEqual(FoodDatabase.search("Greek Yogurt").first?.name, "希腊酸奶")
+        XCTAssertEqual(FoodDatabase.bestMatch(for: "bagel")?.name, "贝果")
+        XCTAssertEqual(FoodDatabase.bestMatch(for: "chicken breast")?.name, "鸡胸肉")
+    }
+
+    func testMacroShareStandards() {
+        // 脂肪供能 45%：中美标准都偏高；蛋白质 25%：中国偏高（>20%），美国正常（10–35%）
+        let avg = Nutrition(calories: 2000, protein: 125, carbs: 75, fat: 100)
+        let china = DietAnalyzer.macroShareFindings(avg, standard: .china).map(\.title)
+        let us = DietAnalyzer.macroShareFindings(avg, standard: .us).map(\.title)
+        XCTAssertTrue(china.contains { $0.contains("脂肪") && $0.contains("偏高") })
+        XCTAssertTrue(china.contains { $0.contains("蛋白质") && $0.contains("偏高") })
+        XCTAssertTrue(us.contains { $0.contains("脂肪") && $0.contains("偏高") })
+        XCTAssertFalse(us.contains { $0.contains("蛋白质") })
+    }
+
     func testOpenFoodFactsParsing() throws {
         let json = #"{"status":1,"product":{"product_name":"Oat Milk","brands":"Oatly, X","serving_quantity":250,"nutriments":{"energy-kcal_100g":46,"proteins_100g":1,"carbohydrates_100g":6.6,"fat_100g":1.5,"sugars_100g":4,"sodium_100g":0.04}}}"#
         let r = try OpenFoodFacts.parse(Data(json.utf8), barcode: "123")

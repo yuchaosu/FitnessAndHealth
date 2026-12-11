@@ -69,7 +69,7 @@ struct IngredientRow: View {
                 Button { step(1) } label: { Image(systemName: "plus.circle") }.buttonStyle(.borderless)
                 Menu {
                     ForEach(units, id: \.self) { u in
-                        Button(u == "g" ? "克 (g)" : "\(u)（≈\(Int(item.unitGrams)) g）") { item.switchUnit(to: u) }
+                        Button(u == "g" ? "克 (g)" : "\(u)（≈\(item.gramsPerUnit(u).cleanStringOne) g）") { item.switchUnit(to: u) }
                     }
                 } label: {
                     HStack(spacing: 2) { Text(item.unit); Image(systemName: "chevron.up.chevron.down").font(.caption2) }
@@ -90,6 +90,9 @@ struct IngredientRow: View {
         let u = food.map { $0.unit(for: $0.variant(item.variant) ?? $0.defaultVariant) } ?? (item.unit == "g" ? nil : item.unit)
         if let u, u != "g" { list.append(u) }
         if item.unit != "g", !list.contains(item.unit) { list.append(item.unit) }
+        // 美制单位
+        for us in ["oz", "lb"] where !list.contains(us) { list.append(us) }
+        if ["杯", "罐", "盒", "瓶"].contains(u ?? ""), !list.contains("fl oz") { list.append("fl oz") }
         return list
     }
 
@@ -200,6 +203,7 @@ struct CustomFoodFormView: View {
     @State private var sugar: Double = -1
     @State private var unit = "份"
     @State private var unitGrams: Double = 100
+    @State private var extras = NutrientExtras()
 
     var body: some View {
         NavigationStack {
@@ -219,6 +223,15 @@ struct CustomFoodFormView: View {
                 } header: { Text("每 100 g / 100 mL") } footer: {
                     Text("成分表只有千焦时：千卡 = 千焦 ÷ 4.184。")
                 }
+                Section {
+                    num("饱和脂肪（g）", $extras.saturatedFat, optional: true)
+                    num("反式脂肪（g）", $extras.transFat, optional: true)
+                    num("胆固醇（mg）", $extras.cholesterolMg, optional: true)
+                    num("膳食纤维（g）", $extras.fiber, optional: true)
+                    num("添加糖（g）", $extras.addedSugar, optional: true)
+                } header: { Text("更多营养素（每 100 g，可选）") } footer: {
+                    Text("用于美国 FDA %DV 分析；美国标签按每份标注，请先换算或直接拍照识别。")
+                }
                 Section("份量") {
                     TextField("单位（如：根、袋、瓶）", text: $unit)
                     num("1 \(unit.isEmpty ? "份" : unit) = 克", $unitGrams)
@@ -226,7 +239,7 @@ struct CustomFoodFormView: View {
                 if kcal > 0 {
                     Section("成分分析") {
                         LabelAnalysisView(per100: Per100(kcal: kcal, protein: protein, carbs: carbs, fat: fat),
-                                          sugar: sugar, sodiumMg: sodium, servingGrams: unitGrams, unit: unit)
+                                          extras: currentExtras, servingGrams: unitGrams, unit: unit)
                     }
                 }
             }
@@ -240,6 +253,13 @@ struct CustomFoodFormView: View {
             }
             .onAppear(perform: load)
         }
+    }
+
+    private var currentExtras: NutrientExtras {
+        var e = extras
+        e.sugar = sugar
+        e.sodiumMg = sodium
+        return e
     }
 
     private func num(_ title: String, _ v: Binding<Double>, optional: Bool = false) -> some View {
@@ -257,11 +277,13 @@ struct CustomFoodFormView: View {
         if let e = existing {
             name = e.name; brand = e.brand; variant = e.variant; kcal = e.kcal; protein = e.protein
             carbs = e.carbs; fat = e.fat; sodium = e.sodiumMg; sugar = e.sugar; unit = e.unit; unitGrams = e.unitGrams
+            extras = e.extras
         } else if let r = prefill {
             name = r.name.isEmpty ? initialName : r.name
             brand = r.brand
             kcal = r.per100.kcal; protein = r.per100.protein; carbs = r.per100.carbs; fat = r.per100.fat
             sodium = r.sodiumMg ?? -1; sugar = r.sugar ?? -1
+            extras = r.extras
             if let s = r.servingGrams { unitGrams = s; unit = "份" }
         } else {
             name = initialName
@@ -275,11 +297,15 @@ struct CustomFoodFormView: View {
             food = e
             e.name = name; e.brand = brand; e.variant = variant; e.kcal = kcal; e.protein = protein
             e.carbs = carbs; e.fat = fat; e.sodiumMg = sodium; e.sugar = sugar; e.unit = unit; e.unitGrams = unitGrams
+            e.saturatedFat = extras.saturatedFat; e.transFat = extras.transFat; e.cholesterolMg = extras.cholesterolMg
+            e.fiber = extras.fiber; e.addedSugar = extras.addedSugar
         } else {
             food = CustomFood(name: name, variant: variant, brand: brand, barcode: prefill?.barcode ?? "",
                               per100: per100, sodiumMg: sodium, sugar: sugar,
                               unit: unit.isEmpty ? "份" : unit, unitGrams: max(unitGrams, 1),
                               source: prefill?.source ?? .custom)
+            food.saturatedFat = extras.saturatedFat; food.transFat = extras.transFat
+            food.cholesterolMg = extras.cholesterolMg; food.fiber = extras.fiber; food.addedSugar = extras.addedSugar
             context.insert(food)
         }
         onSave(food)

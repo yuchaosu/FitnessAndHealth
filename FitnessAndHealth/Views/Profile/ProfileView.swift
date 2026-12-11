@@ -10,6 +10,7 @@ struct ProfileView: View {
     @State private var showEdit = false
     @State private var showWeight = false
     @AppStorage("exercise_goal_kcal") private var exerciseGoal: Double = 300
+    @AppStorage(NutritionStandard.storageKey) private var standardRaw = NutritionStandard.both.rawValue
 
     var body: some View {
         let body = profile.body
@@ -83,6 +84,14 @@ struct ProfileView: View {
                     Text("Apple 健康")
                 } footer: {
                     Text("写入：体能训练、活动能量、饮食热量与三大营养素、体重。读取：步数、活动能量、身高体重、其他设备的体能训练。如需修改权限，请到「设置 → 健康 → 数据访问与设备」。")
+                }
+
+                Section {
+                    Picker("饮食分析标准", selection: $standardRaw) {
+                        ForEach(NutritionStandard.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                } footer: {
+                    Text("中国：GB 28050 营养标签、中国居民膳食指南；美国：FDA 营养标签 %DV 与营养声称、美国膳食指南（DGA）。影响成品成分分析和日历中的饮食建议。")
                 }
 
                 Section {

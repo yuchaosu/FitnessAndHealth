@@ -292,17 +292,43 @@ enum DietAnalyzer {
                                detail: "日均 \(Int(v)) / 目标 \(Int(t)) \(unit)（\(Comparator.pct(r))）", level: level))
         }
 
+        out += macroShareFindings(avg, standard: NutritionStandard.current)
+
         let total = s.mealCalories.values.reduce(0, +)
-        if total > 0 {
+        if total > 0, NutritionStandard.current.includesChina {
             for meal in MealType.allCases {
                 let share = (s.mealCalories[meal] ?? 0) / total
                 guard let range = mealRange[meal], !range.contains(share) else { continue }
                 let over = share > range.upperBound
                 out.append(Finding(title: "\(meal.title)\(over ? "占比偏高" : "占比偏低")",
-                                   detail: "占全天 \(Comparator.pct(share))，建议 \(Comparator.pct(range.lowerBound))-\(Comparator.pct(range.upperBound))",
+                                   detail: "占全天 \(Comparator.pct(share))，中国膳食指南建议 \(Comparator.pct(range.lowerBound))-\(Comparator.pct(range.upperBound))",
                                    level: over ? .over : .under))
             }
         }
+        return out
+    }
+
+    /// 三大营养素供能比：中国居民膳食营养素参考摄入量（AMDR）与美国膳食指南（DGA 2020–2025）
+    static let chinaAMDR: [(String, ClosedRange<Double>)] = [("蛋白质", 0.10...0.20), ("脂肪", 0.20...0.30), ("碳水", 0.50...0.65)]
+    static let usAMDR: [(String, ClosedRange<Double>)] = [("蛋白质", 0.10...0.35), ("脂肪", 0.20...0.35), ("碳水", 0.45...0.65)]
+
+    static func macroShareFindings(_ avg: Nutrition, standard: NutritionStandard) -> [Finding] {
+        let energy = avg.protein * 4 + avg.carbs * 4 + avg.fat * 9
+        guard energy > 0 else { return [] }
+        let shares = ["蛋白质": avg.protein * 4 / energy, "脂肪": avg.fat * 9 / energy, "碳水": avg.carbs * 4 / energy]
+        var out: [Finding] = []
+        func check(_ label: String, _ ranges: [(String, ClosedRange<Double>)]) {
+            for (name, range) in ranges {
+                let v = shares[name] ?? 0
+                guard !range.contains(v) else { continue }
+                let high = v > range.upperBound
+                out.append(Finding(title: "\(name)供能比\(high ? "偏高" : "偏低")（\(label)）",
+                                   detail: "占总热量 \(Comparator.pct(v))，建议 \(Comparator.pct(range.lowerBound))-\(Comparator.pct(range.upperBound))",
+                                   level: high ? .over : .under))
+            }
+        }
+        if standard.includesChina { check("中国", chinaAMDR) }
+        if standard.includesUS { check("美国", usAMDR) }
         return out
     }
 
@@ -353,6 +379,10 @@ enum DietAnalyzer {
             if dinner > 0.38 { out.append("晚餐占比 \(Comparator.pct(dinner)) 偏高，把一部分主食或肉挪到早餐、午餐，睡前 3 小时不再进食。") }
             if breakfast < 0.2 { out.append("早餐吃得太少（\(Comparator.pct(breakfast))），加一个鸡蛋 + 一杯牛奶/豆浆 + 一份全谷物，有助于控制午晚餐食欲。") }
             if snack > 0.12 { out.append("加餐/零食占 \(Comparator.pct(snack))，换成水果、无糖酸奶或一小把坚果。") }
+        }
+        let energy = avg.protein * 4 + avg.carbs * 4 + avg.fat * 9
+        if energy > 0, NutritionStandard.current.includesUS, avg.fat * 9 / energy > 0.35 {
+            out.append("按美国膳食指南（DGA），脂肪供能应在 20–35%，目前 \(Comparator.pct(avg.fat * 9 / energy))；饱和脂肪控制在总热量 10% 以内，少吃油炸和加工肉。")
         }
         if kind != .day && s.logRate < 0.7 {
             out.append("只有 \(Comparator.pct(s.logRate)) 的天数有饮食记录，\(kind.next)尽量每天记录，结论会更准。")

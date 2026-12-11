@@ -10,18 +10,108 @@ struct LabelReading: Equatable {
     var per100 = Per100(kcal: 0, protein: 0, carbs: 0, fat: 0)
     var sugar: Double?
     var sodiumMg: Double?
+    var saturatedFat: Double?
+    var transFat: Double?
+    var cholesterolMg: Double?
+    var fiber: Double?
+    var addedSugar: Double?
     /// 每份克数（成分表按"每份"标注或条码数据提供时）
     var servingGrams: Double?
     var basis = "每100克"
     var warnings: [String] = []
     var source: IngredientSource = .label
     var found: Set<String> = []
+    /// 识别到的标签格式
+    var format = "中国营养成分表"
+
+    var extras: NutrientExtras {
+        NutrientExtras(sugar: sugar ?? -1, sodiumMg: sodiumMg ?? -1, saturatedFat: saturatedFat ?? -1,
+                       transFat: transFat ?? -1, cholesterolMg: cholesterolMg ?? -1, fiber: fiber ?? -1,
+                       addedSugar: addedSugar ?? -1)
+    }
+
+    /// 把"每份"数值换算为每 100 g
+    mutating func scale(perServing grams: Double) {
+        guard grams > 0 else { return }
+        let k = 100 / grams
+        per100 = Per100(kcal: per100.kcal * k, protein: per100.protein * k, carbs: per100.carbs * k, fat: per100.fat * k)
+        sugar = sugar.map { $0 * k }
+        sodiumMg = sodiumMg.map { $0 * k }
+        saturatedFat = saturatedFat.map { $0 * k }
+        transFat = transFat.map { $0 * k }
+        cholesterolMg = cholesterolMg.map { $0 * k }
+        fiber = fiber.map { $0 * k }
+        addedSugar = addedSugar.map { $0 * k }
+        servingGrams = grams
+    }
 }
 
-/// 中国预包装食品营养标签（GB 28050）规则解析，不依赖 LLM
+/// 营养标签规则解析（不依赖 LLM）：自动区分中国 GB 28050 营养成分表与美国 FDA Nutrition Facts
 enum NutritionLabelParser {
     /// 识别出的一行文字（同一行的多个文本块已按 x 顺序拼接）
     static func parse(lines: [String]) -> LabelReading {
+        let joined = lines.joined(separator: " ").lowercased()
+        let isUS = joined.contains("nutrition facts") || joined.contains("serving size")
+            || (joined.contains("calories") && joined.contains("total fat"))
+        let hasChinese = lines.contains { $0.contains("能量") || $0.contains("蛋白质") }
+        return isUS && !hasChinese ? parseUS(lines: lines) : parseChina(lines: lines)
+    }
+
+    /// 美国 FDA Nutrition Facts：数值按每份（Serving size）标注
+    static func parseUS(lines: [String]) -> LabelReading {
+        var r = LabelReading()
+        r.format = "美国 Nutrition Facts"
+        let all = lines.map(normalize)
+        let joined = all.joined(separator: " ")
+
+        // 每份克数：Serving size 2/3 cup (55g) / 1 bar (40 g) / 8 fl oz (240mL)
+        if let m = firstMatch(#"serving\s*size[^0-9(]*[^(]*\(\s*([0-9]+(?:\.[0-9]+)?)\s*(g|ml)\s*\)"#, in: joined)
+            ?? firstMatch(#"serving\s*size\D{0,20}?([0-9]+(?:\.[0-9]+)?)\s*(g|ml)\b"#, in: joined) {
+            r.servingGrams = Double(m[1])
+            r.basis = "每份 \(m[1])\(m[2])"
+        } else {
+            r.basis = "每份"
+        }
+
+        for line in all {
+            let l = line.lowercased()
+            func g() -> Double? { value(in: line, units: ["g"]) }
+            if l.contains("calories"), !l.contains("from fat"), r.per100.kcal == 0 {
+                if let m = firstMatch(#"calories\D{0,12}([0-9]+(?:\.[0-9]+)?)"#, in: line) {
+                    r.per100.kcal = Double(m[1]) ?? 0
+                    r.found.insert("energy")
+                }
+            } else if l.contains("saturated") {
+                r.saturatedFat = g()
+            } else if l.contains("trans") {
+                r.transFat = g()
+            } else if l.contains("total fat") || (l.hasPrefix("fat") && r.found.contains("fat") == false) {
+                if let v = g() { r.per100.fat = v; r.found.insert("fat") }
+            } else if l.contains("cholesterol") {
+                r.cholesterolMg = value(in: line, units: ["mg"])
+            } else if l.contains("sodium") {
+                r.sodiumMg = value(in: line, units: ["mg"]) ?? value(in: line, units: ["g"]).map { $0 * 1000 }
+            } else if l.contains("fiber") {
+                r.fiber = g()
+            } else if l.contains("added sugar") {
+                if let m = firstMatch(#"([0-9]+(?:\.[0-9]+)?)\s*g"#, in: line) { r.addedSugar = Double(m[1]) }
+            } else if l.contains("sugar") {
+                r.sugar = g()
+            } else if l.contains("carbohydrate") || l.contains("total carb") {
+                if let v = g() { r.per100.carbs = v; r.found.insert("carbs") }
+            } else if l.contains("protein") {
+                if let v = g() { r.per100.protein = v; r.found.insert("protein") }
+            }
+        }
+
+        if let s = r.servingGrams { r.scale(perServing: s) }
+        else { r.warnings.append("没识别到每份克数（Serving size 括号里的 g），请手动填写份量后核对数值。") }
+        validate(&r)
+        return r
+    }
+
+    /// 中国预包装食品营养标签（GB 28050）
+    static func parseChina(lines: [String]) -> LabelReading {
         var r = LabelReading()
         let all = lines.map(normalize)
         let joined = all.joined(separator: " ")
@@ -49,11 +139,19 @@ enum NutritionLabelParser {
             }
             if line.contains("蛋白质") {
                 if let v = value(in: line, units: ["克", "g"]) { r.per100.protein = v; r.found.insert("protein") }
+            } else if line.contains("饱和脂肪") && !line.contains("不饱和") {
+                r.saturatedFat = value(in: line, units: ["克", "g"])
+            } else if line.contains("反式脂肪") {
+                r.transFat = value(in: line, units: ["克", "g"])
+            } else if line.contains("胆固醇") {
+                r.cholesterolMg = value(in: line, units: ["毫克", "mg"])
             } else if line.contains("脂肪"), !line.contains("饱和"), !line.contains("反式") {
                 if r.found.contains("fat") { continue }
                 if let v = value(in: line, units: ["克", "g"]) { r.per100.fat = v; r.found.insert("fat") }
             } else if line.contains("碳水") {
                 if let v = value(in: line, units: ["克", "g"]) { r.per100.carbs = v; r.found.insert("carbs") }
+            } else if line.contains("膳食纤维") {
+                r.fiber = value(in: line, units: ["克", "g"])
             } else if line.range(of: #"^[\-—–一\s]*(糖|乳糖)"#, options: .regularExpression) != nil {
                 if let v = value(in: line, units: ["克", "g"]) { r.sugar = v }
             } else if line.contains("钠") {
@@ -65,16 +163,12 @@ enum NutritionLabelParser {
         else if let kj = energyKJ { r.per100.kcal = kj / 4.184; r.found.insert("energy") }
 
         // 3. 每份 → 每 100 g
-        if let s = perServing, s > 0 {
-            let k = 100 / s
-            r.per100 = Per100(kcal: r.per100.kcal * k, protein: r.per100.protein * k,
-                              carbs: r.per100.carbs * k, fat: r.per100.fat * k)
-            r.sugar = r.sugar.map { $0 * k }
-            r.sodiumMg = r.sodiumMg.map { $0 * k }
-            r.servingGrams = s
-        }
+        if let s = perServing { r.scale(perServing: s) }
+        validate(&r)
+        return r
+    }
 
-        // 4. 校验
+    static func validate(_ r: inout LabelReading) {
         for (key, label) in [("energy", "能量"), ("protein", "蛋白质"), ("fat", "脂肪"), ("carbs", "碳水化合物")]
         where !r.found.contains(key) {
             r.warnings.append("没识别到\(label)，请手动补充。")
@@ -86,7 +180,6 @@ enum NutritionLabelParser {
                 r.warnings.append("能量（\(Int(p.kcal)) 千卡）与三大营养素推算值（\(Int(computed)) 千卡）相差较大，可能识别有误，请核对。")
             }
         }
-        return r
     }
 
     /// 在一行中找"数字 + 指定单位"
@@ -107,6 +200,8 @@ enum NutritionLabelParser {
         t = t.replacingOccurrences(of: #"(\d),(\d)"#, with: "$1.$2", options: .regularExpression)
         // OCR 常把 0 识别成 O/o
         t = t.replacingOccurrences(of: #"(?<=\d)[Oo]|[Oo](?=\.\d)"#, with: "0", options: .regularExpression)
+        // 美国标签上的 "Og" / "Omg"（0 被识别成字母 O）
+        t = t.replacingOccurrences(of: #"(?<=\s)[Oo](?=\s?m?g\b)"#, with: "0", options: .regularExpression)
         return t
     }
 

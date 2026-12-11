@@ -353,14 +353,83 @@ enum FoodDatabase {
         F("花生酱", [], 600, 25.0, 50.0, 20.0, 16, "勺"),
         F("番茄酱", [], 100, 1.2, 0.1, 25.0, 15, "勺"),
         F("豆瓣酱", ["郫县豆瓣"], 181, 13.6, 6.8, 17.1, 15, "勺"),
-        F("盐", ["食盐"], 0, 0.0, 0.0, 0.0, 5, "勺")
+        F("盐", ["食盐"], 0, 0.0, 0.0, 0.0, 5, "勺"),
+
+        // 美式常见食物（USDA FoodData Central）
+        F("贝果", ["bagel"], 257, 10.0, 1.6, 50.5, 105, "个"),
+        F("英式松饼", ["english muffin"], 227, 8.9, 1.7, 44.0, 57, "个"),
+        F("美式松饼", ["pancake", "pancakes", "热香饼"], 227, 6.4, 9.7, 28.3, 38, "片"),
+        F("华夫饼", ["waffle"], 291, 7.9, 14.1, 32.9, 75, "个"),
+        F("甜甜圈", ["donut", "doughnut"], 421, 5.7, 22.9, 48.9, 60, "个"),
+        F("蓝莓玛芬", ["muffin", "玛芬"], 377, 4.4, 17.3, 51.0, 113, "个"),
+        F("即食谷物麦片", ["cereal", "cheerios", "早餐麦片"], 376, 12.0, 6.6, 73.0, 39, "碗"),
+        F("格兰诺拉", ["granola"], 471, 10.0, 20.0, 64.0, 55, "份"),
+        F("花生酱果酱三明治", ["pb&j", "pbj", "peanut butter sandwich"], 350, 11.0, 16.0, 41.0, 93, "个"),
+        F("火鸡胸肉片", ["turkey breast", "deli turkey", "火鸡"], 104, 17.0, 2.0, 4.0, 56, "份"),
+        V("牛肉饼", ["ground beef", "beef patty", "牛肉馅"], unit: "个", grams: 113, [
+            ("80/20·生", P(254, 17.2, 20.0, 0), nil),
+            ("80/20·熟", P(271, 25.9, 17.8, 0), 85),
+            ("90/10·生", P(176, 20.0, 10.0, 0), nil),
+            ("90/10·熟", P(217, 26.4, 11.6, 0), 85)
+        ]),
+        F("墨西哥卷饼", ["burrito"], 220, 9.0, 8.0, 28.0, 250, "个"),
+        F("塔可", ["taco"], 226, 9.0, 12.0, 20.0, 100, "个"),
+        F("面粉玉米饼", ["tortilla", "flour tortilla"], 306, 8.2, 8.0, 50.0, 45, "张"),
+        F("芝士通心粉", ["mac and cheese", "mac & cheese"], 164, 6.5, 6.5, 19.7, 200, "份"),
+        F("热狗", ["hot dog"], 247, 10.6, 14.8, 18.0, 98, "个"),
+        F("火鸡三明治", ["turkey sandwich"], 200, 12.0, 6.0, 24.0, 220, "个"),
+        V("藜麦", ["quinoa"], unit: "杯", grams: 185, [
+            ("熟", P(120, 4.4, 1.9, 21.3), nil),
+            ("生", P(368, 14.1, 6.1, 64.2), 170)
+        ]),
+        F("燕麦奶", ["oat milk"], 46, 1.0, 1.5, 6.6, 240, "杯"),
+        F("杏仁奶（无糖）", ["almond milk"], 15, 0.6, 1.2, 0.6, 240, "杯"),
+        F("切达奶酪", ["cheddar"], 403, 25.0, 33.0, 1.3, 28, "片"),
+        F("奶酪棒", ["string cheese", "mozzarella"], 254, 24.0, 16.0, 2.8, 28, "根"),
+        F("牛肉干", ["beef jerky", "jerky"], 410, 33.0, 25.6, 11.0, 28, "份"),
+        F("蛋白奶昔（即饮）", ["protein shake", "premier protein"], 49, 9.2, 0.9, 1.2, 325, "瓶"),
+        F("芝士蛋糕", ["cheesecake"], 321, 5.5, 22.5, 25.5, 125, "块"),
+        V("爆米花", ["popcorn"], unit: "杯", grams: 8, [
+            ("无油", P(387, 13.0, 4.5, 78.0), nil),
+            ("黄油微波", P(535, 7.3, 30.0, 56.0), 11)
+        ]),
+        F("水果冰沙", ["smoothie"], 60, 0.6, 0.3, 14.0, 450, "杯"),
+        F("鸡肉凯撒卷", ["chicken wrap", "wrap"], 230, 13.0, 10.0, 22.0, 250, "个")
     ]
 
+    /// 英文名（便于在美国按包装/菜单上的英文搜索）
+    static let englishNames: [String: [String]] = [
+        "米饭": ["rice", "white rice"], "糙米": ["brown rice"], "面条": ["noodles", "pasta"], "燕麦片": ["oatmeal", "oats"],
+        "吐司": ["bread", "toast", "white bread"], "全麦面包": ["whole wheat bread"], "土豆": ["potato"], "红薯": ["sweet potato"],
+        "玉米": ["corn"], "鸡蛋": ["egg", "eggs"], "鸡蛋白": ["egg white"], "鸡胸肉": ["chicken breast"],
+        "鸡腿": ["chicken thigh", "chicken leg", "drumstick"], "鸡翅": ["chicken wings", "wings"],
+        "牛肉（瘦）": ["beef", "lean beef"], "牛排": ["steak", "sirloin", "ribeye"], "猪里脊": ["pork loin", "pork tenderloin"],
+        "五花肉": ["pork belly"], "培根": ["bacon"], "三文鱼": ["salmon"], "鱼肉": ["fish", "cod", "tilapia"], "虾": ["shrimp"],
+        "金枪鱼罐头": ["tuna"], "豆腐": ["tofu"], "牛奶": ["milk", "whole milk"], "脱脂牛奶": ["skim milk"],
+        "酸奶": ["yogurt"], "希腊酸奶": ["greek yogurt"], "奶酪": ["cheese"], "蛋白粉": ["protein powder", "whey"],
+        "西兰花": ["broccoli"], "菠菜": ["spinach"], "生菜": ["lettuce"], "黄瓜": ["cucumber"], "番茄": ["tomato"],
+        "胡萝卜": ["carrot"], "青椒": ["bell pepper"], "蘑菇": ["mushroom"], "洋葱": ["onion"], "南瓜": ["pumpkin", "squash"],
+        "苹果": ["apple"], "香蕉": ["banana"], "橙子": ["orange"], "葡萄": ["grapes"], "草莓": ["strawberry"],
+        "蓝莓": ["blueberry", "blueberries"], "牛油果": ["avocado"], "芒果": ["mango"], "西瓜": ["watermelon"],
+        "汉堡": ["burger", "hamburger", "cheeseburger"], "炸鸡块": ["fried chicken", "nuggets", "chicken nuggets", "tenders"],
+        "薯条": ["fries", "french fries"], "披萨": ["pizza"], "寿司": ["sushi"], "凯撒沙拉": ["caesar salad"],
+        "蔬菜沙拉": ["salad"], "可乐": ["coke", "soda", "cola"], "无糖可乐": ["diet coke", "coke zero", "sparkling water"],
+        "橙汁": ["orange juice", "juice"], "美式咖啡": ["coffee", "americano"], "拿铁": ["latte"], "啤酒": ["beer"],
+        "红酒": ["wine"], "薯片": ["chips"], "饼干": ["cookie", "cracker"], "黑巧克力": ["chocolate"],
+        "冰淇淋": ["ice cream"], "花生": ["peanuts"], "杏仁": ["almonds"], "混合坚果": ["mixed nuts", "trail mix"],
+        "蛋白棒": ["protein bar"], "花生酱": ["peanut butter"], "黄油": ["butter"], "食用油": ["oil", "olive oil"],
+        "白糖": ["sugar"], "蜂蜜": ["honey"], "番茄酱": ["ketchup"], "沙拉酱": ["mayo", "mayonnaise", "ranch"]
+    ]
+
+    private static func keys(_ item: FoodItem) -> [String] {
+        ([item.name] + item.aliases + (englishNames[item.name] ?? [])).map { $0.lowercased() }
+    }
+
     static func search(_ query: String) -> [FoodItem] {
-        let q = query.trimmingCharacters(in: .whitespaces)
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return all }
         return all
-            .filter { $0.name.contains(q) || $0.aliases.contains { $0.contains(q) } || q.contains($0.name) }
+            .filter { item in keys(item).contains { $0.contains(q) } || q.contains(item.name) }
             .sorted { score($0, q) > score($1, q) }
     }
 
@@ -368,17 +437,17 @@ enum FoodDatabase {
 
     /// 为一段名称找最匹配的食物：精确 > 别名精确 > 被包含的最长名称
     static func bestMatch(for text: String) -> FoodItem? {
-        let t = text.trimmingCharacters(in: .whitespaces)
+        let t = text.trimmingCharacters(in: .whitespaces).lowercased()
         guard !t.isEmpty else { return nil }
-        if let exact = all.first(where: { $0.name == t || $0.aliases.contains(t) }) { return exact }
+        if let exact = all.first(where: { keys($0).contains(t) }) { return exact }
         var best: (FoodItem, Int)?
         for item in all {
-            for key in [item.name] + item.aliases where t.contains(key) {
+            for key in keys(item) where t.contains(key) {
                 if key.count > (best?.1 ?? 0) { best = (item, key.count) }
             }
         }
         if let best { return best.0 }
-        return all.first { $0.name.contains(t) || $0.aliases.contains { $0.contains(t) } }
+        return all.first { keys($0).contains { $0.contains(t) } }
     }
 
     /// 按描述的状态（如"去皮 熟"、"水煮"）选出最接近的变体
@@ -409,7 +478,7 @@ enum FoodDatabase {
     }
 
     private static func score(_ item: FoodItem, _ q: String) -> Int {
-        if item.name == q || item.aliases.contains(q) { return 3 }
+        if keys(item).contains(q) { return 3 }
         if item.name.hasPrefix(q) { return 2 }
         return 1
     }

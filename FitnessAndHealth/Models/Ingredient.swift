@@ -19,17 +19,27 @@ struct Ingredient: Codable, Identifiable, Hashable {
     var per100: Per100
     var source: IngredientSource
 
-    var grams: Double { unit == "g" ? amount : amount * unitGrams }
+    var grams: Double { amount * gramsPerUnit(unit) }
+
+    /// 公制克和美制单位的换算（fl oz 按水的密度近似）
+    static let usUnits: [String: Double] = ["oz": 28.3495, "lb": 453.592, "fl oz": 29.5735]
+
+    func gramsPerUnit(_ u: String) -> Double {
+        if u == "g" { return 1 }
+        if let us = Ingredient.usUnits[u] { return us }
+        return unitGrams
+    }
     var nutrition: Nutrition { per100.nutrition(grams: grams) }
     var displayName: String { variant.isEmpty ? name : "\(name)·\(variant)" }
-    var amountText: String { unit == "g" ? "\(amount.cleanString) g" : "\(amount.cleanString) \(unit)" }
+    var amountText: String { "\(amount.cleanString) \(unit)" }
 
     /// 换单位时保持克数不变
     mutating func switchUnit(to newUnit: String) {
         guard newUnit != unit else { return }
         let g = grams
         unit = newUnit
-        amount = newUnit == "g" ? g.rounded() : ((g / max(unitGrams, 1)) * 10).rounded() / 10
+        let per = gramsPerUnit(newUnit)
+        amount = newUnit == "g" ? g.rounded() : ((g / max(per, 0.1)) * 10).rounded() / 10
     }
 
     /// 按比例缩放（吃了一锅中的一部分）
@@ -69,6 +79,12 @@ final class CustomFood {
     var unitGrams: Double
     var sourceRaw: String
     var createdAt: Date
+    /// 每 100 g 的其他营养素（美国 Nutrition Facts 常见项），-1 表示未知
+    var saturatedFat: Double = -1
+    var transFat: Double = -1
+    var cholesterolMg: Double = -1
+    var fiber: Double = -1
+    var addedSugar: Double = -1
 
     init(name: String, variant: String = "", brand: String = "", barcode: String = "",
          per100: Per100, sodiumMg: Double = -1, sugar: Double = -1,
@@ -90,6 +106,10 @@ final class CustomFood {
     }
 
     var per100: Per100 { Per100(kcal: kcal, protein: protein, carbs: carbs, fat: fat) }
+    var extras: NutrientExtras {
+        NutrientExtras(sugar: sugar, sodiumMg: sodiumMg, saturatedFat: saturatedFat, transFat: transFat,
+                       cholesterolMg: cholesterolMg, fiber: fiber, addedSugar: addedSugar)
+    }
     var source: IngredientSource { IngredientSource(rawValue: sourceRaw) ?? .custom }
     var displayName: String { brand.isEmpty ? name : "\(brand) \(name)" }
 
@@ -152,4 +172,15 @@ final class RecipeBatch {
     var perServing: Nutrition { total.scaled(1 / max(servings, 0.5)) }
     var portionsEaten: Double { entries.reduce(0) { $0 + $1.portion } }
     var portionsLeft: Double { max(0, servings - portionsEaten) }
+}
+
+/// 三大营养素之外的营养素（每 100 g），-1 表示未知
+struct NutrientExtras: Equatable {
+    var sugar: Double = -1
+    var sodiumMg: Double = -1
+    var saturatedFat: Double = -1
+    var transFat: Double = -1
+    var cholesterolMg: Double = -1
+    var fiber: Double = -1
+    var addedSugar: Double = -1
 }

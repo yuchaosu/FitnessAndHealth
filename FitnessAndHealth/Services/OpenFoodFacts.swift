@@ -57,6 +57,11 @@ enum OpenFoodFacts {
                           carbs: num("carbohydrates_100g") ?? 0, fat: num("fat_100g") ?? 0)
         r.sugar = num("sugars_100g")
         r.sodiumMg = num("sodium_100g").map { $0 * 1000 }
+        r.saturatedFat = num("saturated-fat_100g")
+        r.transFat = num("trans-fat_100g")
+        r.cholesterolMg = num("cholesterol_100g").map { $0 * 1000 }
+        r.fiber = num("fiber_100g")
+        r.addedSugar = num("added-sugars_100g")
         if let s = p["serving_quantity"] as? Double, s > 0 { r.servingGrams = s }
         else if let s = p["serving_quantity"] as? String, let d = Double(s), d > 0 { r.servingGrams = d }
         for (k, label) in [("proteins_100g", "蛋白质"), ("carbohydrates_100g", "碳水"), ("fat_100g", "脂肪")] where num(k) == nil {
