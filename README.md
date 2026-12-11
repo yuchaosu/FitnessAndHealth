@@ -14,7 +14,7 @@
 [![watchOS](https://img.shields.io/badge/watchOS-11%2B-7354E8?logo=apple)](https://developer.apple.com/watchos/)
 [![Swift](https://img.shields.io/badge/Swift-SwiftUI%20%2B%20SwiftData-F05138?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/)
 [![Privacy](https://img.shields.io/badge/data-on--device%20only-34C759)](SECURITY.md)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License](https://img.shields.io/badge/license-All%20rights%20reserved-red)](LICENSE)
 
 [功能一览](#功能一览) · [截图](#截图) · [使用说明书](docs/USER_GUIDE.md) · [隐私](#隐私) · [信息使用说明](SECURITY.md) · [开发](#开发)
 
@@ -268,4 +268,4 @@ project.yml         XcodeGen 工程配置（权限说明、HealthKit 能力等�
 
 ## 许可证
 
-代码以 [MIT](LICENSE) 许可发布。内置食物配图来自 Wikimedia Commons（CC0 / 公有领域 / CC BY / CC BY-SA，作者与许可见 App 内「图片来源与许可」）；快餐营养数据来自各餐厅官网，版权归各餐厅所有。
+版权所有，保留所有权利（见 [LICENSE](LICENSE)）：代码仅供查看，未经书面许可不得复制、修改、分发或商用。内置食物配图来自 Wikimedia Commons（CC0 / 公有领域 / CC BY / CC BY-SA，作者与许可见 App 内「图片来源与许可」）；快餐营养数据来自各餐厅官网，版权归各餐厅所有。
