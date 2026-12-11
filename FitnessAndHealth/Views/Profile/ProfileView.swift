@@ -103,17 +103,17 @@ struct ProfileView: View {
                             if let w = await health.latestWeightKg() { profile.weightKg = (w * 10).rounded() / 10 }
                         }
                     }
-                    Button("导入体脂秤数据（Renpho 等，近一年）") {
+                    Button("导入体脂秤数据（近一年）") {
                         Task {
                             await health.requestAuthorization()
                             let n = await BodyImporter.sync(context: context, profile: profile, health: health, full: true)
-                            importMessage = n > 0 ? "导入了 \(n) 次称重" : "没有新的称重数据。请确认 Renpho App 已打开「Apple 健康」同步。"
+                            importMessage = n > 0 ? "导入了 \(n) 次称重" : "没有新的称重数据。请确认体脂秤 App 已打开「Apple 健康」同步。"
                         }
                     }
                 } header: {
                     Text("Apple 健康")
                 } footer: {
-                    Text("Renpho 等体脂秤：在其 App 中打开 Apple 健康同步。")
+                    Text("写入：体能训练、活动能量、饮食热量与三大营养素、体重。读取：步数、活动能量、心率、身高体重、体脂率、其他设备的体能训练。如需修改权限，请到「设置 → 健康 → 数据访问与设备」。")
                 }
 
                 Section {
@@ -121,7 +121,7 @@ struct ProfileView: View {
                         ForEach(NutritionStandard.allCases) { Text($0.title).tag($0.rawValue) }
                     }
                 } footer: {
-                    Text("中国：GB 28050　美国：FDA %DV")
+                    Text("中国：GB 28050 营养标签、中国居民膳食指南；美国：FDA 营养标签 %DV 与营养声称、美国膳食指南（DGA）。影响成品成分分析和日历中的饮食建议。")
                 }
 
                 Section {
