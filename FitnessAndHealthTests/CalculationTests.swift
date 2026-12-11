@@ -132,7 +132,13 @@ final class CalculationTests: XCTestCase {
     }
 
     func testBundledRestaurantMenus() throws {
-        XCTAssertEqual(Set(RestaurantMenus.all.map(\.id)), ["fiveguys", "popeyes", "canes"], "餐厅数据未全部打包")
+        XCTAssertEqual(Set(RestaurantMenus.all.map(\.id)), ["mcdonalds", "fiveguys", "popeyes", "canes"], "餐厅数据未全部打包")
+        let mcd = try XCTUnwrap(RestaurantMenus.all.first { $0.id == "mcdonalds" })
+        XCTAssertGreaterThan(mcd.items.count, 200)
+        let bigMac = try XCTUnwrap(mcd.items.first { $0.name == "Big Mac®" })
+        XCTAssertEqual(bigMac.calories, 580)
+        XCTAssertEqual(bigMac.protein, 25)
+        XCTAssertTrue(mcd.items.allSatisfy { $0.imageURL.flatMap(URL.init(string:)) != nil }, "麦当劳图片地址无效")
         for menu in RestaurantMenus.all {
             XCTAssertEqual(Set(menu.items.map(\.name)).count, menu.items.count, "\(menu.name) 菜品重名")
             XCTAssertFalse(menu.items.isEmpty, menu.name)

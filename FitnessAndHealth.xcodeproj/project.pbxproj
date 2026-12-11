@@ -149,6 +149,7 @@
 		6F25AF2792CCB53EBCFF99CB /* ff_toppings.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 0A6F2C91D2650B8FA74F2147 /* ff_toppings.jpg */; };
 		6F505678E538A03C0B3D89B9 /* RestaurantViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140C5E56A8F18BB9339715C8 /* RestaurantViews.swift */; };
 		6F7C0F8223D4BEE2AA56981A /* food_pork_tenderloin.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 40AD345AC43170BE5A0DE90F /* food_pork_tenderloin.jpg */; };
+		6FDB652524BBA802BE7CF843 /* mcdonalds.json in Resources */ = {isa = PBXBuildFile; fileRef = FB2EAAF6F788945502D4983D /* mcdonalds.json */; };
 		7155142629AA623D1BCFDFB0 /* food_eggplant.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 2FBCBDDB06851634D69E3637 /* food_eggplant.jpg */; };
 		731291ABCFB3A842661603DD /* food_jianbing.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C7B7EBFBFA6C3E8C854FE55A /* food_jianbing.jpg */; };
 		74D64D9D93AFAB5E3970302F /* food_cooking_wine.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 52C3166D94E19175BC418A87 /* food_cooking_wine.jpg */; };
@@ -632,6 +633,7 @@
 		F7FC00EAFEF2B7F10A44301C /* food_cheung_fun.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_cheung_fun.jpg; sourceTree = "<group>"; };
 		F9C021A3573E195FCA1079BA /* ff_apple_pie.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = ff_apple_pie.jpg; sourceTree = "<group>"; };
 		FAADD7F401CD47275B2FFAA7 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		FB2EAAF6F788945502D4983D /* mcdonalds.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = mcdonalds.json; sourceTree = "<group>"; };
 		FBC1887E66F428FEB01041AE /* food_millet.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_millet.jpg; sourceTree = "<group>"; };
 		FC277ED2C8D0A924857B5FE4 /* ff_dipping_sauce.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = ff_dipping_sauce.jpg; sourceTree = "<group>"; };
 		FDAC590236E5F77A1A846045 /* OpenFoodFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenFoodFacts.swift; sourceTree = "<group>"; };
@@ -1059,6 +1061,7 @@
 			children = (
 				D4B529FF52F8D1871635CDA3 /* canes.json */,
 				983ACB4AC218C26546FEA9D9 /* fiveguys.json */,
+				FB2EAAF6F788945502D4983D /* mcdonalds.json */,
 				1C1F51BEFF95C632E7C0AA59 /* popeyes.json */,
 			);
 			path = Restaurants;
@@ -1441,6 +1444,7 @@
 				14D63D01E2CF71B9C7BD01D3 /* food_yuba.jpg in Resources */,
 				E8614A4AB6157190BF92E208 /* food_yuxiang_shredded_pork.jpg in Resources */,
 				2794B074EA6C6A193FA3F820 /* food_zongzi.jpg in Resources */,
+				6FDB652524BBA802BE7CF843 /* mcdonalds.json in Resources */,
 				30B5D9910EE42AC751ACB7EB /* popeyes.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
