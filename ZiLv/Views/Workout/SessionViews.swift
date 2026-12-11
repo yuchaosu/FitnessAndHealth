@@ -103,7 +103,7 @@ struct SessionView: View {
                     DatePicker("", selection: $session.startedAt).labelsHidden()
                 }
                 stat("\(exercises.reduce(0) { $0 + $1.doneSets.count })", "完成组数")
-                stat("\(Int(exercises.reduce(0) { $0 + $1.volume }))", "容量 kg")
+                stat("\(Int(WeightUnit.current.fromKg(exercises.reduce(0) { $0 + $1.volume })))", "容量 \(WeightUnit.current.symbol)")
             }
         }
     }
@@ -239,6 +239,9 @@ struct ExerciseCard: View {
     var onDetail: () -> Void
     var onDelete: () -> Void
     @Query(sort: \BarPathSession.date) private var barPaths: [BarPathSession]
+    @State private var bulkEditing = false
+    @State private var bulkWeight: Double = 0
+    @State private var bulkReps = 0
     @State private var analyzing = false
     @State private var viewing: BarPathSession?
 
@@ -266,6 +269,12 @@ struct ExerciseCard: View {
                 Spacer()
                 Menu {
                     Button { onDetail() } label: { Label("动作详情与历史", systemImage: "info.circle") }
+                    if exercise.recordType == .weightReps || exercise.recordType == .reps {
+                        Button {
+                            let ref = exercise.sets.first { !$0.done } ?? exercise.sets.last ?? WorkoutSet()
+                            bulkWeight = ref.weight; bulkReps = ref.reps; bulkEditing = true
+                        } label: { Label("一键修改未完成的组", systemImage: "square.on.square") }
+                    }
                     if supportsBarPath {
                         Button { analyzing = true } label: { Label("分析杠铃轨迹", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
                     }
@@ -302,7 +311,7 @@ struct ExerciseCard: View {
                     HStack {
                         ForEach(linkedPaths) { p in
                             Button { viewing = p } label: {
-                                Label("\(p.weightKg.cleanString)kg · \(p.repCount)次" + (p.meanVelocity > 0 ? String(format: " · %.2fm/s", p.meanVelocity) : ""),
+                                Label("\(p.weightKg.weightText) · \(p.repCount)次" + (p.meanVelocity > 0 ? String(format: " · %.2fm/s", p.meanVelocity) : ""),
                                       systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                                     .font(.caption)
                             }
@@ -328,6 +337,33 @@ struct ExerciseCard: View {
             .font(.subheadline)
             .buttonStyle(.borderless)
         }
+        .sheet(isPresented: $bulkEditing) {
+            NavigationStack {
+                Form {
+                    if exercise.recordType == .weightReps {
+                        NumberField(title: "重量", value: $bulkWeight.inWeightUnit(), unit: WeightUnit.current.symbol, fractionDigits: 1,
+                                    range: WeightUnit.current.range(kg: 0...500))
+                    }
+                    NumberField("次数", value: $bulkReps, unit: "次", range: 0...200)
+                    Text("应用到「\(exercise.name)」所有未完成的组（\(exercise.sets.filter { !$0.done }.count) 组）。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .navigationTitle("一键修改").navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("取消") { bulkEditing = false } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("应用") {
+                            for i in exercise.sets.indices where !exercise.sets[i].done {
+                                if exercise.recordType == .weightReps { exercise.sets[i].weight = bulkWeight }
+                                exercise.sets[i].reps = bulkReps
+                            }
+                            bulkEditing = false
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+        }
         .sheet(isPresented: $analyzing) {
             BarPathNewView(exerciseName: exercise.name, weightKg: currentWeight, workoutSessionUID: sessionUID)
         }
@@ -341,7 +377,7 @@ struct ExerciseCard: View {
 
     private var columns: [String] {
         switch exercise.recordType {
-        case .weightReps: return ["kg", "次"]
+        case .weightReps: return [WeightUnit.current.symbol, "次"]
         case .reps: return ["次"]
         case .time: return ["秒"]
         case .distanceTime: return ["km", "分钟"]
@@ -358,7 +394,7 @@ struct ExerciseCard: View {
     private var bestText: String? {
         guard exercise.recordType == .weightReps else { return nil }
         let best = SessionStore.best1RM(exercise.name, sessions: sessions, excluding: sessionUID)
-        return best > 0 ? "历史最佳 1RM ≈ \(best.cleanStringOne) kg" : nil
+        return best > 0 ? "历史最佳 1RM ≈ \(best.weightText)" : nil
     }
 }
 
@@ -386,7 +422,7 @@ struct SetRow: View {
 
             switch recordType {
             case .weightReps:
-                field($set.weight, placeholder: previous?.weight)
+                field($set.weight.inWeightUnit(), placeholder: previous.map { WeightUnit.current.fromKg($0.weight) })
                 intField($set.reps, placeholder: previous?.reps)
             case .reps:
                 intField($set.reps, placeholder: previous?.reps)
@@ -523,7 +559,7 @@ struct FinishSummaryView: View {
             HStack {
                 item("\(Int(summary.minutes))", "分钟")
                 item("\(summary.sets)", "组")
-                item("\(Int(summary.volume))", "容量 kg")
+                item("\(Int(WeightUnit.current.fromKg(summary.volume)))", "容量 \(WeightUnit.current.symbol)")
                 item("\(Int(summary.calories))", "千卡")
             }
             Text("消耗来源：\(summary.source)" + (summary.averageHeartRate.map { " · 平均心率 \(Int($0))" } ?? ""))
@@ -563,9 +599,9 @@ struct ExerciseHistoryView: View {
                 let maxW = items.map(\.exercise.maxWeight).max() ?? 0
                 let maxVol = items.map(\.exercise.volume).max() ?? 0
                 Section("个人纪录") {
-                    LabeledContent("最大重量", value: "\(maxW.cleanString) kg")
-                    LabeledContent("估算 1RM（Epley）", value: "\(best1RM.cleanStringOne) kg")
-                    LabeledContent("单次最大容量", value: "\(Int(maxVol)) kg")
+                    LabeledContent("最大重量", value: maxW.weightText)
+                    LabeledContent("估算 1RM（Epley）", value: best1RM.weightText)
+                    LabeledContent("单次最大容量", value: "\(Int(WeightUnit.current.fromKg(maxVol))) \(WeightUnit.current.symbol)")
                     LabeledContent("训练次数", value: "\(items.count)")
                 }
                 Section("趋势") {
@@ -578,7 +614,7 @@ struct ExerciseHistoryView: View {
                         HStack {
                             Text(h.date.formatted(.dateTime.year().month().day().locale(.zhCN)))
                             Spacer()
-                            if recordType == .weightReps { Text("容量 \(Int(h.exercise.volume)) kg").foregroundStyle(.secondary) }
+                            if recordType == .weightReps { Text("容量 \(Int(WeightUnit.current.fromKg(h.exercise.volume))) \(WeightUnit.current.symbol)").foregroundStyle(.secondary) }
                         }
                         .font(.subheadline)
                         Text(h.exercise.doneSets.map { ($0.kind == .warmup ? "热 " : "") + $0.summary(recordType) }.joined(separator: "  "))
@@ -595,11 +631,11 @@ private struct HistoryChart: View {
     var body: some View {
         Chart {
             ForEach(items) { h in
-                LineMark(x: .value("日期", h.date), y: .value("1RM", h.exercise.best1RM))
+                LineMark(x: .value("日期", h.date), y: .value("1RM", WeightUnit.current.fromKg(h.exercise.best1RM)))
                     .foregroundStyle(by: .value("指标", "估算 1RM"))
-                PointMark(x: .value("日期", h.date), y: .value("1RM", h.exercise.best1RM))
+                PointMark(x: .value("日期", h.date), y: .value("1RM", WeightUnit.current.fromKg(h.exercise.best1RM)))
                     .foregroundStyle(by: .value("指标", "估算 1RM"))
-                LineMark(x: .value("日期", h.date), y: .value("最大重量", h.exercise.maxWeight))
+                LineMark(x: .value("日期", h.date), y: .value("最大重量", WeightUnit.current.fromKg(h.exercise.maxWeight)))
                     .foregroundStyle(by: .value("指标", "最大重量"))
             }
         }

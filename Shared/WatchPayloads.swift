@@ -44,7 +44,7 @@ struct WatchSetDTO: Codable, Hashable, Identifiable, Sendable {
     /// 简短描述，如 "60kg×8"
     func summary(_ type: WatchRecordType) -> String {
         switch type {
-        case .weightReps: return "\(weight.watchClean)kg×\(reps)"
+        case .weightReps: return "\(WeightUnit.current.text(weight, space: false))×\(reps)"
         case .reps: return "\(reps)次"
         case .time: return "\(Int(seconds))秒"
         case .distanceTime:
@@ -138,6 +138,8 @@ struct WatchPlanPayload: Codable, Sendable {
     var days: [WatchPlanDay]
     /// 动作名 → 上次训练该动作完成的组
     var previousSets: [String: [WatchSetDTO]]
+    /// iPhone 上选择的重量单位（旧版本没有，按公斤）
+    var weightUnit: WeightUnit? = nil
 
     var sortedDays: [WatchPlanDay] { days.sorted { $0.weekdayIndex < $1.weekdayIndex } }
 }
@@ -252,6 +254,8 @@ enum WatchLiveCommand: Codable, Sendable, Equatable {
     case toggleSet(exercise: Int, set: Int)
     case addSet(exercise: Int)
     case editSet(exercise: Int, set: Int, weight: Double, reps: Int)
+    /// 一键修改：把重量和次数应用到该动作所有未完成的组
+    case editRemaining(exercise: Int, weight: Double, reps: Int)
     case skipRest
     case shiftRest(Double)
     case togglePause

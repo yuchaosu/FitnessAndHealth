@@ -53,7 +53,7 @@ enum WatchPayloadMapper {
         let days = plan.days.map(day)
         let names = Set(days.flatMap { $0.exercises.map(\.name) })
         return WatchPlanPayload(planTitle: plan.title, generatedAt: now, days: days,
-                                previousSets: previousSets(for: names, sessions: sessions))
+                                previousSets: previousSets(for: names, sessions: sessions), weightUnit: WeightUnit.current)
     }
 
     static func dto(_ s: WorkoutSet) -> WatchSetDTO {

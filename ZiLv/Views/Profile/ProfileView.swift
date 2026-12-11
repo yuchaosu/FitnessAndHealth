@@ -5,6 +5,7 @@ import Charts
 struct ProfileView: View {
     @Bindable var profile: UserProfile
     @AppStorage(CycleSettings.enabledKey) private var cycleEnabled = true
+    @AppStorage(WeightUnit.defaultsKey) private var weightUnitRaw = WeightUnit.kg.rawValue
     @Environment(\.modelContext) private var context
     @Environment(HealthKitManager.self) private var health
     @Query(sort: \WeightRecord.date) private var weights: [WeightRecord]
@@ -25,7 +26,7 @@ struct ProfileView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(profile.name).font(.title2.bold())
-                            Text("\(profile.sex.title) · \(profile.age) 岁 · \(Int(profile.heightCm)) cm · \(profile.weightKg.cleanString) kg")
+                            Text("\(profile.sex.title) · \(profile.age) 岁 · \(Int(profile.heightCm)) cm · \(profile.weightKg.weightText)")
                                 .font(.subheadline).foregroundStyle(.secondary)
                             Label(profile.goal.title, systemImage: profile.goal.symbol)
                                 .font(.caption).foregroundStyle(Color.brand)
@@ -57,9 +58,9 @@ struct ProfileView: View {
                 Section {
                     if weights.count >= 2 {
                         Chart(weights) { w in
-                            LineMark(x: .value("日期", w.date), y: .value("体重", w.weightKg))
+                            LineMark(x: .value("日期", w.date), y: .value("体重", WeightUnit.current.fromKg(w.weightKg)))
                                 .interpolationMethod(.catmullRom)
-                            PointMark(x: .value("日期", w.date), y: .value("体重", w.weightKg))
+                            PointMark(x: .value("日期", w.date), y: .value("体重", WeightUnit.current.fromKg(w.weightKg)))
                                 .symbolSize(20)
                         }
                         .chartYScale(domain: .automatic(includesZero: false))
@@ -82,7 +83,7 @@ struct ProfileView: View {
                     }
                     ForEach(weights.reversed().prefix(10)) { w in
                         LabeledContent {
-                            Text("\(w.weightKg.cleanString) kg" + (w.bodyFatPercent > 0 ? String(format: " · 体脂 %.1f%%", w.bodyFatPercent) : ""))
+                            Text(w.weightKg.weightText + (w.bodyFatPercent > 0 ? String(format: " · 体脂 %.1f%%", w.bodyFatPercent) : ""))
                         } label: {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(w.date.formatted(date: .abbreviated, time: .omitted))
@@ -150,6 +151,15 @@ struct ProfileView: View {
                 }
 
                 Section {
+                    Picker("重量单位", selection: $weightUnitRaw) {
+                        ForEach(WeightUnit.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .onChange(of: weightUnitRaw) { WatchSync.shared.pushPlan(context: context) }
+                } footer: {
+                    Text("训练重量和体重都按所选单位显示和输入，手表同步。数据内部按公斤保存，切换不影响已有记录。")
+                }
+
+                Section {
                     NavigationLink { RingPaletteView() } label: {
                         LabeledContent("日历圆环配色", value: RingPalette.current.title)
                     }
@@ -179,7 +189,7 @@ struct ProfileView: View {
 private struct RuleMarkLegend: View {
     let target: Double
     var body: some View {
-        Text("目标体重 \(target.cleanString) kg").font(.caption).foregroundStyle(.secondary)
+        Text("目标体重 " + target.weightText).font(.caption).foregroundStyle(.secondary)
     }
 }
 
@@ -228,12 +238,12 @@ struct WeightEntryView: View {
                 DatePicker("时间", selection: $date, in: ...Date.now)
                 LabeledContent("体重") {
                     HStack(spacing: 4) {
-                        TextField("kg", value: $initial, format: .number.precision(.fractionLength(0...1)))
+                        TextField(WeightUnit.current.symbol, value: $initial.inWeightUnit(), format: .number.precision(.fractionLength(0...1)))
                             .keyboardType(.decimalPad).font(.title2.monospacedDigit())
                             .multilineTextAlignment(.trailing)
                             .focused($weightFocused)
                             .frame(maxWidth: 120)
-                        Text("kg").foregroundStyle(.secondary)
+                        Text(WeightUnit.current.symbol).foregroundStyle(.secondary)
                     }
                 }
             }
