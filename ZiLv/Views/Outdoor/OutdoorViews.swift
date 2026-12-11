@@ -247,6 +247,13 @@ struct RoutePlannerView: View {
 struct RouteDetailView: View {
     @Bindable var route: OutdoorRoute
     @Bindable var profile: UserProfile
+    @Query(filter: #Predicate<WorkoutRecord> { $0.trackData != nil }) private var outdoorRecords: [WorkoutRecord]
+
+    /// 按自己同类运动的历史记录拟合的配速
+    private var personalFit: PaceProfile.Fit? {
+        PaceProfile.fit(outdoorRecords.filter { $0.exerciseName == route.activityName }
+            .map { ($0.distanceKm, $0.ascentM, $0.durationMinutes / 60) })
+    }
     @Environment(\.modelContext) private var context
     @State private var weather: OutdoorWeather?
     @State private var weatherError: String?
@@ -280,8 +287,14 @@ struct RouteDetailView: View {
                 if let lo = e.points.compactMap(\.ele).min(), let hi = e.points.compactMap(\.ele).max() {
                     LabeledContent("海拔", value: "\(Int(lo)) – \(Int(hi)) 米")
                 }
-                LabeledContent("预计用时", value: hoursText(GeoMath.estimatedHours(distanceM: t.distance, ascentM: t.ascent, descentM: t.descent,
-                                                                                  speedKmh: OutdoorActivities.speedKmh(route.activityName))))
+                if let fit = personalFit {
+                    LabeledContent("预计用时（按你的 \(fit.samples) 次记录）", value: hoursText(PaceProfile.hours(fit, distanceM: t.distance, ascentM: t.ascent)))
+                    Text(String(format: "你的平路速度约 %.1f 公里/时，每小时爬升约 %d 米", fit.flatKmh, Int(fit.climbMph)))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    LabeledContent("预计用时", value: hoursText(GeoMath.estimatedHours(distanceM: t.distance, ascentM: t.ascent, descentM: t.descent,
+                                                                                      speedKmh: OutdoorActivities.speedKmh(route.activityName))))
+                }
             }
             Section("海拔剖面") { ElevationProfileView(points: e.points) }
             Section("天气") { weatherSection }
@@ -303,6 +316,10 @@ struct RouteDetailView: View {
                 Button { WatchSync.shared.sendRoute(route.watchPayload(activityRaw: OutdoorActivities.healthType(route.activityName).rawValue)); sentToWatch = true } label: {
                     Label(sentToWatch ? "已发送到手表" : "发送到手表", systemImage: "applewatch")
                 }
+                ShareLink(item: SafetyCheckIn.message(routeName: route.name, activity: route.activityName, start: .now,
+                                                      eta: .now.addingTimeInterval(expectedHours * 3600), startPoint: route.path.first)) {
+                    Label("出发报备（发给家人朋友）", systemImage: "person.badge.shield.checkmark")
+                }
                 ShareLink(item: GPXFile(name: route.name, points: route.path), preview: SharePreview("\(route.name).gpx")) {
                     Label("导出 GPX", systemImage: "square.and.arrow.up")
                 }
@@ -320,9 +337,17 @@ struct RouteDetailView: View {
         .fullScreenCover(isPresented: $starting) { OutdoorSessionView(route: route, activity: route.activityName, profile: profile) }
         .task {
             pack = MapTileStore.shared.pack(id: route.uid)
+            MapTileStore.shared.touch(packID: route.uid)
             await loadWeather()
             if !route.hasElevation, let filled = try? await ElevationService.fill(route.path) { route.path = filled }
         }
+    }
+
+    /// 预计用时（小时）：优先按自己的历史
+    private var expectedHours: Double {
+        let t = route.totals
+        if let fit = personalFit { return PaceProfile.hours(fit, distanceM: t.distance, ascentM: t.ascent) }
+        return GeoMath.estimatedHours(distanceM: t.distance, ascentM: t.ascent, descentM: t.descent, speedKmh: OutdoorActivities.speedKmh(route.activityName))
     }
 
     @ViewBuilder private var weatherSection: some View {

@@ -30,8 +30,9 @@ struct CacheSettingsView: View {
                 ForEach(packs) { p in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(p.name)
-                        Text("离线地图 · \(p.tiles.count) 块 · \(p.bytes.byteText) · \(p.createdAt.formatted(date: .abbreviated, time: .omitted))")
+                        Text("离线地图 · \(p.tiles.count) 块 · \(p.bytes.byteText) · 上次使用 \(p.lastActive.formatted(date: .abbreviated, time: .omitted))")
                             .font(.caption).foregroundStyle(.secondary)
+                        if p.isStale() { Text("超过 60 天没用，可以清理").font(.caption2).foregroundStyle(.orange) }
                     }
                     .tag(p.id)
                 }
@@ -46,6 +47,13 @@ struct CacheSettingsView: View {
                 HStack {
                     Text("地图缓存")
                     Spacer()
+                    if packs.contains(where: { $0.isStale() }) {
+                        Button("选中过期的") {
+                            withAnimation { editMode = .active }
+                            selection = Set(packs.filter { $0.isStale() }.map(\.id))
+                        }
+                        .font(.subheadline).textCase(nil)
+                    }
                     if !(packs.isEmpty && browse.count == 0) {
                         Button(editMode.isEditing ? "完成" : "选择") {
                             withAnimation { editMode = editMode.isEditing ? .inactive : .active }

@@ -262,6 +262,20 @@ final class MapTileStore: @unchecked Sendable {
         var createdAt: Date
         var tiles: [String]
         var bytes: Int
+        /// 最近一次打开这条路线（旧数据没有 = 下载时间）
+        var lastUsed: Date? = nil
+
+        var lastActive: Date { lastUsed ?? createdAt }
+        /// 超过 60 天没用
+        func isStale(now: Date = .now) -> Bool { now.timeIntervalSince(lastActive) > 60 * 86400 }
+    }
+
+    /// 打开路线时记录使用时间
+    func touch(packID: String) {
+        var all = packs
+        guard let i = all.firstIndex(where: { $0.id == packID }) else { return }
+        all[i].lastUsed = .now
+        savePacks(all)
     }
 
     let root: URL

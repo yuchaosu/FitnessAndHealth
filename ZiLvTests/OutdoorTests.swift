@@ -391,3 +391,35 @@ final class SatelliteSignalTests: XCTestCase {
         XCTAssertEqual(r.track.count, 1)
     }
 }
+
+final class OutdoorPersonalTests: XCTestCase {
+    func testPaceProfileRecoversPersonalSpeeds() throws {
+        // 这个人平路 5 公里/时、每小时爬升 400 米
+        let rs: [(km: Double, ascent: Double, hours: Double)] = [(8, 200, 8 / 5 + 0.5), (12, 800, 12 / 5 + 2), (6, 0, 1.2), (15, 1200, 3 + 3)]
+        let f = try XCTUnwrap(PaceProfile.fit(rs))
+        XCTAssertEqual(f.flatKmh, 5, accuracy: 0.1)
+        XCTAssertEqual(f.climbMph, 400, accuracy: 10)
+        XCTAssertEqual(PaceProfile.hours(f, distanceM: 10_000, ascentM: 400), 3, accuracy: 0.05)
+        XCTAssertNil(PaceProfile.fit(Array(rs.prefix(2))), "少于 3 次不拟合")
+        // 全是平路：退回只拟合平路速度
+        let flat = try XCTUnwrap(PaceProfile.fit([(5, 0, 1), (10, 0, 2), (8, 0, 1.6)]))
+        XCTAssertEqual(flat.flatKmh, 5, accuracy: 0.1)
+        XCTAssertEqual(flat.climbMph, 600)
+    }
+
+    func testSafetyMessageAndStalePacks() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let msg = SafetyCheckIn.message(routeName: "香山环线", activity: "徒步登山", start: start, eta: start.addingTimeInterval(3 * 3600),
+                                        startPoint: GeoPoint(lat: 39.992, lon: 116.188))
+        XCTAssertTrue(msg.contains("香山环线"))
+        XCTAssertTrue(msg.contains("maps.apple.com/?ll=39.99200,116.18800"))
+        let p = MapTileStore.Pack(id: "a", name: "A", createdAt: start, tiles: [], bytes: 0)
+        XCTAssertTrue(p.isStale(now: start.addingTimeInterval(61 * 86400)))
+        var used = p; used.lastUsed = start.addingTimeInterval(50 * 86400)
+        XCTAssertFalse(used.isStale(now: start.addingTimeInterval(61 * 86400)))
+        // 旧版本保存的地图包没有 lastUsed 字段
+        let old = #"[{"id":"x","name":"X","createdAt":1800000000,"tiles":[],"bytes":0}]"#
+        let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .secondsSince1970
+        XCTAssertNoThrow(try decoder.decode([MapTileStore.Pack].self, from: Data(old.utf8)))
+    }
+}

@@ -54,6 +54,8 @@ struct OutdoorSessionView: View {
                 Button("结束并保存") { finish() }
                 Button("放弃记录", role: .destructive) {
                     WatchSync.shared.sendPhoneLiveEnded(uid: liveUID)
+                    LiveActivityManager.end()
+                    SafetyCheckIn.cancelOverdue()
                     recorder.finish(); dismiss()
                 }
             }
@@ -161,7 +163,7 @@ struct OutdoorSessionView: View {
                     }
                     switch recorder.state {
                     case .idle:
-                        Button { recorder.start() } label: { Label("开始", systemImage: "play.fill").frame(maxWidth: .infinity).frame(height: 44) }
+                        Button { startRecording() } label: { Label("开始", systemImage: "play.fill").frame(maxWidth: .infinity).frame(height: 44) }
                             .buttonStyle(.borderedProminent).tint(.brand)
                     case .running, .paused:
                         Button { recorder.togglePause() } label: {
@@ -178,6 +180,17 @@ struct OutdoorSessionView: View {
             }
             .padding()
             .background(.bar)
+        }
+    }
+
+    /// 开始记录；按路线时，预计结束 30 分钟后还没结束会提醒自己
+    private func startRecording() {
+        recorder.start()
+        if let r = route {
+            let t = r.totals
+            let h = GeoMath.estimatedHours(distanceM: t.distance, ascentM: t.ascent, descentM: t.descent,
+                                           speedKmh: OutdoorActivities.speedKmh(activity))
+            SafetyCheckIn.scheduleOverdue(eta: .now.addingTimeInterval(h * 3600), routeName: r.name)
         }
     }
 
@@ -199,6 +212,14 @@ struct OutdoorSessionView: View {
 
     private func publishToWatch() {
         guard recorder.state == .running || recorder.state == .paused else { return }
+        // 锁屏 / 灵动岛
+        let frac = recorder.tracker?.fraction
+        LiveActivityManager.update(title: route?.name ?? activity, state: .init(
+            kind: "outdoor",
+            line1: activity + (frac.map { " · 已完成 \(Int($0 * 100))%" } ?? ""),
+            line2: String(format: "%.2f km · ↑%d m", recorder.distance / 1000, Int(recorder.ascent))
+                + (recorder.tracker.map { " · 剩 " + GeoMath.distanceText($0.remaining) } ?? ""),
+            restEnd: nil, startedAt: recorder.startDate ?? .now, progress: frac ?? 0))
         let o = OutdoorLive(activityName: activity, routeID: route?.uid, routeName: route?.name, distanceM: recorder.distance,
                             ascentM: recorder.ascent, descentM: recorder.descent, altitude: recorder.altitude, speed: recorder.speed,
                             fraction: recorder.tracker?.fraction, remainingM: recorder.tracker?.remaining,
@@ -214,6 +235,8 @@ struct OutdoorSessionView: View {
     private func finish() {
         let start = recorder.startDate ?? .now
         WatchSync.shared.sendPhoneLiveEnded(uid: liveUID)
+        LiveActivityManager.end()
+        SafetyCheckIn.cancelOverdue()
         recorder.finish()
         let minutes = max(1, recorder.elapsed() / 60)
         let r = OutdoorSave.record(activity: activity, start: start, minutes: minutes, distanceM: recorder.distance,
