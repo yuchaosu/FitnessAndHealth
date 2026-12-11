@@ -61,6 +61,12 @@ struct SessionExercise: Codable, Identifiable, Hashable {
     var sets: [WorkoutSet]
     var restSeconds: Int
     var note: String = ""
+    /// 训练方式（旧数据没有 = 常规组）
+    var schemeRaw: String? = nil
+    var scheme: TrainingScheme {
+        get { schemeRaw.flatMap(TrainingScheme.init) ?? .straight }
+        set { schemeRaw = newValue == .straight ? nil : newValue.rawValue }
+    }
 
     init(exercise: Exercise, sets: [WorkoutSet] = [WorkoutSet()]) {
         name = exercise.name

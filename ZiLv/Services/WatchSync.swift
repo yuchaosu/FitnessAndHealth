@@ -30,6 +30,7 @@ enum WatchPayloadMapper {
             met: pe.met,
             isStrength: ex.isStrength,
             weightStep: [.dumbbell, .kettlebell].contains(ex.equipment) ? 1 : 2.5,
+            scheme: pe.scheme == .straight ? nil : pe.scheme,
             healthActivityRaw: ex.healthType.rawValue,
             prescription: pe.prescription)
     }
@@ -50,7 +51,19 @@ enum WatchPayloadMapper {
     }
 
     static func payload(plan: WorkoutPlan, sessions: [WorkoutSession], now: Date = .now) -> WatchPlanPayload {
-        let days = plan.days.map(day)
+        var days = plan.days.map(day)
+        // 附上每个动作的力量增长建议
+        for d in days.indices {
+            for e in days[d].exercises.indices {
+                guard let a = ProgressionAdvisor.advice(for: days[d].exercises[e].name, goal: plan.goal, sessions: sessions),
+                      a.canApply else { continue }
+                days[d].exercises[e].adviceTitle = a.title
+                days[d].exercises[e].adviceReason = a.reason
+                days[d].exercises[e].adviceWeight = a.weight
+                days[d].exercises[e].adviceReps = a.reps
+                days[d].exercises[e].adviceExtraSets = a.extraSets
+            }
+        }
         let names = Set(days.flatMap { $0.exercises.map(\.name) })
         return WatchPlanPayload(planTitle: plan.title, generatedAt: now, days: days,
                                 previousSets: previousSets(for: names, sessions: sessions), weightUnit: WeightUnit.current)

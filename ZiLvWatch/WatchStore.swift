@@ -124,7 +124,7 @@ final class WatchStore {
         let previous = plan?.previousSets ?? [:]
         let exercises = day.exercises.map {
             WatchFinishedExercise(name: $0.name, recordType: $0.recordType, restSeconds: $0.restSeconds,
-                                  sets: $0.initialSets(previous: previous[$0.name] ?? []))
+                                  sets: $0.initialSets(previous: previous[$0.name] ?? []), scheme: $0.scheme)
         }
         let t = InProgressTraining(title: day.title, weekdayIndex: day.weekdayIndex, activityTypeRaw: day.activityTypeRaw,
                                    startedAt: .now, exercises: exercises, plan: day.exercises, previousSets: previous)
@@ -267,8 +267,17 @@ final class WatchStore {
             for j in t.exercises[e].sets.indices where j > i && !t.exercises[e].sets[j].done && t.exercises[e].sets[j].weight == 0 {
                 t.exercises[e].sets[j].weight = w
             }
-            // 跳到下一组；这个动作做完了就跳到下一个没做完的动作
-            if let next = t.exercises[e].sets.firstIndex(where: { !$0.done }) {
+            // 超级组：接着做下一个动作的同一轮（不休息）；做完下一个动作再回到超级组的第一个动作
+            if t.exercises[e].scheme == .superset, e + 1 < t.exercises.count,
+               let j = t.exercises[e + 1].sets.firstIndex(where: { !$0.done }) {
+                t.current = e + 1
+                t.currentSet = j
+                rest = 0
+            } else if e > 0, t.exercises[e - 1].scheme == .superset,
+                      let j = t.exercises[e - 1].sets.firstIndex(where: { !$0.done }) {
+                t.current = e - 1
+                t.currentSet = j
+            } else if let next = t.exercises[e].sets.firstIndex(where: { !$0.done }) {
                 t.currentSet = next
             } else if let ne = Self.nextUnfinished(after: e, in: t.exercises) {
                 t.current = ne
@@ -304,6 +313,33 @@ final class WatchStore {
     func applyCurrentToRemaining() {
         guard let t = training else { return }
         applyToRemaining(exercise: t.current, from: t.currentSet)
+    }
+
+    /// 当前动作的力量增长建议（还没采用时）
+    var currentAdvice: WatchPlanExercise? {
+        guard let t = training, t.plan.indices.contains(t.current), t.plan[t.current].name == t.exercises[t.current].name,
+              t.plan[t.current].adviceTitle != nil, !appliedAdvice.contains(t.exercises[t.current].name) else { return nil }
+        return t.plan[t.current]
+    }
+    @ObservationIgnored private var appliedAdvice = Set<String>()
+
+    /// 采用建议：只改当前动作还没做的正式组
+    func applyCurrentAdvice() {
+        guard let pe = currentAdvice, let t = training else { return }
+        let e = t.current
+        update { t in
+            for i in t.exercises[e].sets.indices where !t.exercises[e].sets[i].done && t.exercises[e].sets[i].kind == .working {
+                if let w = pe.adviceWeight { t.exercises[e].sets[i].weight = w }
+                if let r = pe.adviceReps { t.exercises[e].sets[i].reps = r }
+            }
+            for _ in 0..<(pe.adviceExtraSets ?? 0) {
+                var s = t.exercises[e].sets.last(where: { $0.kind == .working }) ?? WatchSetDTO()
+                s.id = UUID(); s.done = false; s.kind = .working
+                t.exercises[e].sets.append(s)
+            }
+        }
+        appliedAdvice.insert(t.exercises[e].name)
+        WKInterfaceDevice.current().play(.success)
     }
 
     /// 控制页按钮文字（没有其他未完成的组时为 nil）

@@ -34,11 +34,15 @@ struct SessionView: View {
                     if session.isActive { liveCard }
                     ForEach($exercises) { $ex in
                         ExerciseCard(exercise: $ex, sessionUID: session.uid, sessions: sessions,
-                                     onSetDone: { startRest(ex.restSeconds) },
+                                     onSetDone: { setDone(ex.id) },
                                      onDetail: { detailFor = ExerciseLibrary.named(ex.name) },
                                      onDelete: { exercises.removeAll { $0.id == ex.id } },
                                      onMove: { delta in move(ex.id, by: delta) },
-                                     onReplace: { replacing = ex.id })
+                                     onReplace: { replacing = ex.id },
+                                     onScheme: { applyScheme(ex.id, $0) },
+                                     advice: session.isActive
+                                        ? ProgressionAdvisor.advice(for: ex.name, goal: profile.goal, sessions: sessions, excluding: session.uid)
+                                        : nil)
                     }
                     Button { showPicker = true } label: {
                         Label("添加动作", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 6)
@@ -213,6 +217,32 @@ struct SessionView: View {
         return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) : String(format: "%02d:%02d", s / 60, s % 60)
     }
 
+    /// 完成一组后：超级组接着做下一个动作（不休息），一轮做完再休息
+    private func setDone(_ id: UUID) {
+        guard let i = exercises.firstIndex(where: { $0.id == id }) else { return }
+        if exercises[i].scheme == .superset, i + 1 < exercises.count, exercises[i + 1].sets.contains(where: { !$0.done }) {
+            restEnd = nil
+            return
+        }
+        startRest(exercises[i].restSeconds)
+    }
+
+    /// 改训练方式：没做的组按新方式重新生成（重量按历史预测，之后可以改）
+    private func applyScheme(_ id: UUID, _ scheme: TrainingScheme) {
+        guard let i = exercises.firstIndex(where: { $0.id == id }), let ex = ExerciseLibrary.named(exercises[i].name) else { return }
+        exercises[i].scheme = scheme
+        guard ex.recordType == .weightReps else { return }
+        let done = exercises[i].sets.filter(\.done)
+        let pending = exercises[i].sets.filter { !$0.done && $0.kind == .working }
+        let reps = pending.first?.reps ?? done.last?.reps ?? 10
+        let n = max(1, exercises[i].sets.filter { $0.kind == .working }.count)
+        let base = pending.first.map(\.weight).flatMap { $0 > 0 && scheme == .straight ? $0 : nil }
+        let generated = SchemePlanner.sets(for: ex, scheme: scheme, reps: max(reps, 1), sets: n, base: base,
+                                           sessions: sessions, excluding: session.uid)
+        let doneWorking = done.filter { $0.kind == .working }.count
+        exercises[i].sets = done + generated.dropFirst(min(doneWorking, generated.count))
+    }
+
     /// 还没做、也没填的组：直接填入上次同一组的重量和次数（之后可以随手改）
     private func prefillFromHistory() {
         for e in exercises.indices {
@@ -338,6 +368,11 @@ struct ExerciseCard: View {
     var onMove: ((Int) -> Void)? = nil
     /// 替换动作（器械被占用时）
     var onReplace: (() -> Void)? = nil
+    /// 改训练方式
+    var onScheme: ((TrainingScheme) -> Void)? = nil
+    /// 力量增长建议（只是建议，可以忽略）
+    var advice: ProgressionAdvice? = nil
+    @State private var adviceDismissed = false
     @Query(sort: \BarPathSession.date) private var barPaths: [BarPathSession]
     @State private var bulkEditing = false
     @State private var bulkWeight: Double = 0
@@ -362,7 +397,15 @@ struct ExerciseCard: View {
             HStack {
                 Button(action: onDetail) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(exercise.name).font(.headline).foregroundStyle(.primary)
+                        HStack(spacing: 6) {
+                            Text(exercise.name).font(.headline).foregroundStyle(.primary)
+                            if exercise.scheme != .straight {
+                                Label(exercise.scheme.title, systemImage: exercise.scheme.symbol)
+                                    .font(.caption2.bold()).foregroundStyle(Color.brand)
+                                    .padding(.horizontal, 6).padding(.vertical, 2)
+                                    .background(Color.brand.opacity(0.12), in: Capsule())
+                            }
+                        }
                         if let best = bestText { Text(best).font(.caption).foregroundStyle(.secondary) }
                     }
                 }
@@ -374,6 +417,13 @@ struct ExerciseCard: View {
                         Button { onMove(1) } label: { Label("下移", systemImage: "arrow.down") }
                     }
                     if let onReplace { Button(action: onReplace) { Label("替换动作", systemImage: "arrow.triangle.swap") } }
+                    if let onScheme, exercise.recordType == .weightReps || exercise.recordType == .reps {
+                        Menu("训练方式：\(exercise.scheme.title)") {
+                            ForEach(TrainingScheme.allCases) { sc in
+                                Button { onScheme(sc) } label: { Label(sc.title, systemImage: sc.symbol) }
+                            }
+                        }
+                    }
                     if exercise.recordType == .weightReps || exercise.recordType == .reps {
                         Button {
                             let ref = exercise.sets.first { !$0.done } ?? exercise.sets.last ?? WorkoutSet()
@@ -393,6 +443,8 @@ struct ExerciseCard: View {
                     Image(systemName: "ellipsis.circle").font(.title3)
                 }
             }
+
+            if let advice, !adviceDismissed { adviceBox(advice) }
 
             HStack {
                 Text("组").frame(width: 30)
@@ -478,6 +530,31 @@ struct ExerciseCard: View {
                     .toolbar { Button("关闭") { viewing = nil } }
             }
         }
+    }
+
+    private func adviceBox(_ a: ProgressionAdvice) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(a.title, systemImage: a.kind == .deload ? "arrow.down.right.circle" : a.kind == .keep ? "checkmark.seal" : "chart.line.uptrend.xyaxis")
+                .font(.subheadline.bold())
+                .foregroundStyle(a.kind == .deload ? Color.orange : Color.brand)
+            Text(a.reason).font(.caption).foregroundStyle(.secondary)
+            HStack {
+                if a.canApply {
+                    Button("采用") {
+                        ProgressionAdvisor.apply(a, to: &exercise.sets)
+                        adviceDismissed = true
+                    }
+                    .buttonStyle(.borderedProminent).tint(.brand)
+                }
+                Button(a.canApply ? "忽略" : "知道了") { adviceDismissed = true }.buttonStyle(.bordered)
+                Spacer()
+                Text("只是建议").font(.caption2).foregroundStyle(.tertiary)
+            }
+            .font(.subheadline)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
     }
 
     private var columns: [String] {
