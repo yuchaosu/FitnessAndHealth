@@ -13,6 +13,9 @@ struct FitnessAndHealthWatchApp: App {
                 .task {
                     PhoneConnector.shared.activate()
                     await WatchStore.shared.recoverIfNeeded()
+                    #if DEBUG
+                    WatchStore.shared.openDebugScreen()
+                    #endif
                 }
         }
     }
@@ -61,3 +64,30 @@ func watchClock(_ t: TimeInterval) -> String {
     return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60)
                      : String(format: "%02d:%02d", s / 60, s % 60)
 }
+
+#if DEBUG
+extension WatchStore {
+    /// 调试：启动参数 `-watchScreen training|rest|summary` 直接进入对应界面（配合 `-watchSamplePlan YES`）
+    func openDebugScreen() {
+        guard let screen = UserDefaults.standard.string(forKey: "watchScreen"),
+              let day = plan?.days.first(where: { !$0.isRest && !$0.exercises.isEmpty }) else { return }
+        switch screen {
+        case "training", "rest":
+            start(day: day)
+            toggleCurrentSet()
+            if screen == "rest" { startRest(90) }
+        case "summary":
+            let ex = day.exercises.prefix(2).map { e in
+                WatchFinishedExercise(name: e.name, recordType: e.recordType, restSeconds: e.restSeconds,
+                                      sets: (0..<3).map { _ in WatchSetDTO(weight: 60, reps: 8, done: true) })
+            }
+            summary = WatchFinishedSession(uid: UUID().uuidString, title: day.title, planWeekdayIndex: day.weekdayIndex,
+                                           startedAt: .now.addingTimeInterval(-52 * 60), endedAt: .now,
+                                           exercises: Array(ex), healthWorkoutUUID: nil, activeEnergyKcal: 312,
+                                           averageHeartRate: 128)
+        default:
+            break
+        }
+    }
+}
+#endif
