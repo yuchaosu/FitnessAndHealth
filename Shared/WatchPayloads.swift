@@ -199,3 +199,21 @@ extension Double {
         truncatingRemainder(dividingBy: 1) == 0 ? String(Int(self)) : String(format: "%.1f", self)
     }
 }
+
+/// 手表上还没确认送达 iPhone 的训练。手表通过 applicationContext 把清单告诉 iPhone，
+/// iPhone 和本地记录比对后提示用户同步。
+struct WatchPendingItem: Codable, Hashable, Identifiable, Sendable {
+    static let contextKey = "pendingSessions"
+
+    var id: String { uid }
+    var uid: String
+    var title: String
+    var endedAt: Date
+}
+
+/// iPhone 发给手表的请求
+enum WatchSyncRequest {
+    static let key = "request"
+    /// 请手表立即补发待同步的训练
+    static let flushPending = "flushPending"
+}

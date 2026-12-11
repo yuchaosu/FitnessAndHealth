@@ -65,6 +65,7 @@ struct MainTabView: View {
             Tab("运动", systemImage: "figure.run", value: 3) { WorkoutListView(profile: profile) }
             Tab("计划", systemImage: "list.bullet.clipboard", value: 4) { PlanView(profile: profile) }
         }
+        .watchSyncPrompt()
         .task {
             #if DEBUG
             // 调试截图：`-skipHealthAuth YES` 跳过「健康」授权弹窗

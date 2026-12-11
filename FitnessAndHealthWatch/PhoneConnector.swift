@@ -11,6 +11,16 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
     private static let log = Logger(subsystem: "com.ycsu.FitnessAndHealth.watchkitapp", category: "PhoneConnector")
     private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
 
+    /// 已经交给 transferUserInfo 排队的 uid（本次运行内只排队一次）
+    private var queuedUIDs = Set<String>()
+
+    #if DEBUG
+    /// 调试：`-watchHoldOutbox YES` 时不自动发送，模拟"训练只在手表上"的情况（手动同步或 iPhone 请求时仍会发送）
+    private var holdAutomaticSend: Bool { UserDefaults.standard.bool(forKey: "watchHoldOutbox") }
+    #else
+    private var holdAutomaticSend: Bool { false }
+    #endif
+
     func activate() {
         // 旧版本的待发送队列（数组）迁移到按 uid 存的新队列
         if let old = UserDefaults.standard.array(forKey: "watchOutbox") as? [Data] {
@@ -18,9 +28,10 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
             for data in old {
                 if let f = WatchCoding.decode(WatchFinishedSession.self, from: data) { outbox[f.uid] = data }
             }
-            Self.saveOutbox(outbox)
+            saveOutbox(outbox)
             UserDefaults.standard.removeObject(forKey: "watchOutbox")
         }
+        WatchStore.shared.pendingSyncCount = Self.loadOutbox().count
         guard let session, session.delegate == nil else { return }
         session.delegate = self
         session.activate()
@@ -31,19 +42,24 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
         guard let data = WatchCoding.encode(f) else { return }
         var outbox = Self.loadOutbox()
         outbox[f.uid] = data
-        Self.saveOutbox(outbox)
+        saveOutbox(outbox)
         flush()
     }
 
-    /// 已经交给 transferUserInfo 排队的 uid（本次运行内只排队一次）
-    private var queuedUIDs = Set<String>()
+    /// 手动同步（手表上点"立即同步"，或 iPhone 发来同步请求）。返回 iPhone 当前是否可连接
+    @discardableResult
+    func syncNow() -> Bool {
+        flush(force: true)
+        return session?.isReachable ?? false
+    }
 
     /// 待发送队列里的训练只有在 iPhone 回执确认后才删除：
     /// - iPhone 可连接：sendMessage 即时发送，收到回执即确认；
     /// - 不可连接：transferUserInfo 排队一次（手机不在身边也会稍后送达），等变为可连接时再用即时消息补发。
     /// iPhone 按训练 uid 去重，两种方式都送到也不会重复记录。
-    private func flush() {
+    private func flush(force: Bool = false) {
         guard let session, session.activationState == .activated else { return }
+        if holdAutomaticSend && !force { return }
         for (uid, data) in Self.loadOutbox() {
             let payload: [String: Any] = [WatchFinishedSession.userInfoKey: data]
             if session.isReachable {
@@ -54,7 +70,7 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
                             Self.log.info("训练 \(uid, privacy: .public) 已送达 iPhone")
                             var outbox = Self.loadOutbox()
                             outbox[uid] = nil
-                            Self.saveOutbox(outbox)
+                            self.saveOutbox(outbox)
                         } else {
                             Self.log.error("iPhone 未能处理训练 \(uid, privacy: .public)，稍后重试")
                         }
@@ -73,9 +89,27 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
         UserDefaults.standard.dictionary(forKey: outboxKey) as? [String: Data] ?? [:]
     }
 
-    private static func saveOutbox(_ outbox: [String: Data]) {
-        if outbox.isEmpty { UserDefaults.standard.removeObject(forKey: outboxKey) }
-        else { UserDefaults.standard.set(outbox, forKey: outboxKey) }
+    /// 保存待发送队列，同时更新手表上的提示，并把待同步清单告诉 iPhone
+    private func saveOutbox(_ outbox: [String: Data]) {
+        if outbox.isEmpty { UserDefaults.standard.removeObject(forKey: Self.outboxKey) }
+        else { UserDefaults.standard.set(outbox, forKey: Self.outboxKey) }
+        WatchStore.shared.pendingSyncCount = outbox.count
+        publishPending(outbox)
+    }
+
+    /// 通过 applicationContext 把"手表上还没送达的训练"清单发给 iPhone（只保留最新一份，iPhone 打开时就能看到）
+    private func publishPending(_ outbox: [String: Data]? = nil) {
+        guard let session, session.activationState == .activated else { return }
+        let items = (outbox ?? Self.loadOutbox()).values
+            .compactMap { WatchCoding.decode(WatchFinishedSession.self, from: $0) }
+            .map { WatchPendingItem(uid: $0.uid, title: $0.title, endedAt: $0.endedAt) }
+            .sorted { $0.endedAt < $1.endedAt }
+        guard let data = WatchCoding.encode(items) else { return }
+        do {
+            try session.updateApplicationContext([WatchPendingItem.contextKey: data])
+        } catch {
+            Self.log.error("待同步清单发送失败：\(error.localizedDescription, privacy: .public)")
+        }
     }
 
     private func apply(_ data: Data?, clearIfMissing: Bool) {
@@ -93,6 +127,7 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
         let data = session.receivedApplicationContext[WatchPlanPayload.contextKey] as? Data
         Task { @MainActor in
             self.apply(data, clearIfMissing: false)
+            self.publishPending()
             self.flush()
         }
     }
@@ -100,6 +135,21 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         let data = applicationContext[WatchPlanPayload.contextKey] as? Data
         Task { @MainActor in self.apply(data, clearIfMissing: true) }
+    }
+
+    /// iPhone 发来的请求（目前只有"立即补发待同步的训练"）
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                             replyHandler: @escaping ([String: Any]) -> Void) {
+        guard message[WatchSyncRequest.key] as? String == WatchSyncRequest.flushPending else {
+            replyHandler([:])
+            return
+        }
+        Task { @MainActor in
+            let count = Self.loadOutbox().count
+            Self.log.info("iPhone 请求同步，待发送 \(count) 条")
+            self.syncNow()
+            replyHandler(["pending": count])
+        }
     }
 
     /// iPhone 变为可连接时，把还没发出的训练补发

@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import WatchConnectivity
 import os
+import Observation
 
 // MARK: - 计划 / 训练 ⇄ 手表数据的转换（纯逻辑，便于测试）
 
@@ -82,11 +83,17 @@ enum WatchPayloadMapper {
 
 /// 把当前训练计划推送到手表，并接收手表上完成的训练
 @MainActor
+@Observable
 final class WatchSync: NSObject, WCSessionDelegate {
     static let shared = WatchSync()
     private static let log = Logger(subsystem: "com.ycsu.FitnessAndHealth", category: "WatchSync")
 
-    private var container: ModelContainer?
+    /// 手表上已完成、但 iPhone 还没收到的训练（手表通过 applicationContext 告知，已和本地记录比对）
+    private(set) var pendingFromWatch: [WatchPendingItem] = []
+    /// 同步请求的结果提示（例如手表不可连接时提示用户打开手表 App）
+    var syncHint: String?
+
+    @ObservationIgnored private var container: ModelContainer?
     private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
 
     /// App 启动时调用
@@ -118,6 +125,7 @@ final class WatchSync: NSObject, WCSessionDelegate {
         let sessions = (try? context.fetch(FetchDescriptor<WorkoutSession>())) ?? []
         guard !sessions.contains(where: { $0.uid == f.uid }) else {
             Self.log.info("手表训练 \(f.uid, privacy: .public) 已存在，跳过")
+            pendingFromWatch.removeAll { $0.uid == f.uid }
             return
         }
         let s = WatchPayloadMapper.workoutSession(from: f)
@@ -126,6 +134,7 @@ final class WatchSync: NSObject, WCSessionDelegate {
             return
         }
         Self.log.info("收到手表训练 \(f.uid, privacy: .public)：\(s.doneSetCount) 组")
+        pendingFromWatch.removeAll { $0.uid == f.uid }
 
         // 如果之前已从"健康"手动导入过手表的这条体能训练，先移除那条，避免重复
         if let hid = f.healthWorkoutUUID {
@@ -164,10 +173,47 @@ final class WatchSync: NSObject, WCSessionDelegate {
         pushPlan(context: context)
     }
 
+    /// 手表告知的待同步清单 → 去掉 iPhone 已经有的，剩下的就是"只在手表上"的训练
+    func updatePending(from data: Data?) {
+        guard let items = WatchCoding.decode([WatchPendingItem].self, from: data) else { return }
+        let have = Set(((try? container?.mainContext.fetch(FetchDescriptor<WorkoutSession>())) ?? []).map(\.uid))
+        pendingFromWatch = items.filter { !have.contains($0.uid) }
+        Self.log.info("手表待同步 \(items.count) 条，其中 iPhone 未收到 \(self.pendingFromWatch.count) 条")
+    }
+
+    /// 请手表立即补发待同步的训练（手表 App 需要在前台或可被唤醒）
+    func requestWatchSync() {
+        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else {
+            syncHint = "没有找到已配对并安装了轻记健康的 Apple Watch"
+            return
+        }
+        guard session.isReachable else {
+            syncHint = "手表暂时连不上。请在 Apple Watch 上打开轻记健康，并让手表靠近 iPhone，训练会自动同步。"
+            return
+        }
+        session.sendMessage([WatchSyncRequest.key: WatchSyncRequest.flushPending], replyHandler: { reply in
+            Self.log.info("手表已响应同步请求：\(reply, privacy: .public)")
+        }, errorHandler: { error in
+            Task { @MainActor in
+                self.syncHint = "同步请求没有送到手表（\(error.localizedDescription)）。请在 Apple Watch 上打开轻记健康后再试。"
+            }
+        })
+    }
+
     // MARK: WCSessionDelegate
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        Task { @MainActor in self.pushIfPossible() }
+        let pending = session.receivedApplicationContext[WatchPendingItem.contextKey] as? Data
+        Task { @MainActor in
+            self.pushIfPossible()
+            self.updatePending(from: pending)
+        }
+    }
+
+    /// 手表更新了待同步清单
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        let pending = applicationContext[WatchPendingItem.contextKey] as? Data
+        Task { @MainActor in self.updatePending(from: pending) }
     }
 
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {

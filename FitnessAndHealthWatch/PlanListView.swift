@@ -3,6 +3,7 @@ import SwiftUI
 /// 本周计划：今天高亮，休息日不可选
 struct PlanListView: View {
     let store: WatchStore
+    @State private var syncHint: String?
 
     private var today: Int { (Calendar.current.component(.weekday, from: .now) + 5) % 7 }
     private static let weekdayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
@@ -12,6 +13,7 @@ struct PlanListView: View {
             if let plan = store.plan {
                 ScrollViewReader { proxy in
                     List {
+                        if store.pendingSyncCount > 0 { Section { pendingBanner } }
                         Section {
                             ForEach(plan.sortedDays) { day in
                                 NavigationLink(value: day) { row(day) }
@@ -30,6 +32,7 @@ struct PlanListView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 10) {
+                        if store.pendingSyncCount > 0 { pendingBanner }
                         Image(systemName: "iphone.and.arrow.forward")
                             .font(.system(size: 34))
                             .foregroundStyle(Color.mint1)
@@ -45,6 +48,23 @@ struct PlanListView: View {
             }
         }
         .navigationTitle("训练")
+    }
+
+    /// 有训练还没送达 iPhone 时的提示与"立即同步"按钮
+    private var pendingBanner: some View {
+        Button {
+            let reachable = PhoneConnector.shared.syncNow()
+            syncHint = reachable ? "正在同步…" : "请打开 iPhone 上的轻记健康，并让手表靠近 iPhone"
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Label("\(store.pendingSyncCount) 条训练待同步到 iPhone", systemImage: "arrow.triangle.2.circlepath")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.orange)
+                Text(syncHint ?? "点按立即同步")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     private func row(_ day: WatchPlanDay) -> some View {

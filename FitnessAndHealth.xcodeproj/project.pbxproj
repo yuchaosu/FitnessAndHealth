@@ -214,6 +214,7 @@
 		AC2DB46853D6E52922C2248E /* food_watermelon.jpg in Resources */ = {isa = PBXBuildFile; fileRef = A3D709A851B256160B0F6EC2 /* food_watermelon.jpg */; };
 		AC49BBC90F57B729B0713CDB /* RestAndSummaryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89A677599E5B69137CE8B8FB /* RestAndSummaryViews.swift */; };
 		ACD6D173F7D00102CC47D32C /* LiveWorkoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE761A96AEF64191663FC601 /* LiveWorkoutManager.swift */; };
+		AD74A158B8FBDB31FCFEBB57 /* WatchSyncPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 999C8284B7DF4899D17F5192 /* WatchSyncPrompt.swift */; };
 		AEE5F8F26C8ADD8E10EC55F0 /* ff_iced_tea.jpg in Resources */ = {isa = PBXBuildFile; fileRef = EC80EC94ABE27CBBC0A19480 /* ff_iced_tea.jpg */; };
 		AFCB2B9DC959B1B14EF548C8 /* CycleDayEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3A50E9B5B90786EE4E51835 /* CycleDayEditor.swift */; };
 		B12C327F053CB9038ADFF050 /* food_bean_sprouts.jpg in Resources */ = {isa = PBXBuildFile; fileRef = B5931C2393FA95D2E8BBD923 /* food_bean_sprouts.jpg */; };
@@ -511,6 +512,7 @@
 		982CB3383150CD24C94FC960 /* food_pepper_pork_stir_fry.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_pepper_pork_stir_fry.jpg; sourceTree = "<group>"; };
 		983ACB4AC218C26546FEA9D9 /* fiveguys.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fiveguys.json; sourceTree = "<group>"; };
 		988D2C6F88F2C42D33DAA4EA /* food_beef_lamian.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = food_beef_lamian.jpg; sourceTree = "<group>"; };
+		999C8284B7DF4899D17F5192 /* WatchSyncPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSyncPrompt.swift; sourceTree = "<group>"; };
 		9A608A98BF044D76067AF61E /* ff_chicken_tenders.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = ff_chicken_tenders.jpg; sourceTree = "<group>"; };
 		9C5518C5F429788FE3163A4D /* NutritionLabelParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionLabelParser.swift; sourceTree = "<group>"; };
 		9CD5C9E064801D5591293473 /* FitnessAndHealth.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FitnessAndHealth.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -646,6 +648,7 @@
 		0F42B1A7DB2A05F00A4C2FC0 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				999C8284B7DF4899D17F5192 /* WatchSyncPrompt.swift */,
 				ADC7E5CEFD5CCF58A942B42E /* Calendar */,
 				8F8143CAE2A14FAE696B8751 /* Components */,
 				31D1DF591CD0F463A901036A /* Diet */,
@@ -1517,6 +1520,7 @@
 				F027D833DF321AC763DBBCE0 /* TodayView.swift in Sources */,
 				5B863382204D4870F755FC33 /* WatchPayloads.swift in Sources */,
 				A9669D16D672D6BA28FF99A9 /* WatchSync.swift in Sources */,
+				AD74A158B8FBDB31FCFEBB57 /* WatchSyncPrompt.swift in Sources */,
 				4957D9A687429BF2B535B279 /* WorkoutSession.swift in Sources */,
 				0E16EE037676B9E18CD49C25 /* WorkoutViews.swift in Sources */,
 			);

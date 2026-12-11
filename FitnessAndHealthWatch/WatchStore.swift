@@ -35,6 +35,8 @@ final class WatchStore {
     private(set) var restEnd: Date?
     private(set) var restTotal: Double = 90
     private(set) var isFinishing = false
+    /// 还没确认送达 iPhone 的训练数（由 PhoneConnector 维护）
+    var pendingSyncCount = 0
     let workout = WorkoutManager()
 
     @ObservationIgnored private var restTask: Task<Void, Never>?
