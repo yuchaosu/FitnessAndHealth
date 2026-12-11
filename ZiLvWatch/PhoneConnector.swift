@@ -1,5 +1,6 @@
 import Foundation
 import WatchConnectivity
+import WidgetKit
 import os
 
 /// 手表端 WatchConnectivity：接收 iPhone 推送的计划，把结束的训练可靠地传回 iPhone
@@ -163,8 +164,13 @@ final class PhoneConnector: NSObject, WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         let data = applicationContext[WatchPlanPayload.contextKey] as? Data
         let live = applicationContext[PhoneLive.stateKey] as? Data
+        let today = applicationContext[TodaySnapshot.contextKey] as? Data
         Task { @MainActor in
             self.apply(data, clearIfMissing: true)
+            if let s = WatchCoding.decode(TodaySnapshot.self, from: today) {
+                s.save()
+                WidgetCenter.shared.reloadAllTimelines()
+            }
             if let s = WatchCoding.decode(WatchLiveState.self, from: live) {
                 WatchStore.shared.applyPhoneState(s)
             } else {

@@ -6,7 +6,10 @@ import SwiftData
 enum RecordStore {
     static func addFood(_ entry: FoodEntry, context: ModelContext, health: HealthKitManager) {
         context.insert(entry)
-        Task { @MainActor in await ProteinPlan.reschedule(context) }
+        Task { @MainActor in
+            await ProteinPlan.reschedule(context)
+            WatchSync.shared.pushToday()
+        }
         guard health.autoSync else { return }
         Task {
             let n = Nutrition(calories: entry.calories, protein: entry.protein, carbs: entry.carbs, fat: entry.fat)

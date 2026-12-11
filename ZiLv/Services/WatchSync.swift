@@ -180,6 +180,14 @@ final class WatchSync: NSObject, WCSessionDelegate {
     /// 最近一次发给手表的计划和 iPhone 训练状态（applicationContext 每次要带上全部内容）
     @ObservationIgnored private var contextPlan: Data?
     @ObservationIgnored private var contextPhoneLive: Data?
+    @ObservationIgnored private var contextToday: Data?
+
+    /// 今天还可以吃多少等摘要发给手表表盘（饮食、运动变化和回到前台时调用）
+    func pushToday() {
+        guard let c = container?.mainContext, let s = TodaySummary.make(c), let d = WatchCoding.encode(s), d != contextToday else { return }
+        contextToday = d
+        updateContext()
+    }
 
     private func updateContext() {
         guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else {
@@ -189,6 +197,7 @@ final class WatchSync: NSObject, WCSessionDelegate {
         var message: [String: Any] = [:]
         if let contextPlan { message[WatchPlanPayload.contextKey] = contextPlan }
         if let contextPhoneLive { message[PhoneLive.stateKey] = contextPhoneLive }
+        if let contextToday { message[TodaySnapshot.contextKey] = contextToday }
         try? session.updateApplicationContext(message)
     }
 

@@ -42,6 +42,7 @@ struct ZiLvApp: App {
                 Task {
                     await CycleReminders.reschedule(container.mainContext)
                     await ProteinPlan.reschedule(container.mainContext)
+                    WatchSync.shared.pushToday()
                 }
             }
         }
