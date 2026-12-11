@@ -1,0 +1,257 @@
+import Foundation
+import Observation
+import WatchKit
+
+/// 进行中的训练（保存在内存，并写入 JSON 文件以防 App 意外退出）
+struct InProgressTraining: Codable {
+    var uid = UUID().uuidString
+    var title: String
+    var weekdayIndex: Int?
+    var activityTypeRaw: UInt
+    var startedAt: Date
+    var exercises: [WatchFinishedExercise]
+    /// 计划中每个动作的设置（步长等），与 exercises 一一对应
+    var plan: [WatchPlanExercise]
+    /// 动作名 → 上次完成的组（用于"上次"提示）
+    var previousSets: [String: [WatchSetDTO]]
+    /// 当前动作、当前组
+    var current = 0
+    var currentSet = 0
+
+    var doneSetCount: Int { exercises.reduce(0) { $0 + $1.doneSets.count } }
+    var totalVolume: Double { exercises.reduce(0) { $0 + $1.volume } }
+    var allDone: Bool { exercises.allSatisfy { $0.sets.allSatisfy(\.done) } }
+}
+
+/// 手表 App 的全部状态：计划、进行中的训练、组间休息、训练总结
+@MainActor
+@Observable
+final class WatchStore {
+    static let shared = WatchStore()
+
+    private(set) var plan: WatchPlanPayload?
+    private(set) var training: InProgressTraining?
+    var summary: WatchFinishedSession?
+    private(set) var restEnd: Date?
+    private(set) var restTotal: Double = 90
+    private(set) var isFinishing = false
+    let workout = WorkoutManager()
+
+    @ObservationIgnored private var restTask: Task<Void, Never>?
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+
+    private static let planKey = "watchPlan"
+    private static var inProgressURL: URL {
+        URL.applicationSupportDirectory.appending(path: "in-progress-training.json")
+    }
+
+    init() {
+        plan = WatchCoding.decode(WatchPlanPayload.self, from: UserDefaults.standard.data(forKey: Self.planKey))
+        training = WatchCoding.decode(InProgressTraining.self, from: try? Data(contentsOf: Self.inProgressURL))
+        #if DEBUG
+        // 调试：启动参数 `-watchSamplePlan YES` 注入示例计划，便于在模拟器里查看
+        if UserDefaults.standard.bool(forKey: "watchSamplePlan") { plan = WatchSampleData.plan() }
+        #endif
+    }
+
+    // MARK: 计划
+
+    func setPlan(_ p: WatchPlanPayload?) {
+        plan = p
+        UserDefaults.standard.set(p.flatMap { WatchCoding.encode($0) }, forKey: Self.planKey)
+    }
+
+    // MARK: 开始 / 结束
+
+    func start(day: WatchPlanDay) {
+        guard training == nil else { return }
+        let previous = plan?.previousSets ?? [:]
+        let exercises = day.exercises.map {
+            WatchFinishedExercise(name: $0.name, recordType: $0.recordType, restSeconds: $0.restSeconds,
+                                  sets: $0.initialSets(previous: previous[$0.name] ?? []))
+        }
+        let t = InProgressTraining(title: day.title, weekdayIndex: day.weekdayIndex, activityTypeRaw: day.activityTypeRaw,
+                                   startedAt: .now, exercises: exercises, plan: day.exercises, previousSets: previous)
+        training = t
+        saveNow()
+        Task { await workout.start(activityRaw: t.activityTypeRaw, at: t.startedAt) }
+    }
+
+    /// App 重新启动后接回进行中的训练
+    func recoverIfNeeded() async {
+        guard let t = training, !workout.isRunning else { return }
+        await workout.recover(activityRaw: t.activityTypeRaw)
+    }
+
+    func finish() async {
+        guard let t = training, !isFinishing else { return }
+        isFinishing = true
+        skipRest()
+        let result = await workout.end()
+        let exercises = t.exercises.compactMap { e -> WatchFinishedExercise? in
+            var e = e
+            e.sets = e.doneSets
+            return e.sets.isEmpty ? nil : e
+        }
+        let f = WatchFinishedSession(uid: t.uid, title: t.title, planWeekdayIndex: t.weekdayIndex,
+                                     startedAt: t.startedAt, endedAt: max(result.endDate, t.startedAt),
+                                     exercises: exercises, healthWorkoutUUID: result.workoutUUID?.uuidString,
+                                     activeEnergyKcal: result.activeEnergyKcal, averageHeartRate: result.averageHeartRate)
+        if !exercises.isEmpty {
+            PhoneConnector.shared.send(f)
+            // 手机还没回传新计划前，下次训练也能看到这次的成绩
+            if var p = plan {
+                for e in exercises { p.previousSets[e.name] = e.sets }
+                setPlan(p)
+            }
+        }
+        training = nil
+        clearSaved()
+        isFinishing = false
+        summary = f
+    }
+
+    func discard() {
+        skipRest()
+        workout.discard()
+        training = nil
+        clearSaved()
+    }
+
+    // MARK: 记录
+
+    /// 修改进行中的训练（并延迟写入文件）
+    func update(_ body: (inout InProgressTraining) -> Void) {
+        guard var t = training else { return }
+        body(&t)
+        training = t
+        scheduleSave()
+    }
+
+    func select(exercise: Int, set: Int? = nil) {
+        update { t in
+            guard t.exercises.indices.contains(exercise) else { return }
+            t.current = exercise
+            let sets = t.exercises[exercise].sets
+            t.currentSet = set ?? sets.firstIndex { !$0.done } ?? max(sets.count - 1, 0)
+        }
+    }
+
+    func cycleKind() {
+        update { t in
+            guard t.exercises.indices.contains(t.current),
+                  t.exercises[t.current].sets.indices.contains(t.currentSet) else { return }
+            t.exercises[t.current].sets[t.currentSet].kind = t.exercises[t.current].sets[t.currentSet].kind.next
+        }
+        WKInterfaceDevice.current().play(.click)
+    }
+
+    /// 加一组：复制最后一组（热身组改为正式组）
+    func addSet() {
+        update { t in
+            guard t.exercises.indices.contains(t.current) else { return }
+            var s = t.exercises[t.current].sets.last ?? WatchSetDTO()
+            s.id = UUID()
+            s.done = false
+            if s.kind == .warmup { s.kind = .working }
+            t.exercises[t.current].sets.append(s)
+            t.currentSet = t.exercises[t.current].sets.count - 1
+        }
+        WKInterfaceDevice.current().play(.click)
+    }
+
+    /// 完成本组（已完成的组再点一次则取消完成）
+    func toggleCurrentSet() {
+        guard let t = training, t.exercises.indices.contains(t.current),
+              t.exercises[t.current].sets.indices.contains(t.currentSet) else { return }
+        let e = t.current, i = t.currentSet
+        if t.exercises[e].sets[i].done {
+            update { $0.exercises[e].sets[i].done = false }
+            WKInterfaceDevice.current().play(.directionDown)
+            return
+        }
+        var rest = t.exercises[e].restSeconds
+        update { t in
+            t.exercises[e].sets[i].done = true
+            // 后面还没填重量的组沿用这组的重量
+            let w = t.exercises[e].sets[i].weight
+            for j in t.exercises[e].sets.indices where j > i && !t.exercises[e].sets[j].done && t.exercises[e].sets[j].weight == 0 {
+                t.exercises[e].sets[j].weight = w
+            }
+            // 跳到下一组；这个动作做完了就跳到下一个没做完的动作
+            if let next = t.exercises[e].sets.firstIndex(where: { !$0.done }) {
+                t.currentSet = next
+            } else if let ne = Self.nextUnfinished(after: e, in: t.exercises) {
+                t.current = ne
+                t.currentSet = t.exercises[ne].sets.firstIndex { !$0.done } ?? 0
+            }
+        }
+        WKInterfaceDevice.current().play(.success)
+        if training?.allDone == true { rest = 0 }
+        if rest > 0 { startRest(rest) }
+    }
+
+    static func nextUnfinished(after e: Int, in exercises: [WatchFinishedExercise]) -> Int? {
+        let n = exercises.count
+        guard n > 0 else { return nil }
+        for k in 1...n {
+            let idx = (e + k) % n
+            if exercises[idx].sets.contains(where: { !$0.done }) { return idx }
+        }
+        return nil
+    }
+
+    // MARK: 组间休息
+
+    func startRest(_ seconds: Int) {
+        restTotal = Double(seconds)
+        restEnd = .now.addingTimeInterval(Double(seconds))
+        scheduleRestEnd()
+    }
+
+    func shiftRest(_ s: Double) {
+        guard let end = restEnd else { return }
+        restEnd = max(Date.now.addingTimeInterval(1), end.addingTimeInterval(s))
+        restTotal = max(restTotal + s, 1)
+        scheduleRestEnd()
+    }
+
+    func skipRest() {
+        restTask?.cancel()
+        restEnd = nil
+    }
+
+    /// 倒计时结束时振动提醒（训练会话让 App 在熄屏时也保持运行）
+    private func scheduleRestEnd() {
+        restTask?.cancel()
+        guard let end = restEnd else { return }
+        restTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
+            guard !Task.isCancelled, let self, self.restEnd == end else { return }
+            WKInterfaceDevice.current().play(.notification)
+            self.restEnd = nil
+        }
+    }
+
+    // MARK: 文件
+
+    private func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            self?.saveNow()
+        }
+    }
+
+    private func saveNow() {
+        guard let training, let data = WatchCoding.encode(training) else { return }
+        try? FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
+        try? data.write(to: Self.inProgressURL, options: .atomic)
+    }
+
+    private func clearSaved() {
+        saveTask?.cancel()
+        try? FileManager.default.removeItem(at: Self.inProgressURL)
+    }
+}

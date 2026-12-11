@@ -4,6 +4,15 @@ import SwiftData
 @main
 struct FitnessAndHealthApp: App {
     @State private var health = HealthKitManager.shared
+    @Environment(\.scenePhase) private var scenePhase
+
+    // 所有数据保存在本机 App 沙盒中的 SwiftData 数据库，不上云
+    // （显式创建容器，以便手表同步在后台收到训练时也能写入）
+    private let container: ModelContainer = {
+        let schema = Schema([UserProfile.self, FoodEntry.self, WorkoutRecord.self,
+                             WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self])
+        do { return try ModelContainer(for: schema) } catch { fatalError("无法打开数据库：\(error)") }
+    }()
 
     var body: some Scene {
         WindowGroup {
@@ -11,10 +20,13 @@ struct FitnessAndHealthApp: App {
                 .environment(health)
                 // 日期、星期等统一按简体中文格式显示
                 .environment(\.locale, Locale(identifier: "zh_CN"))
+                .task { WatchSync.shared.activate(container: container) }
         }
-        // 所有数据保存在本机 App 沙盒中的 SwiftData 数据库，不上云
-        .modelContainer(for: [UserProfile.self, FoodEntry.self, WorkoutRecord.self,
-                              WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self])
+        .modelContainer(container)
+        .onChange(of: scenePhase) { _, phase in
+            // 回到前台时把最新计划和上次成绩推送到手表
+            if phase == .active { WatchSync.shared.pushPlan(context: container.mainContext) }
+        }
     }
 }
 

@@ -1,0 +1,340 @@
+import SwiftUI
+import WatchKit
+
+/// 训练中：左右滑动切换 控制 / 动作 / 记录 / 数据，组间休息时覆盖倒计时
+struct TrainingView: View {
+    let store: WatchStore
+    @State private var page = 2
+    @State private var confirmEnd = false
+
+    var body: some View {
+        TabView(selection: $page) {
+            ControlsPage(store: store, confirmEnd: $confirmEnd).tag(0)
+            ExerciseListPage(store: store) { page = 2 }.tag(1)
+            SetEntryPage(store: store, confirmEnd: $confirmEnd).tag(2)
+            MetricsPage(store: store).tag(3)
+        }
+        .tabViewStyle(.page)
+        .overlay {
+            if store.restEnd != nil {
+                RestTimerView(store: store)
+                    .transition(.opacity)
+            }
+        }
+        .overlay {
+            if store.isFinishing {
+                ZStack {
+                    Color.black.opacity(0.85).ignoresSafeArea()
+                    ProgressView("正在保存…")
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: store.restEnd == nil)
+        .confirmationDialog("结束这次训练？", isPresented: $confirmEnd, titleVisibility: .visible) {
+            Button("结束并保存") { Task { await store.finish() } }
+            Button("放弃训练", role: .destructive) { store.discard() }
+            Button("继续训练", role: .cancel) {}
+        }
+    }
+}
+
+// MARK: - 记录一组
+
+private struct SetEntryPage: View {
+    let store: WatchStore
+    @Binding var confirmEnd: Bool
+    @FocusState private var focus: Field?
+
+    enum Field { case primary, secondary }
+
+    /// 一个可用表冠调整的数值
+    struct Value {
+        var unit: String
+        var step: Double
+        var range: ClosedRange<Double>
+        var binding: Binding<Double>
+        var format: (Double) -> String
+    }
+
+    var body: some View {
+        NavigationStack {
+            if let t = store.training, t.exercises.indices.contains(t.current),
+               t.exercises[t.current].sets.indices.contains(t.currentSet) {
+                content(t)
+            } else {
+                Text("没有动作").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func content(_ t: InProgressTraining) -> some View {
+        let ex = t.exercises[t.current]
+        let set = ex.sets[t.currentSet]
+        let values = self.values(t)
+        return VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Button { store.cycleKind() } label: {
+                    Text(set.kind.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .foregroundStyle(set.kind.color)
+                        .background(set.kind.color.opacity(0.2), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                Text("第 \(t.currentSet + 1)/\(ex.sets.count) 组")
+                    .font(.system(size: 13, weight: .medium))
+                    .monospacedDigit()
+                Spacer(minLength: 0)
+            }
+            setDots(ex, current: t.currentSet)
+            Text(hint(t))
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                valueBox(.primary, values[0], done: set.done)
+                if values.count > 1 { valueBox(.secondary, values[1], done: set.done) }
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                stepButton("minus", sign: -1, values: values)
+                if t.allDone {
+                    Button { confirmEnd = true } label: {
+                        Text("结束训练").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+                } else {
+                    Button { store.toggleCurrentSet() } label: {
+                        Text(set.done ? "取消完成" : "完成本组")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(set.done ? Color.primary : Color.black)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(set.done ? .gray : .mint1)
+                }
+                stepButton("plus", sign: 1, values: values)
+            }
+            .frame(height: 40)
+        }
+        .padding(.horizontal, 2)
+        .navigationTitle(ex.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { if focus == nil { focus = .primary } }
+        .onChange(of: t.current) { focus = .primary }
+    }
+
+    /// 组的进度点：实心 = 已完成，白圈 = 当前；点一下切换到那一组，末尾的 + 加一组
+    private func setDots(_ ex: WatchFinishedExercise, current: Int) -> some View {
+        HStack(spacing: 5) {
+            ForEach(Array(ex.sets.enumerated()), id: \.element.id) { i, s in
+                Circle()
+                    .fill(s.done ? s.kind.color : Color.white.opacity(0.2))
+                    .overlay(Circle().stroke(Color.white, lineWidth: i == current ? 2 : 0))
+                    .frame(width: 13, height: 13)
+                    .contentShape(Rectangle().inset(by: -3))
+                    .onTapGesture { store.select(exercise: store.training?.current ?? 0, set: i) }
+            }
+            Button { store.addSet() } label: {
+                Image(systemName: "plus.circle.fill")
+                    .font(.system(size: 16))
+                    .foregroundStyle(Color.mint1)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("加一组")
+            Spacer(minLength: 0)
+        }
+        .frame(height: 18)
+    }
+
+    private func valueBox(_ field: Field, _ v: Value, done: Bool) -> some View {
+        let focused = focus == field
+        return VStack(spacing: 0) {
+            Text(v.format(v.binding.wrappedValue))
+                .font(.system(size: 30, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .foregroundStyle(done ? Color.mint1 : .primary)
+            Text(v.unit)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 5)
+        .background(Color.white.opacity(focused ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(focused ? Color.mint1 : .clear, lineWidth: 2))
+        .focusable()
+        .focused($focus, equals: field)
+        .digitalCrownRotation(v.binding, from: v.range.lowerBound, through: v.range.upperBound, by: v.step,
+                              sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
+        .onTapGesture { focus = field }
+    }
+
+    private func stepButton(_ symbol: String, sign: Double, values: [Value]) -> some View {
+        Button {
+            let v = values[focus == .secondary && values.count > 1 ? 1 : 0]
+            let n = v.binding.wrappedValue + sign * v.step
+            v.binding.wrappedValue = min(max(n, v.range.lowerBound), v.range.upperBound)
+            WKInterfaceDevice.current().play(.click)
+        } label: {
+            Image(systemName: symbol).font(.system(size: 16, weight: .bold))
+        }
+        .buttonStyle(.bordered)
+        .frame(width: 44)
+    }
+
+    /// 上次成绩或计划
+    private func hint(_ t: InProgressTraining) -> String {
+        let ex = t.exercises[t.current]
+        if let prev = t.previousSets[ex.name], !prev.isEmpty {
+            let p = t.currentSet < prev.count ? prev[t.currentSet] : prev[prev.count - 1]
+            return "上次 " + p.summary(ex.recordType)
+        }
+        if t.plan.indices.contains(t.current) { return t.plan[t.current].prescription }
+        return ""
+    }
+
+    private func values(_ t: InProgressTraining) -> [Value] {
+        let e = t.current, i = t.currentSet
+        let type = t.exercises[e].recordType
+        let weightStep = t.plan.indices.contains(e) ? t.plan[e].weightStep : 2.5
+        func bind(_ kp: WritableKeyPath<WatchSetDTO, Double>) -> Binding<Double> {
+            Binding(get: { store.training?.exercises[e].sets[i][keyPath: kp] ?? 0 },
+                    set: { v in store.update { $0.exercises[e].sets[i][keyPath: kp] = v } })
+        }
+        let reps = Binding<Double>(get: { Double(store.training?.exercises[e].sets[i].reps ?? 0) },
+                                   set: { v in store.update { $0.exercises[e].sets[i].reps = Int(v.rounded()) } })
+        let minutes = Binding<Double>(get: { (store.training?.exercises[e].sets[i].seconds ?? 0) / 60 },
+                                      set: { v in store.update { $0.exercises[e].sets[i].seconds = v.rounded() * 60 } })
+        let int: (Double) -> String = { String(Int($0.rounded())) }
+        switch type {
+        case .weightReps:
+            return [Value(unit: "kg", step: weightStep, range: 0...500, binding: bind(\.weight), format: { $0.watchClean }),
+                    Value(unit: "次", step: 1, range: 0...100, binding: reps, format: int)]
+        case .reps:
+            return [Value(unit: "次", step: 1, range: 0...200, binding: reps, format: int)]
+        case .time:
+            return [Value(unit: "秒", step: 5, range: 0...3600, binding: bind(\.seconds), format: int)]
+        case .distanceTime:
+            return [Value(unit: "分钟", step: 1, range: 0...300, binding: minutes, format: int),
+                    Value(unit: "km（可选）", step: 0.1, range: 0...100, binding: bind(\.distanceKm),
+                          format: { String(format: "%.1f", $0) })]
+        }
+    }
+}
+
+// MARK: - 动作列表
+
+private struct ExerciseListPage: View {
+    let store: WatchStore
+    var onSelect: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let t = store.training {
+                    ForEach(Array(t.exercises.enumerated()), id: \.element.id) { i, e in
+                        Button {
+                            store.select(exercise: i)
+                            onSelect()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(e.name).font(.headline).lineLimit(1)
+                                    Text("\(e.doneSets.count)/\(e.sets.count) 组")
+                                        .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 4)
+                                if !e.sets.isEmpty && e.sets.allSatisfy(\.done) {
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.mint1)
+                                } else if i == t.current {
+                                    Image(systemName: "figure.strengthtraining.traditional").foregroundStyle(Color.mint1)
+                                }
+                            }
+                        }
+                        .listRowBackground(RoundedRectangle(cornerRadius: 12)
+                            .fill(i == t.current ? Color.mint1.opacity(0.22) : Color.white.opacity(0.1)))
+                    }
+                }
+            }
+            .navigationTitle("动作")
+        }
+    }
+}
+
+// MARK: - 控制
+
+private struct ControlsPage: View {
+    let store: WatchStore
+    @Binding var confirmEnd: Bool
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 14) {
+                HStack(spacing: 14) {
+                    control("结束", symbol: "xmark", color: .red) { confirmEnd = true }
+                    control(store.workout.isPaused ? "继续" : "暂停",
+                            symbol: store.workout.isPaused ? "play.fill" : "pause.fill",
+                            color: .yellow) { store.workout.togglePause() }
+                        .disabled(!store.workout.isRunning)
+                }
+                if !store.workout.isRunning {
+                    Text("未连接\"健康\"，只记录组数")
+                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+            }
+            .navigationTitle(store.training?.title ?? "训练")
+        }
+    }
+
+    private func control(_ title: String, symbol: String, color: Color, action: @escaping () -> Void) -> some View {
+        VStack(spacing: 6) {
+            Button(action: action) {
+                Image(systemName: symbol)
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(color)
+                    .frame(width: 64, height: 50)
+            }
+            .buttonStyle(.plain)
+            .background(color.opacity(0.22), in: RoundedRectangle(cornerRadius: 16))
+            Text(title).font(.footnote)
+        }
+    }
+}
+
+// MARK: - 数据
+
+private struct MetricsPage: View {
+    let store: WatchStore
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let t = store.training
+            let elapsed = store.workout.elapsed(at: ctx.date) ?? ctx.date.timeIntervalSince(t?.startedAt ?? ctx.date)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(watchClock(elapsed))
+                    .font(.system(size: 38, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.yellow)
+                metric(store.workout.heartRate > 0 ? "\(Int(store.workout.heartRate))" : "--", "次/分",
+                       symbol: "heart.fill", color: .red)
+                metric("\(Int(store.workout.activeEnergy))", "千卡", symbol: "flame.fill", color: .orange)
+                metric("\(t?.doneSetCount ?? 0)", "组 · \(Int(t?.totalVolume ?? 0)) kg", symbol: "dumbbell.fill", color: .mint1)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.horizontal, 6)
+        }
+    }
+
+    private func metric(_ value: String, _ unit: String, symbol: String, color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(color)
+            Text(value).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit()
+            Text(unit).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+}

@@ -33,6 +33,7 @@ struct PlanView: View {
                 PlanSetupView(profile: profile) { newPlan in
                     for p in plans { p.isActive = false }
                     context.insert(newPlan)
+                    WatchSync.shared.pushPlan(context: context)
                 }
             }
         }

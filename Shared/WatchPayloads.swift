@@ -1,0 +1,201 @@
+import Foundation
+import HealthKit
+
+// iPhone 与 Apple Watch 之间通过 WatchConnectivity 传递的数据。
+// 本文件同时编译进 iOS App 和手表 App，只包含普通 Codable 结构体（不共享 SwiftData 模型）。
+
+/// 组的类型（原始值与 iOS 端 SetKind 一致）
+enum WatchSetKind: String, Codable, CaseIterable, Sendable {
+    case warmup, working, drop, failure
+
+    var title: String {
+        switch self {
+        case .warmup: return "热身"
+        case .working: return "正式"
+        case .drop: return "递减"
+        case .failure: return "力竭"
+        }
+    }
+
+    var next: WatchSetKind {
+        let all = WatchSetKind.allCases
+        return all[((all.firstIndex(of: self) ?? 0) + 1) % all.count]
+    }
+}
+
+/// 每组记录什么（原始值与 iOS 端 RecordType 一致）
+enum WatchRecordType: String, Codable, Sendable {
+    case weightReps, reps, time, distanceTime
+}
+
+/// 一组的数据
+struct WatchSetDTO: Codable, Hashable, Identifiable, Sendable {
+    var id = UUID()
+    var kind: WatchSetKind = .working
+    var weight: Double = 0
+    var reps: Int = 0
+    var seconds: Double = 0
+    var distanceKm: Double = 0
+    var done = false
+
+    /// 容量（重量 × 次数），热身组和未完成的组不计
+    var volume: Double { kind == .warmup || !done ? 0 : weight * Double(reps) }
+
+    /// 简短描述，如 "60kg×8"
+    func summary(_ type: WatchRecordType) -> String {
+        switch type {
+        case .weightReps: return "\(weight.watchClean)kg×\(reps)"
+        case .reps: return "\(reps)次"
+        case .time: return "\(Int(seconds))秒"
+        case .distanceTime:
+            let min = "\(Int((seconds / 60).rounded()))分"
+            return distanceKm > 0 ? "\(distanceKm.watchClean)km/" + min : min
+        }
+    }
+}
+
+/// 计划中的一个动作（已换算成手表可直接使用的数字）
+struct WatchPlanExercise: Codable, Hashable, Identifiable, Sendable {
+    var id = UUID()
+    var name: String
+    var recordType: WatchRecordType
+    /// 计划组数；0 表示有氧/拉伸这类按时长进行的动作（手表上作为一组）
+    var sets: Int
+    /// 每组次数（从 "8-10 次" 这类文字取下限）
+    var reps: Int
+    /// 计时类动作每组秒数；有氧动作为计划总时长（秒）
+    var seconds: Int
+    var restSeconds: Int
+    var met: Double
+    var isStrength: Bool
+    /// 加减重量的步长（哑铃/壶铃 1kg，其余 2.5kg）
+    var weightStep: Double = 2.5
+    /// 对应的 HKWorkoutActivityType.rawValue
+    var healthActivityRaw: UInt
+    /// 计划原文，如 "3 组 × 8-10 次"
+    var prescription: String
+
+    /// 开始训练时这个动作的初始组：按计划组数生成，优先带入上次同一组的成绩
+    func initialSets(previous: [WatchSetDTO]) -> [WatchSetDTO] {
+        let count = max(sets, 1)
+        return (0..<count).map { i in
+            var s = WatchSetDTO()
+            switch recordType {
+            case .weightReps, .reps: s.reps = reps
+            case .time: s.seconds = Double(seconds)
+            case .distanceTime: s.seconds = Double(seconds)
+            }
+            if !previous.isEmpty {
+                let p = i < previous.count ? previous[i] : previous[previous.count - 1]
+                switch recordType {
+                case .weightReps:
+                    s.weight = p.weight
+                    if p.reps > 0 { s.reps = p.reps }
+                case .reps:
+                    if p.reps > 0 { s.reps = p.reps }
+                case .time:
+                    if p.seconds > 0 { s.seconds = p.seconds }
+                case .distanceTime:
+                    // 有氧按计划时长，只带入上次的距离
+                    s.distanceKm = p.distanceKm
+                }
+            }
+            return s
+        }
+    }
+
+    /// 从计划文字中取次数下限："8-10 次" → 8，"45 秒" → 45，"稳态" → 0
+    static func leadingNumber(_ text: String) -> Int {
+        Int(text.drop { !$0.isNumber }.prefix { $0.isNumber }) ?? 0
+    }
+}
+
+/// 计划中的一天
+struct WatchPlanDay: Codable, Hashable, Identifiable, Sendable {
+    var id: Int { weekdayIndex }
+    /// 0 = 周一 … 6 = 周日
+    var weekdayIndex: Int
+    var title: String
+    var focus: String
+    var isRest: Bool
+    var exercises: [WatchPlanExercise]
+
+    /// 手表上 HKWorkoutSession 的运动类型：有力量动作（组数 > 0）就记为传统力量训练，否则取第一个动作的类型
+    var activityTypeRaw: UInt {
+        if exercises.contains(where: { $0.isStrength && $0.sets > 0 }) {
+            return HKWorkoutActivityType.traditionalStrengthTraining.rawValue
+        }
+        return exercises.first?.healthActivityRaw ?? HKWorkoutActivityType.other.rawValue
+    }
+}
+
+/// iPhone → 手表：当前训练计划 + 各动作上次的成绩
+struct WatchPlanPayload: Codable, Sendable {
+    static let contextKey = "plan"
+
+    var planTitle: String
+    var generatedAt: Date
+    var days: [WatchPlanDay]
+    /// 动作名 → 上次训练该动作完成的组
+    var previousSets: [String: [WatchSetDTO]]
+
+    var sortedDays: [WatchPlanDay] { days.sorted { $0.weekdayIndex < $1.weekdayIndex } }
+}
+
+/// 手表上完成的一个动作
+struct WatchFinishedExercise: Codable, Hashable, Identifiable, Sendable {
+    var id = UUID()
+    var name: String
+    var recordType: WatchRecordType
+    var restSeconds: Int
+    var sets: [WatchSetDTO]
+
+    var doneSets: [WatchSetDTO] { sets.filter(\.done) }
+    var volume: Double { sets.reduce(0) { $0 + $1.volume } }
+}
+
+/// 手表 → iPhone：一次结束的训练
+struct WatchFinishedSession: Codable, Identifiable, Sendable {
+    static let userInfoKey = "finishedSession"
+
+    var id: String { uid }
+    var uid: String
+    var title: String
+    /// 来自计划的星期几（0 = 周一），用于在 iPhone 上标记该天已完成
+    var planWeekdayIndex: Int?
+    var startedAt: Date
+    var endedAt: Date
+    var exercises: [WatchFinishedExercise]
+    /// 手表写入"健康"的体能训练 UUID
+    var healthWorkoutUUID: String?
+    var activeEnergyKcal: Double
+    var averageHeartRate: Double?
+
+    var duration: TimeInterval { endedAt.timeIntervalSince(startedAt) }
+    var doneSetCount: Int { exercises.reduce(0) { $0 + $1.doneSets.count } }
+    /// 总容量（kg），热身组不计
+    var totalVolume: Double { exercises.reduce(0) { $0 + $1.volume } }
+}
+
+/// 编解码（WatchConnectivity 的字典里只放 Data）
+enum WatchCoding {
+    static func encode<T: Encodable>(_ value: T) -> Data? {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .secondsSince1970
+        return try? e.encode(value)
+    }
+
+    static func decode<T: Decodable>(_ type: T.Type, from data: Data?) -> T? {
+        guard let data else { return nil }
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .secondsSince1970
+        return try? d.decode(type, from: data)
+    }
+}
+
+extension Double {
+    /// 去掉多余的小数位："60.0" → "60"，"62.5" → "62.5"
+    var watchClean: String {
+        truncatingRemainder(dividingBy: 1) == 0 ? String(Int(self)) : String(format: "%.1f", self)
+    }
+}

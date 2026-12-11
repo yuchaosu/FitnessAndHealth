@@ -27,6 +27,7 @@ enum RecordStore {
         guard health.autoSync, !record.importedFromHealth, record.healthWorkoutID == nil else { return }
         let type = exercise?.healthType ?? .other
         Task {
+            guard !record.importedFromHealth, record.healthWorkoutID == nil else { return }
             if let id = try? await health.saveWorkout(type: type, start: record.date, minutes: record.durationMinutes,
                                                      calories: record.calories, distanceKm: record.distanceKm) {
                 record.healthWorkoutID = id.uuidString
