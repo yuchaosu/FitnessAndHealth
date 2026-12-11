@@ -16,7 +16,7 @@
 [![Privacy](https://img.shields.io/badge/data-on--device%20only-34C759)](SECURITY.md)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[功能一览](#功能一览) · [截图](#截图) · [使用说明书](docs/USER_GUIDE.md) · [隐私](#隐私) · [安全与信息使用](SECURITY.md) · [开发](#开发)
+[功能一览](#功能一览) · [截图](#截图) · [使用说明书](docs/USER_GUIDE.md) · [隐私](#隐私) · [信息使用说明](SECURITY.md) · [开发](#开发)
 
 </div>
 
@@ -154,7 +154,7 @@ McDonald's、Popeyes、Five Guys、Raising Cane's 共 515 个菜品，按份量�
 | 条码查询 | 条码号 | Open Food Facts |
 | 快餐店菜单 | 普通的图片请求 | 各餐厅官网图片服务器 |
 
-完整说明（存储位置、权限用途、与「健康」和 Apple Watch 之间的数据）见 **[安全与信息使用](SECURITY.md)**。
+完整说明（存储位置、权限用途、与「健康」和 Apple Watch 之间的数据）见 **[信息使用说明](SECURITY.md)**。
 
 <details>
 <summary><b>计算方法</b></summary>

@@ -17,13 +17,6 @@ struct BodyMapView: View {
             }
             .frame(height: 230)
             .frame(maxWidth: .infinity)
-            if muscles.isEmpty {
-                Text("没有练到的肌群").font(.caption).foregroundStyle(.secondary)
-            } else {
-                let sorted = muscles.sorted { $0.value > $1.value }
-                Text(sorted.map(\.key.title).joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
         }
     }
 

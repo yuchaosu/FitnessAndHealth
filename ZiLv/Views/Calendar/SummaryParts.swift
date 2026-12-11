@@ -81,11 +81,6 @@ struct ExercisePart: View {
                 }
             } else {
                 BurnChart(engine: engine, kind: kind, interval: interval)
-                if !s.exerciseCounts.isEmpty {
-                    let top = s.exerciseCounts.sorted { $0.value > $1.value }.prefix(4)
-                    Text("常做：" + top.map { "\($0.key) ×\($0.value)" }.joined(separator: "、"))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
             }
 
             ForEach(comparisons) { c in

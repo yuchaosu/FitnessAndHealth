@@ -173,8 +173,8 @@ func dietColor(_ progress: Double) -> Color {
 struct RingLegend: View {
     var body: some View {
         HStack(spacing: 14) {
-            Label { Text("外圈：运动消耗") } icon: { Circle().stroke(Color.exerciseRing, lineWidth: 3).frame(width: 10) }
-            Label { Text("饼图：饮食摄入") } icon: { Circle().fill(Color.dietRing).frame(width: 10) }
+            Label { Text("运动消耗") } icon: { Circle().stroke(Color.exerciseRing, lineWidth: 3).frame(width: 10) }
+            Label { Text("饮食摄入") } icon: { Circle().fill(Color.dietRing).frame(width: 10) }
             Label { Text("超出") } icon: { Circle().fill(Color.overflow).frame(width: 10) }
         }
         .font(.caption2)
