@@ -67,6 +67,7 @@ struct DietView: View {
                 }
             }
             .navigationTitle("饮食")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 Menu {
                     addButtons(for: MealType.suggested())

@@ -158,6 +158,7 @@ struct TodayView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("你好，\(profile.name)")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .refreshable { await health.refreshToday() }
             .toolbar {
                 Button { showProfile = true } label: { Image(systemName: "person.crop.circle").font(.title3) }

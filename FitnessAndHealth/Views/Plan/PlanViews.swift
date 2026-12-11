@@ -24,6 +24,7 @@ struct PlanView: View {
                 }
             }
             .navigationTitle("训练计划")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 if !plans.isEmpty {
                     Button("重新生成") { showSetup = true }

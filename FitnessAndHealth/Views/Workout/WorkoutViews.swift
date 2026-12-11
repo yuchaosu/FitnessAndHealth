@@ -92,13 +92,13 @@ struct WorkoutListView: View {
                 }
             }
             .navigationTitle("运动")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                // 标题与按钮同一行（inlineLarge），按钮都放在右侧
+                ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { Task { await importFromHealth() } } label: {
                         Label("从健康导入", systemImage: "square.and.arrow.down")
                     }
-                }
-                ToolbarItem(placement: .primaryAction) {
                     Button { showPicker = true } label: { Label("快速记录有氧/运动", systemImage: "plus") }
                 }
             }
