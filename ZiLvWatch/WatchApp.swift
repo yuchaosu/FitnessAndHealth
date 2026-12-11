@@ -36,6 +36,10 @@ struct WatchRootView: View {
     var body: some View {
         if let summary = store.summary {
             WorkoutSummaryView(summary: summary) { store.summary = nil }
+        } else if let o = store.outdoorSummary {
+            WatchOutdoorSummaryView(result: o) { store.outdoorSummary = nil }
+        } else if let s = store.outdoor {
+            WatchOutdoorView(store: store, session: s)
         } else if store.training != nil {
             TrainingView(store: store)
         } else {

@@ -38,6 +38,11 @@ final class WatchStore {
     /// 还没确认送达 iPhone 的训练数（由 PhoneConnector 维护）
     var pendingSyncCount = 0
     let workout = WorkoutManager()
+    /// iPhone 发来的户外路线（最近 10 条）
+    private(set) var routes: [OutdoorRoutePayload] = []
+    private(set) var outdoor: WatchOutdoorSession?
+    var outdoorSummary: WatchOutdoorResult?
+    private static let routesKey = "watchOutdoorRoutes"
 
     @ObservationIgnored private var restTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -50,10 +55,48 @@ final class WatchStore {
     init() {
         plan = WatchCoding.decode(WatchPlanPayload.self, from: UserDefaults.standard.data(forKey: Self.planKey))
         training = WatchCoding.decode(InProgressTraining.self, from: try? Data(contentsOf: Self.inProgressURL))
+        routes = WatchCoding.decode([OutdoorRoutePayload].self, from: UserDefaults.standard.data(forKey: Self.routesKey)) ?? []
         #if DEBUG
         // 调试：启动参数 `-watchSamplePlan YES` 注入示例计划，便于在模拟器里查看
         if UserDefaults.standard.bool(forKey: "watchSamplePlan") { plan = WatchSampleData.plan() }
+        // `-watchSampleRoute YES` 注入示例户外路线；再加 `-watchOutdoorStart YES` 直接开始
+        if UserDefaults.standard.bool(forKey: "watchSampleRoute") {
+            let r = WatchSampleData.route()
+            routes = [r]
+            if UserDefaults.standard.bool(forKey: "watchOutdoorStart") {
+                Task { @MainActor in self.startOutdoor(.hiking, route: r) }
+            }
+        }
         #endif
+    }
+
+    // MARK: 户外
+
+    func addRoute(_ r: OutdoorRoutePayload) {
+        routes.removeAll { $0.id == r.id }
+        routes.insert(r, at: 0)
+        if routes.count > 10 { routes.removeLast(routes.count - 10) }
+        UserDefaults.standard.set(WatchCoding.encode(routes), forKey: Self.routesKey)
+    }
+
+    func removeRoutes(at offsets: IndexSet) {
+        routes.remove(atOffsets: offsets)
+        UserDefaults.standard.set(WatchCoding.encode(routes), forKey: Self.routesKey)
+    }
+
+    func startOutdoor(_ activity: WatchOutdoorActivity, route: OutdoorRoutePayload?) {
+        guard outdoor == nil, training == nil else { return }
+        let s = WatchOutdoorSession(activity: activity, route: route)
+        outdoor = s
+        Task { await s.start() }
+    }
+
+    func finishOutdoor() async {
+        guard let s = outdoor else { return }
+        let result = await s.finish()
+        PhoneConnector.shared.sendOutdoor(result)
+        outdoor = nil
+        outdoorSummary = result
     }
 
     // MARK: 计划

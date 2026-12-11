@@ -1,4 +1,5 @@
 import XCTest
+import SwiftData
 @testable import ZiLv
 
 final class GeoMathTests: XCTestCase {
@@ -321,5 +322,48 @@ final class OutdoorRecorderTests: XCTestCase {
         XCTAssertEqual(rec.distanceKm, 8)
         XCTAssertEqual(rec.track.count, 21)
         XCTAssertEqual(rec.routeName, "香山")
+    }
+}
+
+@MainActor
+final class WatchOutdoorSyncTests: XCTestCase {
+    func testReceiveOutdoorResultCreatesTrackRecordAndDedupes() throws {
+        let container = try ModelContainer(for: UserProfile.self, WorkoutRecord.self, WorkoutPlan.self, WorkoutSession.self,
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        context.insert(UserProfile())
+        let hid = UUID().uuidString
+        // 之前从「健康」导入过同一条
+        context.insert(WorkoutRecord(exerciseName: "徒步", category: .cardio, durationMinutes: 90, met: 6, calories: 400,
+                                     healthWorkoutID: hid, importedFromHealth: true))
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let track = (0..<50).map { GeoPoint(lat: 30, lon: 120 + Double($0) * 0.001, ele: 100 + Double($0), time: start.addingTimeInterval(Double($0) * 60)) }
+        let o = WatchOutdoorResult(uid: "w1", activityName: "徒步登山", routeID: "r", routeName: "香山", start: start,
+                                   end: start.addingTimeInterval(3000), movingSeconds: 2900, distanceM: 4800, ascentM: 49, descentM: 0,
+                                   activeEnergyKcal: 321, averageHeartRate: 120, track: track, healthWorkoutID: hid)
+        // 经 WatchConnectivity 编解码
+        let decoded = try XCTUnwrap(WatchCoding.decode(WatchOutdoorResult.self, from: WatchCoding.encode(o)))
+        WatchSync.shared.receiveOutdoor(decoded, context: context)
+        WatchSync.shared.receiveOutdoor(decoded, context: context)   // 重复送达
+        let records = try context.fetch(FetchDescriptor<WorkoutRecord>())
+        XCTAssertEqual(records.count, 1, "去重，并替换之前从「健康」导入的同一条")
+        let r = try XCTUnwrap(records.first)
+        XCTAssertEqual(r.sessionUID, "w1")
+        XCTAssertEqual(r.calories, 321, "用手表测得的活动能量")
+        XCTAssertEqual(r.track.count, 50)
+        XCTAssertEqual(r.distanceKm, 4.8)
+        XCTAssertEqual(r.ascentM, 49)
+        XCTAssertEqual(r.routeName, "香山")
+        XCTAssertEqual(r.healthWorkoutID, hid)
+        XCTAssertTrue(r.importedFromHealth, "手表已写入「健康」，iPhone 不再重复写")
+    }
+
+    func testRoutePayloadRoundTrip() throws {
+        let r = OutdoorRoute(name: "往返", path: (0..<10).map { GeoPoint(lat: 30, lon: 120 + Double($0) * 0.001, ele: 50) },
+                             mode: .outAndBack, source: .planned)
+        let p = r.watchPayload(activityRaw: 24)
+        let back = try XCTUnwrap(WatchCoding.decode(OutdoorRoutePayload.self, from: WatchCoding.encode(p)))
+        XCTAssertEqual(back, p)
+        XCTAssertLessThan(WatchCoding.encode(p)?.count ?? .max, 100_000, "传输体积适中")
     }
 }
