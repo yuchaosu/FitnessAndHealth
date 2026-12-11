@@ -35,7 +35,7 @@ struct DietView: View {
                             Text("\(Int(total.calories))").font(.title.bold().monospacedDigit())
                             Text("/ \(Int(target)) 千卡").foregroundStyle(.secondary)
                         }
-                        ProgressView(value: min(total.calories, target), total: max(target, 1)).tint(.mint1)
+                        ProgressView(value: min(total.calories, target), total: max(target, 1)).tint(.brand)
                         NutritionLine(n: total)
                     }
                 }

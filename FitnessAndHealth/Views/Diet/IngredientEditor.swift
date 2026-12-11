@@ -49,8 +49,8 @@ struct IngredientRow: View {
                     } label: {
                         Text(item.variant).font(.caption.bold())
                             .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(Color.mint1.opacity(0.15), in: Capsule())
-                            .foregroundStyle(Color.mint1)
+                            .background(Color.brand.opacity(0.15), in: Capsule())
+                            .foregroundStyle(Color.brand)
                     }
                 } else if !item.variant.isEmpty {
                     Text(item.variant).font(.caption).foregroundStyle(.secondary)

@@ -8,7 +8,7 @@ struct CalendarView: View {
     @Query(sort: \WeightRecord.date) private var weights: [WeightRecord]
     @AppStorage("exercise_goal_kcal") private var exerciseGoal: Double = 300
     /// 切换配色后整页重建，圆环立即换色
-    @AppStorage(RingPalette.storageKey) private var ringPalette = RingPalette.ocean.rawValue
+    @AppStorage(RingPalette.storageKey) private var ringPalette = RingPalette.zilv.rawValue
     @State private var kind: PeriodKind = PeriodKind(rawValue: UserDefaults.standard.string(forKey: "calendarKind") ?? "") ?? .week
     @State private var anchor = Date.now
 

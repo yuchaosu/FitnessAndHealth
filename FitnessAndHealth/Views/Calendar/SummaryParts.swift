@@ -178,14 +178,14 @@ struct DietPart: View {
         let t = engine.targets
         let avg = s.avgIntake
         Card {
-            SectionTitle(title: "饮食", symbol: "fork.knife", color: .mint1)
+            SectionTitle(title: "饮食", symbol: "fork.knife", color: .brand)
             if s.loggedDays == 0 {
                 Text("没有饮食记录").font(.subheadline).foregroundStyle(.secondary)
             } else {
                 Text(kind == .day ? "当日摄入 / 目标" : "日均摄入 / 目标（\(s.loggedDays) 天有记录）")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 10) {
-                    pie("热量", avg.calories, t.calories, "千卡", .mint1)
+                    pie("热量", avg.calories, t.calories, "千卡", .brand)
                     pie("蛋白质", avg.protein, t.protein, "g", .proteinColor)
                     pie("碳水", avg.carbs, t.carbs, "g", .carbsColor)
                     pie("脂肪", avg.fat, t.fat, "g", .fatColor)
@@ -199,7 +199,7 @@ struct DietPart: View {
                 if kind != .day {
                     IntakeChart(engine: engine, kind: kind, interval: interval)
                     HStack {
-                        Text("达标 \(s.onTargetDays) 天").foregroundStyle(Color.mint1)
+                        Text("达标 \(s.onTargetDays) 天").foregroundStyle(Color.brand)
                         Text("超出 \(s.overDays) 天").foregroundStyle(Color.overflow)
                         Text("偏少 \(s.underDays) 天").foregroundStyle(Color.carbsColor)
                     }

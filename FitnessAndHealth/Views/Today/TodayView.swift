@@ -115,7 +115,7 @@ struct TodayView: View {
                                     }
                                     Spacer()
                                     if plan.isCompleted(date) {
-                                        Image(systemName: "checkmark.seal.fill").font(.title).foregroundStyle(Color.mint1)
+                                        Image(systemName: "checkmark.seal.fill").font(.title).foregroundStyle(Color.brand)
                                     } else {
                                         Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                                     }
@@ -169,7 +169,7 @@ struct TodayView: View {
 
     private func stat(_ title: String, _ value: Double, _ icon: String) -> some View {
         HStack {
-            Image(systemName: icon).frame(width: 20).foregroundStyle(Color.mint1)
+            Image(systemName: icon).frame(width: 20).foregroundStyle(Color.brand)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.caption).foregroundStyle(.secondary)
                 Text("\(Int(value)) 千卡").font(.subheadline.monospacedDigit())

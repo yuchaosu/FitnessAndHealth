@@ -2,15 +2,16 @@ import SwiftUI
 
 /// 日历圆环配色：外圈（运动）、饼图（饮食达标）、饼图（吃得偏少）、超出部分
 enum RingPalette: String, CaseIterable, Identifiable {
-    case ocean, sunset, morandi, accessible, classic
+    case zilv, ocean, sunset, morandi, accessible, classic
     static let storageKey = "ring_palette"
     static var current: RingPalette {
-        RingPalette(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "") ?? .ocean
+        RingPalette(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "") ?? .zilv
     }
 
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .zilv: return "紫律"
         case .ocean: return "海盐"
         case .sunset: return "暖阳"
         case .morandi: return "莫兰迪"
@@ -22,6 +23,7 @@ enum RingPalette: String, CaseIterable, Identifiable {
 
     var exercise: Color {
         switch self {
+        case .zilv: return Self.rgb(0.48, 0.33, 0.94)
         case .ocean: return Self.rgb(0.18, 0.42, 1.00)
         case .sunset: return Self.rgb(1.00, 0.42, 0.24)
         case .morandi: return Self.rgb(0.78, 0.47, 0.49)
@@ -31,6 +33,7 @@ enum RingPalette: String, CaseIterable, Identifiable {
     }
     var diet: Color {
         switch self {
+        case .zilv: return Self.rgb(0.78, 0.62, 1.00)
         case .ocean: return Self.rgb(0.12, 0.71, 0.66)
         case .sunset: return Self.rgb(0.96, 0.71, 0.25)
         case .morandi: return Self.rgb(0.55, 0.67, 0.57)
@@ -41,6 +44,7 @@ enum RingPalette: String, CaseIterable, Identifiable {
     /// 吃得偏少（低于目标 90%）
     var dietLow: Color {
         switch self {
+        case .zilv: return Self.rgb(0.86, 0.82, 0.97)
         case .ocean: return Self.rgb(0.58, 0.74, 0.84)
         case .sunset: return Self.rgb(0.97, 0.83, 0.60)
         case .morandi: return Self.rgb(0.66, 0.72, 0.79)
@@ -50,6 +54,7 @@ enum RingPalette: String, CaseIterable, Identifiable {
     }
     var overflow: Color {
         switch self {
+        case .zilv: return Self.rgb(1.00, 0.62, 0.11)
         case .ocean: return Self.rgb(1.00, 0.62, 0.11)
         case .sunset: return Self.rgb(0.61, 0.24, 0.84)
         case .morandi: return Self.rgb(0.82, 0.55, 0.31)
@@ -197,7 +202,7 @@ struct CompareTable: View {
                     Text(r.current).frame(width: 92, alignment: .trailing).monospacedDigit()
                     Text(r.previous).frame(width: 92, alignment: .trailing).monospacedDigit().foregroundStyle(.secondary)
                     Image(systemName: r.better == nil ? "equal" : (r.better! ? "arrow.up.circle.fill" : "arrow.down.circle.fill"))
-                        .foregroundStyle(r.better == nil ? Color.secondary : (r.better! ? Color.mint1 : Color.orange))
+                        .foregroundStyle(r.better == nil ? Color.secondary : (r.better! ? Color.brand : Color.orange))
                         .frame(width: 18)
                 }
                 .font(.subheadline)
@@ -229,7 +234,7 @@ struct FindingRow: View {
         switch finding.level {
         case .over: return .orange
         case .under: return Color(red: 0.35, green: 0.62, blue: 0.95)
-        case .ok: return .mint1
+        case .ok: return .brand
         case .info: return .secondary
         }
     }
@@ -241,7 +246,7 @@ struct SuggestionList: View {
     var body: some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Label(title, systemImage: "lightbulb").font(.subheadline.bold()).foregroundStyle(Color.mint1)
+                Label(title, systemImage: "lightbulb").font(.subheadline.bold()).foregroundStyle(Color.brand)
                 ForEach(items, id: \.self) { s in
                     HStack(alignment: .top, spacing: 6) {
                         Text("•")

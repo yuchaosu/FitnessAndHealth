@@ -17,7 +17,7 @@ struct RecipeListView: View {
                     NavigationLink {
                         BatchEditorView(mode: .newRecipe, meal: meal, date: date) { dismiss() }
                     } label: {
-                        Label("新建菜谱", systemImage: "plus.circle.fill").foregroundStyle(Color.mint1)
+                        Label("新建菜谱", systemImage: "plus.circle.fill").foregroundStyle(Color.brand)
                     }
                 }
                 let list = recipes.filter { query.isEmpty || $0.name.contains(query) }
@@ -33,7 +33,7 @@ struct RecipeListView: View {
                                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                     if let b = r.sortedBatches.first, b.portionsLeft > 0 {
                                         Text("上一锅还剩 \(b.portionsLeft.cleanString) 份")
-                                            .font(.caption2).foregroundStyle(Color.mint1)
+                                            .font(.caption2).foregroundStyle(Color.brand)
                                     }
                                 }
                             }
@@ -115,7 +115,7 @@ struct BatchRow: View {
             HStack {
                 Text("共 \(batch.servings.cleanString) 份 · 已吃 \(batch.portionsEaten.cleanString) 份")
                 if batch.portionsLeft > 0 {
-                    Text("剩 \(batch.portionsLeft.cleanString) 份").foregroundStyle(Color.mint1)
+                    Text("剩 \(batch.portionsLeft.cleanString) 份").foregroundStyle(Color.brand)
                 }
             }
             .font(.caption).foregroundStyle(.secondary)

@@ -1,7 +1,13 @@
 import SwiftUI
+import UIKit
 
 extension Color {
-    static let mint1 = Color(red: 0.18, green: 0.78, blue: 0.60)
+    /// 主色「紫律紫」：浅色模式偏深、深色模式偏亮，保证文字与按钮的对比度
+    static let brand = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.66, green: 0.56, blue: 1.00, alpha: 1)
+            : UIColor(red: 0.45, green: 0.33, blue: 0.91, alpha: 1)
+    })
     static let proteinColor = Color(red: 0.95, green: 0.55, blue: 0.25)
     static let carbsColor = Color(red: 0.30, green: 0.60, blue: 0.95)
     static let fatColor = Color(red: 0.95, green: 0.75, blue: 0.20)
@@ -20,7 +26,7 @@ struct Card<Content: View>: View {
 struct RingView: View {
     var progress: Double
     var lineWidth: CGFloat = 14
-    var color: Color = .mint1
+    var color: Color = .brand
 
     var body: some View {
         ZStack {

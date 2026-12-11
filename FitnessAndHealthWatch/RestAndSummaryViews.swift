@@ -12,10 +12,10 @@ struct RestTimerView: View {
                     let left = max(0, end.timeIntervalSince(ctx.date))
                     VStack(spacing: 6) {
                         ZStack {
-                            Circle().stroke(Color.mint1.opacity(0.2), lineWidth: 9)
+                            Circle().stroke(Color.brand.opacity(0.2), lineWidth: 9)
                             Circle()
                                 .trim(from: 0, to: min(1, left / max(store.restTotal, 1)))
-                                .stroke(Color.mint1, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                                .stroke(Color.brand, style: StrokeStyle(lineWidth: 9, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                                 .animation(.linear(duration: 1), value: left)
                             VStack(spacing: 0) {
@@ -33,7 +33,7 @@ struct RestTimerView: View {
                             Button("-15") { store.shiftRest(-15) }
                             Button("+15") { store.shiftRest(15) }
                             Button("跳过") { store.skipRest() }
-                                .tint(.mint1)
+                                .tint(.brand)
                         }
                         .font(.system(size: 15, weight: .semibold))
                         .buttonStyle(.bordered)
@@ -64,13 +64,13 @@ struct WorkoutSummaryView: View {
             VStack(spacing: 10) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 34))
-                    .foregroundStyle(Color.mint1)
+                    .foregroundStyle(Color.brand)
                 Text("训练完成").font(.title3.bold())
                 Text(summary.title).font(.footnote).foregroundStyle(.secondary)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                     item(watchClock(summary.duration), "时长", .yellow)
-                    item("\(summary.doneSetCount)", "组数", .mint1)
-                    item("\(Int(summary.totalVolume))", "容量 kg", .mint1)
+                    item("\(summary.doneSetCount)", "组数", .brand)
+                    item("\(Int(summary.totalVolume))", "容量 kg", .brand)
                     item("\(Int(summary.activeEnergyKcal))", "千卡", .orange)
                     item(summary.averageHeartRate.map { "\(Int($0))" } ?? "--", "平均心率", .red)
                 }
@@ -80,7 +80,7 @@ struct WorkoutSummaryView: View {
                     .multilineTextAlignment(.center)
                 Button("完成", action: onDone)
                     .buttonStyle(.borderedProminent)
-                    .tint(.mint1)
+                    .tint(.brand)
                     .foregroundStyle(.black)
             }
         }

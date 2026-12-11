@@ -139,7 +139,7 @@ struct LabelAnalysisView: View {
                 if extras.sodiumMg >= 0 { light("钠", level(extras.sodiumMg, 120, 600), "\(Int(extras.sodiumMg))mg") }
             }
             Text("绿色=低、黄色=中、红色=高").font(.caption2).foregroundStyle(.secondary)
-            ForEach(chinaClaims, id: \.self) { Label($0, systemImage: "checkmark.seal").font(.footnote).foregroundStyle(Color.mint1) }
+            ForEach(chinaClaims, id: \.self) { Label($0, systemImage: "checkmark.seal").font(.footnote).foregroundStyle(Color.brand) }
             ForEach(chinaCautions, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange) }
         }
     }
@@ -210,15 +210,15 @@ struct LabelAnalysisView: View {
             }
             Text("FDA 判断法：单项 ≤5% DV 为低，≥20% DV 为高（纤维、蛋白质越高越好；脂肪、饱和脂肪、钠、添加糖越低越好）")
                 .font(.caption2).foregroundStyle(.secondary)
-            ForEach(usClaims, id: \.self) { Label($0, systemImage: "checkmark.seal").font(.footnote).foregroundStyle(Color.mint1) }
+            ForEach(usClaims, id: \.self) { Label($0, systemImage: "checkmark.seal").font(.footnote).foregroundStyle(Color.brand) }
             ForEach(usCautions, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange) }
         }
     }
 
     private func dvColor(_ name: String, _ pct: Double) -> Color {
         let goodWhenHigh = name == "Dietary Fiber" || name == "Protein"
-        if pct >= 0.2 { return goodWhenHigh ? .mint1 : .red }
-        if pct <= 0.05 { return goodWhenHigh ? .secondary : .mint1 }
+        if pct >= 0.2 { return goodWhenHigh ? .brand : .red }
+        if pct <= 0.05 { return goodWhenHigh ? .secondary : .brand }
         return .primary
     }
 
@@ -269,7 +269,7 @@ struct LabelAnalysisView: View {
     }
 
     private func level(_ v: Double, _ low: Double, _ high: Double) -> Color {
-        v <= low ? .mint1 : (v > high ? .red : .yellow)
+        v <= low ? .brand : (v > high ? .red : .yellow)
     }
 
     private func light(_ title: String, _ c: Color, _ v: String) -> some View {

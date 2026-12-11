@@ -80,7 +80,7 @@ struct ExerciseLibraryView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(e.name).foregroundStyle(.primary)
-                    if e.isCustom { Image(systemName: "person.fill").font(.caption2).foregroundStyle(Color.mint1) }
+                    if e.isCustom { Image(systemName: "person.fill").font(.caption2).foregroundStyle(Color.brand) }
                 }
                 let m = e.muscles.prefix(3).map(\.title).joined(separator: "、")
                 Text([e.equipment == .none ? nil : e.equipment.title, m.isEmpty ? nil : m].compactMap { $0 }.joined(separator: " · "))
@@ -95,7 +95,7 @@ struct ExerciseLibraryView: View {
         Button(action: action) {
             Text(title).font(.subheadline)
                 .padding(.horizontal, 12).padding(.vertical, 5)
-                .background(selected ? Color.mint1 : Color(.tertiarySystemFill), in: Capsule())
+                .background(selected ? Color.brand : Color(.tertiarySystemFill), in: Capsule())
                 .foregroundStyle(selected ? .white : .primary)
         }
         .buttonStyle(.plain)
@@ -164,7 +164,7 @@ struct ExerciseDetailView: View {
                     HStack(alignment: .top, spacing: 8) {
                         if numbered {
                             Text("\(i + 1)").font(.caption.bold()).foregroundStyle(.white)
-                                .frame(width: 20, height: 20).background(Color.mint1, in: Circle())
+                                .frame(width: 20, height: 20).background(Color.brand, in: Circle())
                         } else if let icon {
                             Image(systemName: icon).foregroundStyle(color).font(.footnote)
                         }
@@ -216,7 +216,7 @@ struct CustomExerciseFormView: View {
                                 Text(m.title).foregroundStyle(.primary)
                                 Spacer()
                                 if let i = muscles.firstIndex(of: m) {
-                                    Text(i == 0 ? "主要" : "次要").font(.caption).foregroundStyle(Color.mint1)
+                                    Text(i == 0 ? "主要" : "次要").font(.caption).foregroundStyle(Color.brand)
                                 }
                             }
                         }

@@ -104,7 +104,7 @@ struct RestaurantMenuView: View {
         Button(action: action) {
             Text(title).font(.subheadline)
                 .padding(.horizontal, 12).padding(.vertical, 5)
-                .background(on ? Color.mint1 : Color(.tertiarySystemFill), in: Capsule())
+                .background(on ? Color.brand : Color(.tertiarySystemFill), in: Capsule())
                 .foregroundStyle(on ? .white : .primary)
         }
         .buttonStyle(.plain)

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 选择日历圆环配色：每套配色给出"达标 / 偏少 / 超出"三种状态的预览
 struct RingPaletteView: View {
-    @AppStorage(RingPalette.storageKey) private var selected = RingPalette.ocean.rawValue
+    @AppStorage(RingPalette.storageKey) private var selected = RingPalette.zilv.rawValue
 
     var body: some View {
         List {
@@ -18,7 +18,7 @@ struct RingPaletteView: View {
                             Text(p.title).font(.headline).foregroundStyle(.primary)
                             Spacer()
                             if selected == p.rawValue {
-                                Image(systemName: "checkmark").font(.headline).foregroundStyle(Color.mint1)
+                                Image(systemName: "checkmark").font(.headline).foregroundStyle(Color.brand)
                             }
                         }
                         .contentShape(Rectangle())

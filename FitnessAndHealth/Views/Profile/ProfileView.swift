@@ -27,7 +27,7 @@ struct ProfileView: View {
                             Text("\(profile.sex.title) · \(profile.age) 岁 · \(Int(profile.heightCm)) cm · \(profile.weightKg.cleanString) kg")
                                 .font(.subheadline).foregroundStyle(.secondary)
                             Label(profile.goal.title, systemImage: profile.goal.symbol)
-                                .font(.caption).foregroundStyle(Color.mint1)
+                                .font(.caption).foregroundStyle(Color.brand)
                         }
                         Spacer()
                         Button("编辑") { showEdit = true }
@@ -60,7 +60,7 @@ struct ProfileView: View {
                                 .symbolSize(20)
                         }
                         .chartYScale(domain: .automatic(includesZero: false))
-                        .foregroundStyle(Color.mint1)
+                        .foregroundStyle(Color.brand)
                         .frame(height: 180)
                         RuleMarkLegend(target: profile.targetWeightKg)
                     }

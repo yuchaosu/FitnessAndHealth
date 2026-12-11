@@ -35,7 +35,7 @@ struct PlanListView: View {
                         if store.pendingSyncCount > 0 { pendingBanner }
                         Image(systemName: "iphone.and.arrow.forward")
                             .font(.system(size: 34))
-                            .foregroundStyle(Color.mint1)
+                            .foregroundStyle(Color.brand)
                         Text("请先在 iPhone 上生成训练计划并打开 App")
                             .font(.headline)
                             .multilineTextAlignment(.center)
@@ -74,7 +74,7 @@ struct PlanListView: View {
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(isToday ? Color.black : (day.isRest ? Color.secondary : Color.primary))
                 .frame(width: 36, height: 36)
-                .background(isToday ? Color.mint1 : Color.white.opacity(0.12), in: Circle())
+                .background(isToday ? Color.brand : Color.white.opacity(0.12), in: Circle())
             VStack(alignment: .leading, spacing: 1) {
                 Text(day.isRest ? "休息日" : day.title)
                     .font(.headline)
@@ -83,7 +83,7 @@ struct PlanListView: View {
                 if !day.isRest {
                     Text(isToday ? "今天 · \(day.exercises.count) 个动作" : "\(day.exercises.count) 个动作")
                         .font(.footnote)
-                        .foregroundStyle(isToday ? Color.mint1 : .secondary)
+                        .foregroundStyle(isToday ? Color.brand : .secondary)
                 }
             }
         }
@@ -107,7 +107,7 @@ struct DayDetailView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
-                .listRowBackground(Color.mint1.opacity(0.85).clipShape(RoundedRectangle(cornerRadius: 12)))
+                .listRowBackground(Color.brand.opacity(0.85).clipShape(RoundedRectangle(cornerRadius: 12)))
                 .foregroundStyle(.black)
             } footer: {
                 if !day.focus.isEmpty { Text(day.focus) }
@@ -118,7 +118,7 @@ struct DayDetailView: View {
                         Text(e.name).font(.headline)
                         Text(e.prescription).font(.footnote).foregroundStyle(.secondary)
                         if let last = lastText(e) {
-                            Text("上次 " + last).font(.footnote).foregroundStyle(Color.mint1)
+                            Text("上次 " + last).font(.footnote).foregroundStyle(Color.brand)
                         }
                     }
                     .padding(.vertical, 2)

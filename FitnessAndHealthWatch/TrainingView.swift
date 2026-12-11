@@ -114,7 +114,7 @@ private struct SetEntryPage: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(set.done ? .gray : .mint1)
+                    .tint(set.done ? .gray : .brand)
                 }
                 stepButton("plus", sign: 1, values: values)
             }
@@ -141,7 +141,7 @@ private struct SetEntryPage: View {
             Button { store.addSet() } label: {
                 Image(systemName: "plus.circle.fill")
                     .font(.system(size: 16))
-                    .foregroundStyle(Color.mint1)
+                    .foregroundStyle(Color.brand)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("加一组")
@@ -158,7 +158,7 @@ private struct SetEntryPage: View {
                 .monospacedDigit()
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
-                .foregroundStyle(done ? Color.mint1 : .primary)
+                .foregroundStyle(done ? Color.brand : .primary)
             Text(v.unit)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
@@ -166,7 +166,7 @@ private struct SetEntryPage: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 5)
         .background(Color.white.opacity(focused ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(focused ? Color.mint1 : .clear, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(focused ? Color.brand : .clear, lineWidth: 2))
         .focusable()
         .focused($focus, equals: field)
         .digitalCrownRotation(v.binding, from: v.range.lowerBound, through: v.range.upperBound, by: v.step,
@@ -250,14 +250,14 @@ private struct ExerciseListPage: View {
                                 }
                                 Spacer(minLength: 4)
                                 if !e.sets.isEmpty && e.sets.allSatisfy(\.done) {
-                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.mint1)
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.brand)
                                 } else if i == t.current {
-                                    Image(systemName: "figure.strengthtraining.traditional").foregroundStyle(Color.mint1)
+                                    Image(systemName: "figure.strengthtraining.traditional").foregroundStyle(Color.brand)
                                 }
                             }
                         }
                         .listRowBackground(RoundedRectangle(cornerRadius: 12)
-                            .fill(i == t.current ? Color.mint1.opacity(0.22) : Color.white.opacity(0.1)))
+                            .fill(i == t.current ? Color.brand.opacity(0.22) : Color.white.opacity(0.1)))
                     }
                 }
             }
@@ -323,7 +323,7 @@ private struct MetricsPage: View {
                 metric(store.workout.heartRate > 0 ? "\(Int(store.workout.heartRate))" : "--", "次/分",
                        symbol: "heart.fill", color: .red)
                 metric("\(Int(store.workout.activeEnergy))", "千卡", symbol: "flame.fill", color: .orange)
-                metric("\(t?.doneSetCount ?? 0)", "组 · \(Int(t?.totalVolume ?? 0)) kg", symbol: "dumbbell.fill", color: .mint1)
+                metric("\(t?.doneSetCount ?? 0)", "组 · \(Int(t?.totalVolume ?? 0)) kg", symbol: "dumbbell.fill", color: .brand)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.horizontal, 6)

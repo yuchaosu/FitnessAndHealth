@@ -30,7 +30,7 @@ struct BodyPartStatsView: View {
                 } else {
                     Chart(current) { p in
                         BarMark(x: .value("组数", p.sets), y: .value("部位", p.part.title))
-                            .foregroundStyle(Color.mint1)
+                            .foregroundStyle(Color.brand)
                             .annotation(position: .trailing) { Text("\(p.sets)").font(.caption2) }
                     }
                     .frame(height: CGFloat(current.count) * 32 + 20)
@@ -46,7 +46,7 @@ struct BodyPartStatsView: View {
                 let series = points.filter { $0.part == part }
                 Chart(series) { p in
                     BarMark(x: .value("周", p.week, unit: .weekOfYear), y: .value("组数", p.sets))
-                        .foregroundStyle(Color.mint1.opacity(0.6))
+                        .foregroundStyle(Color.brand.opacity(0.6))
                 }
                 .frame(height: 120)
                 Chart(series) { p in

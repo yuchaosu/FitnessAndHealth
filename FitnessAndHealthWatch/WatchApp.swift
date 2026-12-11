@@ -9,7 +9,7 @@ struct FitnessAndHealthWatchApp: App {
         WindowGroup {
             WatchRootView()
                 .environment(\.locale, Locale(identifier: "zh_CN"))
-                .tint(.mint1)
+                .tint(.brand)
                 .task {
                     PhoneConnector.shared.activate()
                     await WatchStore.shared.recoverIfNeeded()
@@ -45,14 +45,15 @@ struct WatchRootView: View {
 }
 
 extension Color {
-    static let mint1 = Color(red: 0.18, green: 0.78, blue: 0.60)
+    /// 主色「紫律紫」（手表背景始终为黑色，用偏亮的紫）
+    static let brand = Color(red: 0.66, green: 0.56, blue: 1.00)
 }
 
 extension WatchSetKind {
     var color: Color {
         switch self {
         case .warmup: return .orange
-        case .working: return .mint1
+        case .working: return .brand
         case .drop: return .purple
         case .failure: return .red
         }

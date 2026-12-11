@@ -137,7 +137,7 @@ struct PlanOverview: View {
                         HStack {
                             Text(plan.title).font(.headline).foregroundStyle(.primary)
                             Spacer()
-                            Image(systemName: "square.and.pencil").foregroundStyle(Color.mint1)
+                            Image(systemName: "square.and.pencil").foregroundStyle(Color.brand)
                         }
                         if !plan.summary.isEmpty {
                             Text(plan.summary).font(.footnote).foregroundStyle(.secondary)
@@ -157,7 +157,7 @@ struct PlanOverview: View {
                                 .font(.subheadline.bold())
                                 .foregroundStyle(day.weekdayIndex == today ? Color.white : .primary)
                                 .frame(width: 44, height: 44)
-                                .background(day.weekdayIndex == today ? Color.mint1 : Color(.tertiarySystemFill), in: Circle())
+                                .background(day.weekdayIndex == today ? Color.brand : Color(.tertiarySystemFill), in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(day.title).foregroundStyle(day.isRest ? .secondary : .primary)
                                 if !day.isRest {
@@ -167,12 +167,12 @@ struct PlanOverview: View {
                             }
                             Spacer()
                             if plan.isCompleted(date) {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.mint1)
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.brand)
                             }
                         }
                     }
                     .swipeActions(edge: .trailing) {
-                        Button("编辑") { editDay = day }.tint(Color.mint1)
+                        Button("编辑") { editDay = day }.tint(Color.brand)
                     }
                 }
             }
@@ -227,7 +227,7 @@ struct PlanDayDetailView: View {
                     } label: {
                         HStack(alignment: .top, spacing: 12) {
                             Image(systemName: done.contains(e.id) ? "checkmark.circle.fill" : "circle")
-                                .font(.title3).foregroundStyle(done.contains(e.id) ? Color.mint1 : .secondary)
+                                .font(.title3).foregroundStyle(done.contains(e.id) ? Color.brand : .secondary)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(e.name).font(.headline).foregroundStyle(.primary)
                                 Text(e.prescription).font(.subheadline).foregroundStyle(.primary)
@@ -244,7 +244,7 @@ struct PlanDayDetailView: View {
             if !day.isRest && !day.exercises.isEmpty {
                 Section {
                     if plan.isCompleted(date) {
-                        Label("这天的训练已完成", systemImage: "checkmark.seal.fill").foregroundStyle(Color.mint1)
+                        Label("这天的训练已完成", systemImage: "checkmark.seal.fill").foregroundStyle(Color.brand)
                     } else {
                         Button { startSession() } label: {
                             Label("开始训练（逐组记录）", systemImage: "play.fill")

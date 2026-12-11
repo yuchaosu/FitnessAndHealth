@@ -38,14 +38,14 @@ struct WorkoutListView: View {
                             }
                             .foregroundStyle(.white)
                         }
-                        .listRowBackground(Color.mint1)
+                        .listRowBackground(Color.brand)
                     } else {
                         Button { startSession() } label: {
                             Label("开始训练", systemImage: "play.fill").font(.headline)
                                 .frame(maxWidth: .infinity)
                         }
                         .foregroundStyle(.white)
-                        .listRowBackground(Color.mint1)
+                        .listRowBackground(Color.brand)
                     }
                     NavigationLink { ExerciseLibraryView(profile: profile) } label: {
                         Label("动作库", systemImage: "books.vertical")

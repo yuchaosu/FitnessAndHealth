@@ -40,7 +40,7 @@ struct SessionView: View {
                         Label("添加动作", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(.mint1)
+                    .tint(.brand)
                     if session.isActive {
                         Button("放弃这次训练", role: .destructive) { confirmDiscard = true }.font(.footnote).padding(.top, 8)
                     }
@@ -407,13 +407,13 @@ struct SetRow: View {
             } label: {
                 Image(systemName: set.done ? "checkmark.square.fill" : "square")
                     .font(.title2)
-                    .foregroundStyle(set.done ? Color.mint1 : .secondary)
+                    .foregroundStyle(set.done ? Color.brand : .secondary)
             }
             .buttonStyle(.borderless)
             .frame(width: 34)
         }
         .padding(.vertical, 2)
-        .background(set.done ? Color.mint1.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
+        .background(set.done ? Color.brand.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
     }
 
     private var kindColor: Color {
@@ -475,9 +475,9 @@ struct RestTimerBar: View {
             let left = max(0, endDate.timeIntervalSince(ctx.date))
             HStack(spacing: 14) {
                 ZStack {
-                    Circle().stroke(Color.mint1.opacity(0.2), lineWidth: 4)
+                    Circle().stroke(Color.brand.opacity(0.2), lineWidth: 4)
                     Circle().trim(from: 0, to: left / max(total, 1))
-                        .stroke(Color.mint1, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .stroke(Color.brand, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
                 .frame(width: 34, height: 34)
@@ -488,7 +488,7 @@ struct RestTimerBar: View {
                 Spacer()
                 Button("-15") { shift(-15) }.buttonStyle(.bordered)
                 Button("+15") { shift(15) }.buttonStyle(.bordered)
-                Button("跳过") { end = nil }.buttonStyle(.borderedProminent).tint(.mint1)
+                Button("跳过") { end = nil }.buttonStyle(.borderedProminent).tint(.brand)
             }
             .padding()
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
@@ -518,7 +518,7 @@ struct FinishSummaryView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: "checkmark.seal.fill").font(.system(size: 48)).foregroundStyle(Color.mint1)
+            Image(systemName: "checkmark.seal.fill").font(.system(size: 48)).foregroundStyle(Color.brand)
             Text("训练完成").font(.title2.bold())
             HStack {
                 item("\(Int(summary.minutes))", "分钟")
@@ -532,7 +532,7 @@ struct FinishSummaryView: View {
                 Label("破纪录：\(summary.prs.joined(separator: "、"))", systemImage: "trophy.fill")
                     .foregroundStyle(.orange).font(.subheadline)
             }
-            Button("好") { onClose() }.buttonStyle(.borderedProminent).tint(.mint1)
+            Button("好") { onClose() }.buttonStyle(.borderedProminent).tint(.brand)
         }
         .padding()
         .interactiveDismissDisabled()
@@ -603,7 +603,7 @@ private struct HistoryChart: View {
                     .foregroundStyle(by: .value("指标", "最大重量"))
             }
         }
-        .chartForegroundStyleScale(["估算 1RM": Color.exerciseRing, "最大重量": Color.mint1])
+        .chartForegroundStyleScale(["估算 1RM": Color.exerciseRing, "最大重量": Color.brand])
         .chartYScale(domain: .automatic(includesZero: false))
         .frame(height: 160)
     }
