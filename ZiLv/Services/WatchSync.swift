@@ -117,6 +117,17 @@ final class WatchSync: NSObject, WCSessionDelegate {
                       WatchSetDTO(weight: 60, reps: 8), WatchSetDTO(weight: 60, reps: 8)]),
                   WatchFinishedExercise(name: "哑铃推举", recordType: .weightReps, restSeconds: 90, sets: [
                       WatchSetDTO(weight: 16, reps: 10), WatchSetDTO(weight: 16, reps: 10), WatchSetDTO(weight: 16, reps: 10)])]
+        if UserDefaults.standard.bool(forKey: "watchLiveOutdoor") {
+            let route = DemoData.demoRoute()
+            let pts = Array(route.path.prefix(40))
+            let o = OutdoorLive(activityName: "徒步登山", routeID: nil, routeName: route.name, distanceM: GeoMath.length(pts),
+                                ascentM: 182, descentM: 6, altitude: 311, speed: 1.2, fraction: 0.32, remainingM: 5300,
+                                isOffRoute: false, lastEvent: nil, track: pts)
+            liveFromWatch = WatchLiveState(uid: "demo-o", title: route.name, startedAt: .now.addingTimeInterval(-2900), elapsed: 2900,
+                                           sentAt: .now, heartRate: 118, activeEnergy: 236, exercises: [], current: 0, currentSet: 0,
+                                           restEnd: nil, restTotal: 0, isPaused: false, outdoor: o)
+            return
+        }
         liveFromWatch = WatchLiveState(uid: "demo", title: "上肢推", startedAt: .now.addingTimeInterval(-1100), elapsed: 1100,
                                        sentAt: .now, heartRate: 128, activeEnergy: 142, exercises: ex, current: 0, currentSet: 2,
                                        restEnd: .now.addingTimeInterval(64), restTotal: 90, isPaused: false)

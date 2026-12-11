@@ -127,11 +127,23 @@ final class WatchOutdoorSession: NSObject {
             session?.pause()
         }
         isPaused.toggle()
+        WatchStore.shared.publishLive()
     }
 
     func elapsed(at now: Date = .now) -> Double {
         if let b = builder { return b.elapsedTime(at: now) }
         return max(0, now.timeIntervalSince(startDate) - pausedTotal - (pausedAt.map { now.timeIntervalSince($0) } ?? 0))
+    }
+
+    /// 实时状态（发给 iPhone）
+    func liveState(now: Date = .now) -> WatchLiveState {
+        let o = OutdoorLive(activityName: activity.rawValue, routeID: route?.id, routeName: route?.name, distanceM: distance,
+                            ascentM: ascent, descentM: descent, altitude: altitude, speed: speed,
+                            fraction: tracker?.fraction, remainingM: tracker?.remaining, isOffRoute: tracker?.isOffRoute ?? false,
+                            lastEvent: lastEvent, track: GeoMath.resample(track, maxPoints: 300))
+        return WatchLiveState(uid: uid, title: route?.name ?? activity.rawValue, startedAt: startDate, elapsed: elapsed(at: now),
+                              sentAt: now, heartRate: heartRate, activeEnergy: activeEnergy, exercises: [], current: 0,
+                              currentSet: 0, restEnd: nil, restTotal: 0, isPaused: isPaused, outdoor: o)
     }
 
     /// 结束：保存体能训练和路线到「健康」，返回发给 iPhone 的结果
@@ -309,6 +321,7 @@ struct WatchOutdoorView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .topTrailing) { HeartRateBadge(bpm: session.heartRate) }
         }
     }
 
@@ -337,9 +350,12 @@ struct WatchOutdoorView: View {
             UserAnnotation()
         }
         .mapStyle(mapStyle)
-        .overlay(alignment: .topTrailing) {
+        .overlay(alignment: .topLeading) {
             Button { mapStyleIndex = (mapStyleIndex + 1) % 3 } label: { Image(systemName: "square.3.layers.3d") }
                 .buttonStyle(.bordered).buttonBorderShape(.circle).controlSize(.mini)
+        }
+        .overlay(alignment: .topTrailing) {
+            HeartRateBadge(bpm: session.heartRate).padding(4).background(.black.opacity(0.5), in: Capsule())
         }
     }
 

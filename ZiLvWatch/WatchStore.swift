@@ -90,6 +90,7 @@ final class WatchStore {
         let s = WatchOutdoorSession(activity: activity, route: route)
         outdoor = s
         Task { await s.start() }
+        startLiveUpdates()
     }
 
     func finishOutdoor() async {
@@ -97,6 +98,7 @@ final class WatchStore {
         let result = await s.finish()
         PhoneConnector.shared.sendOutdoor(result)
         outdoor = nil
+        stopLiveUpdates(uid: s.uid)
         outdoorSummary = result
     }
 
@@ -292,6 +294,7 @@ final class WatchStore {
 
     /// 当前状态（没有进行中的训练时为 nil）
     func liveState(now: Date = .now) -> WatchLiveState? {
+        if let o = outdoor { return o.liveState(now: now) }
         guard let t = training else { return nil }
         return WatchLiveState(uid: t.uid, title: t.title, startedAt: t.startedAt,
                               elapsed: workout.elapsed(at: now) ?? now.timeIntervalSince(t.startedAt), sentAt: now,
@@ -312,7 +315,7 @@ final class WatchStore {
         liveTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))
-                guard !Task.isCancelled, let self, self.training != nil else { return }
+                guard !Task.isCancelled, let self, self.training != nil || self.outdoor != nil else { return }
                 self.publishLive()
             }
         }
@@ -326,6 +329,14 @@ final class WatchStore {
 
     /// 执行 iPhone 发来的操作
     func apply(_ c: WatchLiveCommand) async {
+        if let o = outdoor {
+            switch c {
+            case .togglePause: o.togglePause(); publishLive()
+            case .finish: await finishOutdoor()
+            default: break
+            }
+            return
+        }
         guard training != nil else { return }
         switch c {
         case .toggleSet(let e, let i):
