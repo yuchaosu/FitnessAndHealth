@@ -242,71 +242,96 @@ struct WeightEntryView: View {
 }
 
 struct AISettingsView: View {
-    @State private var apiKey = KeychainStore.get(FoodAIAnalyzer.apiKeyAccount) ?? ""
-    @AppStorage(FoodAIAnalyzer.modelDefaultsKey) private var model = FoodAIAnalyzer.defaultModel
+    @AppStorage(AIProvider.defaultsKey) private var providerRaw = AIProvider.kimi.rawValue
     @AppStorage(FoodAIAnalyzer.regionDefaultsKey) private var region = KimiRegion.global.rawValue
     @AppStorage(FoodAIAnalyzer.effortKey) private var effort = ReasoningEffort.low.rawValue
+    @AppStorage(AIProvider.customBaseKey) private var customBase = ""
+    @AppStorage(AIProvider.customVisionKey) private var customVision = true
     @AppStorage(SuggestionOptimizer.enabledKey) private var optimizeSuggestions = false
+    @State private var apiKey = ""
+    @State private var model = ""
+    @State private var platformModels: [String] = []
     @State private var saved = false
     @State private var checking = false
     @State private var checkResult: String?
-    @State private var platformModels = UserDefaults.standard.stringArray(forKey: FoodAIAnalyzer.modelListKey) ?? []
     @State private var fetchingModels = false
     @State private var modelsError: String?
 
+    private var provider: AIProvider { AIProvider(rawValue: providerRaw) ?? .kimi }
     private var selectedRegion: KimiRegion { KimiRegion(rawValue: region) ?? .global }
+    private var trimmedKey: String { apiKey.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var modelChoices: [String] {
+        var list = platformModels.isEmpty ? provider.presetModels : platformModels
+        if !model.isEmpty, !list.contains(model) { list.insert(model, at: 0) }
+        return list
+    }
 
     var body: some View {
         Form {
             Section {
-                Picker("平台", selection: $region) {
-                    ForEach(KimiRegion.allCases) { Text($0.title).tag($0.rawValue) }
+                Picker("服务商", selection: $providerRaw) {
+                    ForEach(AIProvider.allCases) { Text($0.title).tag($0.rawValue) }
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
+                if provider == .kimi {
+                    Picker("平台", selection: $region) {
+                        ForEach(KimiRegion.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                }
+                if provider == .custom {
+                    TextField("接口地址，如 https://example.com/v1", text: $customBase)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Toggle("模型能看图（拍照识别）", isOn: $customVision)
+                }
             } header: {
-                Text("Kimi 开放平台")
+                Text("大模型服务")
             } footer: {
-                Text("Key 只能用于创建它的平台。")
+                Text(provider == .kimi ? "Kimi 的 Key 只能用于创建它的平台；点「验证」会自动选择。" : provider.note)
             }
             Section {
-                SecureField("sk-…", text: $apiKey)
+                SecureField(provider == .claude ? "sk-ant-…" : "sk-…", text: $apiKey)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button("保存到钥匙串") {
-                    KeychainStore.set(apiKey.trimmingCharacters(in: .whitespacesAndNewlines), for: FoodAIAnalyzer.apiKeyAccount)
+                    KeychainStore.set(trimmedKey, for: provider.keyAccount)
                     saved = true
                 }
                 Button {
                     Task { await verify() }
                 } label: {
                     HStack {
-                        Text("验证 Key 并自动选择平台")
+                        Text(provider == .kimi ? "验证 Key 并自动选择平台" : "验证 Key")
                         if checking { Spacer(); ProgressView() }
                     }
                 }
-                .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || checking)
+                .disabled(trimmedKey.isEmpty || checking || (provider == .custom && customBase.isEmpty))
                 if let checkResult {
                     Text(checkResult).font(.footnote).foregroundStyle(.secondary)
                 }
                 if !apiKey.isEmpty {
                     Button("删除 Key", role: .destructive) {
                         apiKey = ""
-                        KeychainStore.set(nil, for: FoodAIAnalyzer.apiKeyAccount)
+                        KeychainStore.set(nil, for: provider.keyAccount)
                     }
                 }
-                Link("去创建 API Key", destination: selectedRegion.consoleURL)
+                if let url = provider == .kimi ? selectedRegion.consoleURL : provider.consoleURL {
+                    Link("去创建 API Key", destination: url)
+                }
             } header: {
-                Text("Kimi API Key")
+                Text("\(provider.shortName == "大模型" ? "" : provider.shortName + " ")API Key")
             } footer: {
-                Text("照片会发送给 Kimi 识别；Key 只存在本机钥匙串。")
+                Text("照片、动作名称或统计数据会发送给\(provider.shortName)；每个服务商的 Key 分开保存在本机钥匙串。")
             }
             Section {
-                if platformModels.isEmpty {
-                    LabeledContent("当前模型", value: model)
-                } else {
-                    Picker("模型", selection: $model) {
-                        ForEach(platformModels, id: \.self) { Text($0).tag($0) }
+                if provider.allowsManualModel {
+                    TextField(provider == .doubao ? "模型名或接入点 ID" : "模型名称", text: $model)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                if !modelChoices.isEmpty {
+                    Picker(provider.allowsManualModel ? "从列表选择" : "模型", selection: $model) {
+                        ForEach(modelChoices, id: \.self) { Text($0).tag($0) }
                     }
                 }
                 Button {
@@ -317,17 +342,23 @@ struct AISettingsView: View {
                         if fetchingModels { Spacer(); ProgressView() }
                     }
                 }
-                .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || fetchingModels)
+                .disabled(trimmedKey.isEmpty || fetchingModels)
                 if let modelsError { Text(modelsError).font(.footnote).foregroundStyle(.red) }
             } header: {
                 Text("模型")
-            }
-            Section {
-                Picker("思考强度", selection: $effort) {
-                    ForEach(ReasoningEffort.allCases) { Text($0.title).tag($0.rawValue) }
-                }
             } footer: {
-                Text("仅 Kimi K3 系列支持。")
+                if !provider.supportsVision {
+                    Text("当前设置下拍照识别菜品不可用（模型不能看图）。")
+                }
+            }
+            if provider == .kimi {
+                Section {
+                    Picker("思考强度", selection: $effort) {
+                        ForEach(ReasoningEffort.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                } footer: {
+                    Text("仅 Kimi K3 系列支持。")
+                }
             }
             Section("本月用量") {
                 let m = KimiUsage.thisMonth()
@@ -339,44 +370,81 @@ struct AISettingsView: View {
             Section {
                 Toggle("用大模型优化建议", isOn: $optimizeSuggestions)
             } footer: {
-                Text("开启后，日历的饮食、训练建议下方出现「用 Kimi 优化建议」，点按时发送该时段的统计数据。")
+                Text("开启后，日历的饮食、训练建议下方出现「用大模型优化建议」，点按时发送该时段的统计数据。")
             }
         }
         .navigationTitle("AI 设置")
         .alert("已保存", isPresented: $saved) { Button("好") {} }
+        .onAppear(perform: loadProvider)
+        .onChange(of: providerRaw) { loadProvider() }
+        .onChange(of: model) { _, m in
+            UserDefaults.standard.set(m.trimmingCharacters(in: .whitespaces), forKey: provider.modelKey)
+        }
     }
 
-    /// 从当前平台获取可用的模型 ID 列表
+    /// 切换服务商：读出它自己的 Key、模型和模型列表
+    private func loadProvider() {
+        apiKey = KeychainStore.get(provider.keyAccount) ?? ""
+        platformModels = provider.savedModelList
+        model = provider.savedModel
+        checkResult = nil
+        modelsError = nil
+    }
+
     private func fetchModels() async {
         fetchingModels = true
         modelsError = nil
         defer { fetchingModels = false }
         do {
-            let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-            platformModels = try await KimiClient.listModels(apiKey: key, region: selectedRegion)
-            UserDefaults.standard.set(platformModels, forKey: FoodAIAnalyzer.modelListKey)
+            platformModels = try await AIClient.listModels(provider: provider, apiKey: trimmedKey, region: selectedRegion, customBase: customBase)
+            UserDefaults.standard.set(platformModels, forKey: provider.modelListKey)
+            if platformModels.isEmpty { modelsError = "平台没有返回可用模型，可以使用备选列表。" }
+            else if !platformModels.contains(model), !provider.allowsManualModel {
+                model = platformModels.contains(provider.defaultModel) ? provider.defaultModel : platformModels[0]
+            }
         } catch {
-            modelsError = error.localizedDescription
+            modelsError = "获取失败：\(error.localizedDescription)" + (provider.presetModels.isEmpty ? "" : "（可以使用备选列表）")
         }
     }
 
-    /// 验证 Key：自动判断属于国际版还是中国版，验证通过就保存
+    /// 验证 Key：Kimi 自动判断平台；其他服务商先请求模型列表，不支持列表时发一个最小的请求
     private func verify() async {
-        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let key = trimmedKey
         checking = true
         defer { checking = false }
-        if let r = await FoodAIAnalyzer.detectRegion(apiKey: key) {
-            region = r.rawValue
-            KeychainStore.set(key, for: FoodAIAnalyzer.apiKeyAccount)
-            checkResult = "Key 有效（\(r.title)），已保存。"
-            platformModels = UserDefaults.standard.stringArray(forKey: FoodAIAnalyzer.modelListKey) ?? []
-        } else {
-            checkResult = "验证没有通过，请检查 Key 和网络。"
+        if provider == .kimi {
+            if let r = await FoodAIAnalyzer.detectRegion(apiKey: key) {
+                region = r.rawValue
+                KeychainStore.set(key, for: provider.keyAccount)
+                checkResult = "Key 有效（\(r.title)），已保存。"
+                platformModels = provider.savedModelList
+            } else {
+                checkResult = "验证没有通过，请检查 Key 和网络。"
+            }
+            return
+        }
+        do {
+            let models = try await AIClient.listModels(provider: provider, apiKey: key, customBase: customBase)
+            KeychainStore.set(key, for: provider.keyAccount)
+            platformModels = models
+            UserDefaults.standard.set(models, forKey: provider.modelListKey)
+            checkResult = "Key 有效，已保存；平台可用模型 \(models.count) 个。"
+        } catch FoodAIError.http(let code, let msg) where code == 401 || code == 403 {
+            checkResult = "Key 无效（HTTP \(code)）：\(msg)"
+        } catch {
+            // 部分平台没有模型列表接口：用当前模型发一个最小请求
+            KeychainStore.set(key, for: provider.keyAccount)
+            do {
+                _ = try await AIClient.completeJSON(system: "只输出 JSON。", user: "回复 {\"ok\": true}", feature: "验证")
+                checkResult = "Key 和模型 \(model) 可用，已保存。"
+            } catch {
+                checkResult = "验证没有通过：\(error.localizedDescription)"
+            }
         }
     }
 }
 
-/// 最近的 Kimi 调用明细
+/// 最近的大模型调用明细
 struct KimiUsageListView: View {
     @State private var records = KimiUsage.records
 
@@ -392,7 +460,7 @@ struct KimiUsageListView: View {
                         Spacer()
                         Text(r.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
                     }
-                    Text("\(r.model)\(r.effort.map { " · 思考 \($0)" } ?? "") · \(String(format: "%.1f", r.seconds)) 秒")
+                    Text("\(r.providerName) · \(r.model)\(r.effort.map { " · 思考 \($0)" } ?? "") · \(String(format: "%.1f", r.seconds)) 秒")
                         .font(.caption).foregroundStyle(.secondary)
                     Text("输入 \(r.promptTokens) · 输出 \(r.completionTokens)（思考 \(r.reasoningTokens)）· 合计 \(r.totalTokens)")
                         .font(.caption.monospacedDigit())

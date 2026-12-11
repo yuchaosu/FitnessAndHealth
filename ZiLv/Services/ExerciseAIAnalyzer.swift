@@ -1,6 +1,6 @@
 import Foundation
 
-/// 用 Kimi 分析一个动作（新动作或已有动作）的分类、目标肌群和要点；结果只填入编辑表单，由用户确认后保存
+/// 用大模型分析一个动作（新动作或已有动作）的分类、目标肌群和要点；结果只填入编辑表单，由用户确认后保存
 enum ExerciseAIAnalyzer {
     struct Result: Equatable {
         var bodyPart: BodyPart
@@ -53,7 +53,7 @@ enum ExerciseAIAnalyzer {
     }
 
     static func analyze(name: String, existing: String?) async throws -> Result {
-        let text = try await KimiClient.completeJSON(system: systemPrompt, user: userMessage(name: name, existing: existing),
+        let text = try await AIClient.completeJSON(system: systemPrompt, user: userMessage(name: name, existing: existing),
                                                      feature: "动作分析")
         return try parse(text)
     }

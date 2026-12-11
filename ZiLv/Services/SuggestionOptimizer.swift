@@ -1,6 +1,6 @@
 import Foundation
 
-/// 可选：让 Kimi 在规则建议的基础上改写得更具体。只发送该时段的统计数据和规则结论，不发送照片和逐条记录。
+/// 可选：让大模型在规则建议的基础上改写得更具体。只发送该时段的统计数据和规则结论，不发送照片和逐条记录。
 enum SuggestionOptimizer {
     static let enabledKey = "ai_optimize_suggestions"
 
@@ -34,7 +34,7 @@ enum SuggestionOptimizer {
     static func optimize(context: String, topic: Topic) async throws -> [String] {
         let cacheKey = topic.rawValue + context
         if let hit = cache[cacheKey] { return hit }
-        let text = try await KimiClient.completeJSON(system: systemPrompt + "\n" + topic.scope, user: context,
+        let text = try await AIClient.completeJSON(system: systemPrompt + "\n" + topic.scope, user: context,
                                                      feature: topic == .diet ? "饮食建议优化" : "训练建议优化")
         guard let r = try? JSONDecoder().decode(Result.self, from: Data(text.utf8)), !r.suggestions.isEmpty else {
             throw FoodAIError.decoding("没有得到建议列表")

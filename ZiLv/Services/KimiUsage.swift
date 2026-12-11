@@ -1,6 +1,6 @@
 import Foundation
 
-/// 一次 Kimi 调用的用量（来自响应里的 usage 字段）
+/// 一次大模型调用的用量（来自响应里的 usage 字段）
 struct KimiUsageRecord: Codable, Identifiable, Hashable {
     var id = UUID()
     var date: Date
@@ -13,19 +13,27 @@ struct KimiUsageRecord: Codable, Identifiable, Hashable {
     /// 输出中用于思考的部分（包含在 completionTokens 里）
     var reasoningTokens: Int
     var seconds: Double
+    /// 服务商（旧记录没有，视为 Kimi）
+    var provider: String? = nil
 
     var totalTokens: Int { promptTokens + completionTokens }
 
-    /// 解析 OpenAI 兼容的 usage：prompt_tokens、completion_tokens、completion_tokens_details.reasoning_tokens
-    static func parse(_ data: Data, feature: String, model: String, effort: String?, seconds: Double) -> KimiUsageRecord? {
+    /// 解析 usage：OpenAI 兼容格式（prompt_tokens、completion_tokens、completion_tokens_details.reasoning_tokens）
+    /// 或 Claude 格式（input_tokens、output_tokens）
+    static func parse(_ data: Data, feature: String, model: String, effort: String?, seconds: Double,
+                      provider: AIProvider = .kimi) -> KimiUsageRecord? {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let u = json["usage"] as? [String: Any] else { return nil }
         func int(_ v: Any?) -> Int { (v as? Int) ?? (v as? NSNumber)?.intValue ?? 0 }
         let reasoning = int((u["completion_tokens_details"] as? [String: Any])?["reasoning_tokens"])
+        let prompt = u["prompt_tokens"] != nil ? int(u["prompt_tokens"]) : int(u["input_tokens"])
+        let completion = u["completion_tokens"] != nil ? int(u["completion_tokens"]) : int(u["output_tokens"])
         return KimiUsageRecord(date: .now, feature: feature, model: (json["model"] as? String) ?? model, effort: effort,
-                               promptTokens: int(u["prompt_tokens"]), completionTokens: int(u["completion_tokens"]),
-                               reasoningTokens: reasoning, seconds: seconds)
+                               promptTokens: prompt, completionTokens: completion,
+                               reasoningTokens: reasoning, seconds: seconds, provider: provider.rawValue)
     }
+
+    var providerName: String { AIProvider(rawValue: provider ?? "kimi")?.shortName ?? "Kimi" }
 }
 
 /// 用量记录：保存最近 200 次调用，按月汇总（只存在本机）

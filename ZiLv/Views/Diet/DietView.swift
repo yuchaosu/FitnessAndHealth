@@ -105,7 +105,7 @@ struct DietView: View {
         Button { meal = m; mode = .recipe } label: { Label("自制菜谱", systemImage: "frying.pan") }
         Button { meal = m; mode = .label } label: { Label("成品（拍营养成分表）", systemImage: "doc.text.viewfinder") }
         Button { meal = m; mode = .restaurant } label: { Label("快餐店（官方数据）", systemImage: "takeoutbag.and.cup.and.straw") }
-        if FoodAIAnalyzer.isConfigured {
+        if FoodAIAnalyzer.canRecognizePhotos {
             Button { meal = m; mode = .photo } label: { Label("拍照识别（AI）", systemImage: "camera") }
         }
         Button { meal = m; mode = .manual } label: { Label("手动输入", systemImage: "square.and.pencil") }

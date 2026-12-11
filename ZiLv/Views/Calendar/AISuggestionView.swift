@@ -14,7 +14,7 @@ struct AISuggestionView: View {
         if enabled && FoodAIAnalyzer.isConfigured {
             VStack(alignment: .leading, spacing: 8) {
                 if let items {
-                    Label("Kimi 优化建议", systemImage: "sparkles").font(.subheadline.bold()).foregroundStyle(.purple)
+                    Label("\(AIProvider.current.shortName) 优化建议", systemImage: "sparkles").font(.subheadline.bold()).foregroundStyle(.purple)
                     ForEach(items, id: \.self) { s in
                         HStack(alignment: .top, spacing: 6) {
                             Text("•")
@@ -27,7 +27,7 @@ struct AISuggestionView: View {
                         Task { await run() }
                     } label: {
                         HStack {
-                            Label("用 Kimi 优化建议", systemImage: "sparkles")
+                            Label("用\(AIProvider.current.shortName)优化建议", systemImage: "sparkles")
                             if loading { Spacer(); ProgressView() }
                         }
                     }

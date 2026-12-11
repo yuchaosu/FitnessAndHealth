@@ -12,9 +12,10 @@ enum KimiSelfTest {
     static func runIfRequested() async {
         guard UserDefaults.standard.bool(forKey: "kimiSelfTest") else { return }
         func say(_ s: String) { log.notice("\(s, privacy: .public)") }
-        guard let key = KeychainStore.get(FoodAIAnalyzer.apiKeyAccount), !key.isEmpty else {
+        guard let key = KeychainStore.get(FoodAIAnalyzer.kimiKeyAccount), !key.isEmpty else {
             say("没有找到 Key（钥匙串为空）"); return
         }
+        UserDefaults.standard.set(AIProvider.kimi.rawValue, forKey: AIProvider.defaultsKey)
         say("开始自检，Key 长度 \(key.count)")
 
         // 1. 平台与模型列表

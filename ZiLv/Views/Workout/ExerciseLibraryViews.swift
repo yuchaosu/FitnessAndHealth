@@ -215,7 +215,7 @@ struct CustomExerciseFormView: View {
                         Task { await analyze() }
                     } label: {
                         HStack {
-                            Label(existing == nil && prefill == nil ? "用 Kimi 分析这个动作" : "用 Kimi 更新要点", systemImage: "sparkles")
+                            Label(existing == nil && prefill == nil ? "用\(AIProvider.current.shortName)分析这个动作" : "用\(AIProvider.current.shortName)更新要点", systemImage: "sparkles")
                             if analyzing { Spacer(); ProgressView() }
                         }
                     }
@@ -223,7 +223,7 @@ struct CustomExerciseFormView: View {
                     if let aiMessage {
                         Text(aiMessage).font(.footnote).foregroundStyle(.secondary)
                     } else if !FoodAIAnalyzer.isConfigured {
-                        Text("在「我的 → AI 设置」填写 Kimi Key 后可用。").font(.footnote).foregroundStyle(.secondary)
+                        Text("在「我的 → AI 设置」选择大模型并填写 Key 后可用。").font(.footnote).foregroundStyle(.secondary)
                     }
                 } footer: {
                     Text("先填动作名称。分析结果会填进下面的表单，检查后再保存。")
@@ -306,7 +306,7 @@ struct CustomExerciseFormView: View {
             if !r.muscles.isEmpty { muscles = r.muscles }
             if !r.steps.isEmpty { steps = (r.summary.isEmpty ? "" : r.summary + "\n") + Self.numbered(r.steps) }
             if !r.cautions.isEmpty || !r.mistakes.isEmpty { cautions = Self.bulleted(r.cautions, mistakes: r.mistakes) }
-            aiMessage = "已用 Kimi 分析，请检查下面的内容后保存。"
+            aiMessage = "已用\(AIProvider.current.shortName)分析，请检查下面的内容后保存。"
         } catch {
             aiMessage = "分析失败：\(error.localizedDescription)"
         }

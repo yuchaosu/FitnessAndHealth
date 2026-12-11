@@ -38,7 +38,7 @@ final class KimiAPITests: XCTestCase {
         let img = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 20)).image { c in
             UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 20, height: 20))
         }
-        var a = FoodAIAnalyzer(apiKey: "sk-test", model: FoodAIAnalyzer.defaultModel, region: .global)
+        var a = FoodAIAnalyzer(apiKey: "sk-test", model: FoodAIAnalyzer.defaultModel, region: .global, provider: .kimi)
         var req = try a.makeRequest(image: img, hint: "少油", apiKey: "sk-test")
         XCTAssertEqual(req.url?.absoluteString, "https://api.moonshot.ai/v1/chat/completions")
         XCTAssertEqual(req.value(forHTTPHeaderField: "Authorization"), "Bearer sk-test")
@@ -66,7 +66,7 @@ final class KimiSettingsTests: XCTestCase {
     }
 
     func testEffortOnlyForK3() throws {
-        var a = FoodAIAnalyzer(apiKey: "sk-test", model: "kimi-k3.1-pro", region: .global)
+        var a = FoodAIAnalyzer(apiKey: "sk-test", model: "kimi-k3.1-pro", region: .global, provider: .kimi)
         a.effort = .max
         XCTAssertEqual(try body(a)["reasoning_effort"] as? String, "max")
         a.model = "kimi-k3"
@@ -81,7 +81,7 @@ final class KimiSettingsTests: XCTestCase {
     func testJSONContentShared() throws {
         let obj: [String: Any] = ["choices": [["finish_reason": "stop",
                                                "message": ["content": "```json\n{\"suggestions\":[\"多吃蔬菜\"]}\n```"]]]]
-        let text = try KimiClient.jsonContent(data: JSONSerialization.data(withJSONObject: obj), status: 200)
+        let text = try AIClient.jsonContent(data: JSONSerialization.data(withJSONObject: obj), status: 200)
         XCTAssertEqual(text, #"{"suggestions":["多吃蔬菜"]}"#)
     }
 
@@ -115,8 +115,8 @@ final class KimiSettingsTests: XCTestCase {
 final class KimiModelListTests: XCTestCase {
     func testParseModels() throws {
         let json = #"{"object":"list","data":[{"id":"kimi-k3.1-pro","object":"model"},{"id":"kimi-k3","object":"model"}]}"#
-        XCTAssertEqual(try KimiClient.parseModels(data: Data(json.utf8), status: 200), ["kimi-k3", "kimi-k3.1-pro"])
-        XCTAssertThrowsError(try KimiClient.parseModels(data: Data(#"{"error":{"message":"bad key"}}"#.utf8), status: 401))
+        XCTAssertEqual(try AIClient.parseModels(data: Data(json.utf8), status: 200), ["kimi-k3", "kimi-k3.1-pro"])
+        XCTAssertThrowsError(try AIClient.parseModels(data: Data(#"{"error":{"message":"bad key"}}"#.utf8), status: 401))
     }
 }
 
@@ -154,5 +154,103 @@ final class ExerciseAIAnalyzerTests: XCTestCase {
         XCTAssertTrue(p.contains("quads=大腿前侧"))
         XCTAssertTrue(p.contains("barbell=杠铃"))
         XCTAssertTrue(ExerciseAIAnalyzer.userMessage(name: "保加利亚分腿蹲", existing: nil).contains("保加利亚分腿蹲"))
+    }
+}
+
+/// 多服务商：请求格式、响应解析、用量
+final class AIProviderTests: XCTestCase {
+    private let img = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { _ in }
+
+    private func request(_ p: AIProvider, model: String? = nil, base: String? = nil) throws -> (URLRequest, [String: Any]) {
+        let a = FoodAIAnalyzer(apiKey: "k", model: model ?? p.defaultModel, region: .china, provider: p, customBaseURL: base)
+        let r = try a.makeRequest(image: img, hint: "少油", apiKey: "k")
+        return (r, try XCTUnwrap(JSONSerialization.jsonObject(with: r.httpBody!) as? [String: Any]))
+    }
+
+    func testEndpointsAndAuth() throws {
+        let expected: [AIProvider: String] = [
+            .kimi: "https://api.moonshot.cn/v1/chat/completions",
+            .qwen: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+            .deepseek: "https://api.deepseek.com/v1/chat/completions",
+            .zhipu: "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+            .doubao: "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+            .openai: "https://api.openai.com/v1/chat/completions",
+            .claude: "https://api.anthropic.com/v1/messages"]
+        for (p, url) in expected {
+            let (r, body) = try request(p)
+            XCTAssertEqual(r.url?.absoluteString, url, "\(p)")
+            XCTAssertEqual(body["model"] as? String, p.defaultModel)
+            if p == .claude {
+                XCTAssertEqual(r.value(forHTTPHeaderField: "x-api-key"), "k")
+                XCTAssertEqual(r.value(forHTTPHeaderField: "anthropic-version"), AIClient.anthropicVersion)
+                XCTAssertNil(r.value(forHTTPHeaderField: "Authorization"))
+            } else {
+                XCTAssertEqual(r.value(forHTTPHeaderField: "Authorization"), "Bearer k", "\(p)")
+            }
+        }
+    }
+
+    func testClaudeBodyShape() throws {
+        let (_, body) = try request(.claude)
+        XCTAssertNotNil(body["system"] as? String)
+        XCTAssertNotNil(body["max_tokens"] as? Int)
+        let msgs = try XCTUnwrap(body["messages"] as? [[String: Any]])
+        XCTAssertEqual(msgs.count, 1, "system 不能放在 messages 里")
+        let content = try XCTUnwrap(msgs[0]["content"] as? [[String: Any]])
+        XCTAssertEqual(content[0]["type"] as? String, "image")
+        let src = try XCTUnwrap(content[0]["source"] as? [String: Any])
+        XCTAssertEqual(src["type"] as? String, "base64")
+        XCTAssertEqual(src["media_type"] as? String, "image/jpeg")
+        XCTAssertTrue((content[1]["text"] as? String ?? "").contains("少油"))
+        XCTAssertNil(body["response_format"])
+        XCTAssertNil(body["reasoning_effort"])
+    }
+
+    func testOpenAICompatibleOptions() throws {
+        XCTAssertNotNil(try request(.openai).1["max_completion_tokens"])
+        XCTAssertNil(try request(.openai).1["max_tokens"])
+        XCTAssertNotNil(try request(.deepseek).1["response_format"])
+        XCTAssertNil(try request(.zhipu).1["response_format"], "未确认支持 JSON 模式的不发送")
+        XCTAssertNil(try request(.qwen).1["reasoning_effort"], "思考强度只发给 Kimi K3")
+        XCTAssertNil(try request(.custom, model: "kimi-k3", base: "https://x.com/v1").1["reasoning_effort"])
+    }
+
+    func testCustomBaseURL() throws {
+        XCTAssertEqual(AIProvider.normalize(" https://a.com/v1/ "), "https://a.com/v1")
+        XCTAssertEqual(AIProvider.normalize("https://a.com/v1/chat/completions"), "https://a.com/v1")
+        XCTAssertEqual(try request(.custom, model: "m", base: "http://192.168.1.5:11434/v1/").0.url?.absoluteString,
+                       "http://192.168.1.5:11434/v1/chat/completions")
+        XCTAssertThrowsError(try request(.custom, model: "m", base: "  "))
+    }
+
+    func testClaudeResponseParsing() throws {
+        let ok = #"{"content":[{"type":"thinking","thinking":"…"},{"type":"text","text":"结果：{\"dish_name\":\"面\",\"confidence\":\"high\",\"notes\":\"\",\"ingredients\":[]}"}],"stop_reason":"end_turn","usage":{"input_tokens":1200,"output_tokens":80}}"#
+        let r = try FoodAIAnalyzer.parse(data: Data(ok.utf8), status: 200, format: .anthropic)
+        XCTAssertEqual(r.dishName, "面")
+        let refusal = #"{"content":[],"stop_reason":"refusal"}"#
+        XCTAssertThrowsError(try FoodAIAnalyzer.parse(data: Data(refusal.utf8), status: 200, format: .anthropic)) {
+            guard case FoodAIError.refused = $0 else { return XCTFail("\($0)") }
+        }
+        let err = #"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#
+        XCTAssertThrowsError(try FoodAIAnalyzer.parse(data: Data(err.utf8), status: 401, format: .anthropic)) {
+            guard case FoodAIError.http(401, let m) = $0 else { return XCTFail("\($0)") }
+            XCTAssertEqual(m, "invalid x-api-key")
+        }
+        let u = try XCTUnwrap(KimiUsageRecord.parse(Data(ok.utf8), feature: "t", model: "claude-opus-5-5", effort: nil, seconds: 1, provider: .claude))
+        XCTAssertEqual(u.promptTokens, 1200)
+        XCTAssertEqual(u.completionTokens, 80)
+        XCTAssertEqual(u.providerName, "Claude")
+    }
+
+    func testModelListFiltersUnusable() throws {
+        let json = #"{"data":[{"id":"gpt-4o"},{"id":"text-embedding-3-large"},{"id":"tts-1"},{"id":"whisper-1"},{"id":"gpt-4o-mini"}]}"#
+        XCTAssertEqual(try AIClient.parseModels(data: Data(json.utf8), status: 200), ["gpt-4o", "gpt-4o-mini"])
+    }
+
+    func testVisionAvailability() {
+        XCTAssertFalse(AIProvider.deepseek.supportsVision)
+        for p in AIProvider.allCases where p != .deepseek && p != .custom { XCTAssertTrue(p.supportsVision, "\(p)") }
+        XCTAssertEqual(Set(AIProvider.allCases.map(\.keyAccount)).count, AIProvider.allCases.count, "每家 Key 分开保存")
+        XCTAssertEqual(AIProvider.kimi.keyAccount, "kimi_api_key", "沿用原来的 Kimi Key")
     }
 }

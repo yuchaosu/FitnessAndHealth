@@ -49,7 +49,7 @@ struct PhotoFoodView: View {
                         .disabled(loading)
                     }
                 } footer: {
-                    Text("照片会发送给 Kimi 识别；结果拆成食材，并尽量对应到本地食物库。把餐具一起拍进去，估算更准。")
+                    Text("照片会发送给\(AIProvider.current.shortName)识别；结果拆成食材，并尽量对应到本地食物库。把餐具一起拍进去，估算更准。")
                 }
 
                 if recognized {
