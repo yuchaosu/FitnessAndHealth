@@ -131,6 +131,17 @@ final class CalculationTests: XCTestCase {
         XCTAssertFalse(us.contains { $0.contains("蛋白质") })
     }
 
+    func testBundledRestaurantMenus() throws {
+        let five = try XCTUnwrap(RestaurantMenus.all.first { $0.id == "fiveguys" }, "Five Guys 数据未打包")
+        XCTAssertGreaterThan(five.items.count, 50)
+        XCTAssertEqual(Set(five.items.map(\.name)).count, five.items.count, "菜品重名")
+        for item in five.items {
+            XCTAssertGreaterThanOrEqual(item.calories, 0, item.name)
+            let ing = item.ingredient(restaurant: five, servings: 2)
+            XCTAssertEqual(ing.nutrition.calories, item.calories * 2, accuracy: 0.5, item.name)
+        }
+    }
+
     func testOpenFoodFactsParsing() throws {
         let json = #"{"status":1,"product":{"product_name":"Oat Milk","brands":"Oatly, X","serving_quantity":250,"nutriments":{"energy-kcal_100g":46,"proteins_100g":1,"carbohydrates_100g":6.6,"fat_100g":1.5,"sugars_100g":4,"sodium_100g":0.04}}}"#
         let r = try OpenFoodFacts.parse(Data(json.utf8), barcode: "123")

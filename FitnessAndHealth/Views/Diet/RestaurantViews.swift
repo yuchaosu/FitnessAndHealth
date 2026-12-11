@@ -1,0 +1,156 @@
+import SwiftUI
+import SwiftData
+
+/// 快餐店：按官方营养数据点选记录
+struct RestaurantListView: View {
+    @State var meal: MealType
+    let date: Date
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if RestaurantMenus.all.isEmpty {
+                    ContentUnavailableView("暂无餐厅数据", systemImage: "takeoutbag.and.cup.and.straw")
+                }
+                ForEach(RestaurantMenus.all) { r in
+                    NavigationLink {
+                        RestaurantMenuView(restaurant: r, meal: meal, date: date) { dismiss() }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(r.name)  \(r.nameZh)").font(.headline)
+                            Text("\(r.items.count) 个菜品 · 官方数据 \(r.retrieved)").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("快餐店")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
+        }
+    }
+}
+
+struct RestaurantMenuView: View {
+    let restaurant: RestaurantMenu
+    @State var meal: MealType
+    let date: Date
+    var onDone: () -> Void
+    @State private var query = ""
+    @State private var category: String?
+    @State private var selected: RestaurantItem?
+
+    var body: some View {
+        let items = RestaurantMenus.search(query, in: restaurant).filter { category == nil || $0.category == category }
+        List {
+            Section {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        chip("全部", category == nil) { category = nil }
+                        ForEach(restaurant.categories, id: \.self) { c in chip(c, category == c) { category = c } }
+                    }
+                }
+                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+            }
+            ForEach(groupedCategories(items), id: \.self) { c in
+                Section(c) {
+                    ForEach(items.filter { $0.category == c }) { item in
+                        Button { selected = item } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.displayName).foregroundStyle(.primary)
+                                    Text(macroLine(item)).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text("\(Int(item.calories)) 千卡").font(.subheadline.monospacedDigit()).foregroundStyle(.primary)
+                            }
+                        }
+                    }
+                }
+            }
+            Section {
+                Text("数据来源：\(restaurant.source)（\(restaurant.retrieved) 获取）").font(.caption2)
+                if let note = restaurant.note { Text(note).font(.caption2) }
+                Text("以官方数据为准；菜单和配方可能变化，定制（去酱、加料）会影响热量。").font(.caption2)
+            }
+            .foregroundStyle(.secondary)
+        }
+        .searchable(text: $query, prompt: "Big Mac、Chicken Sandwich…")
+        .navigationTitle(restaurant.name)
+        .sheet(item: $selected) { item in
+            RestaurantItemSheet(restaurant: restaurant, item: item, meal: meal, date: date) { onDone() }
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    private func groupedCategories(_ items: [RestaurantItem]) -> [String] {
+        restaurant.categories.filter { c in items.contains { $0.category == c } }
+    }
+
+    private func macroLine(_ i: RestaurantItem) -> String {
+        var parts: [String] = []
+        if let p = i.protein { parts.append("蛋白 \(p.cleanString)g") }
+        if let c = i.carbs { parts.append("碳水 \(c.cleanString)g") }
+        if let f = i.fat { parts.append("脂肪 \(f.cleanString)g") }
+        if let na = i.sodium { parts.append("钠 \(Int(na))mg") }
+        if let s = i.serving { parts.append(s) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func chip(_ title: String, _ on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.subheadline)
+                .padding(.horizontal, 12).padding(.vertical, 5)
+                .background(on ? Color.mint1 : Color(.tertiarySystemFill), in: Capsule())
+                .foregroundStyle(on ? .white : .primary)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct RestaurantItemSheet: View {
+    let restaurant: RestaurantMenu
+    let item: RestaurantItem
+    @State var meal: MealType
+    let date: Date
+    var onDone: () -> Void
+    @Environment(\.modelContext) private var context
+    @Environment(HealthKitManager.self) private var health
+    @Environment(\.dismiss) private var dismiss
+    @State private var servings: Double = 1
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("餐次", selection: $meal) {
+                        ForEach(MealType.allCases) { Text($0.title).tag($0) }
+                    }
+                    Stepper("\(servings.cleanString) 份" + (item.serving.map { "（每份 \($0)）" } ?? ""),
+                            value: $servings, in: 0.5...10, step: 0.5)
+                    LabeledContent("热量", value: "\(Int(item.calories * servings)) 千卡")
+                    NutritionLine(n: item.nutrition.scaled(servings))
+                }
+                Section("营养分析") {
+                    LabelAnalysisView(per100: item.per100, extras: item.extras,
+                                      servingGrams: item.gramsPerServing, unit: "份")
+                }
+            }
+            .navigationTitle(item.displayName)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("记录") {
+                        let ing = item.ingredient(restaurant: restaurant, servings: servings)
+                        let entry = FoodEntry(date: date, meal: meal, name: ing.name, ingredients: [ing], source: .database,
+                                              note: "官方数据：\(restaurant.source)")
+                        RecordStore.addFood(entry, context: context, health: health)
+                        dismiss()
+                        onDone()
+                    }
+                }
+            }
+        }
+    }
+}
