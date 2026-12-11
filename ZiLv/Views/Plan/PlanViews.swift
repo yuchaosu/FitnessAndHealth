@@ -192,6 +192,7 @@ struct PlanOverview: View {
 }
 
 struct PlanDayDetailView: View {
+    @Query(sort: \WorkoutSession.startedAt) private var sessions: [WorkoutSession]
     let plan: WorkoutPlan
     /// 进入时的这一天；编辑保存后从计划里取最新内容
     let initialDay: PlanDay
@@ -285,6 +286,21 @@ struct PlanDayDetailView: View {
             guard let ex = ExerciseLibrary.named(pe.name) else { return nil }
             if pe.sets > 0 {
                 let reps = Int(pe.reps.prefix { $0.isNumber }) ?? 0
+                if pe.scheme != .straight, ex.recordType == .weightReps {
+                    var se = SessionExercise(exercise: ex, sets: SchemePlanner.sets(for: ex, scheme: pe.scheme, reps: max(reps, 1),
+                                                                                     sets: pe.sets, sessions: sessions))
+                    se.restSeconds = pe.restSeconds
+                    se.scheme = pe.scheme
+                    return se
+                }
+                // 有上次记录：按上次实际做的组（组数、热身 / 递减等类型、重量、次数），可以直接改
+                if let last = SessionStore.history(of: ex.name, in: sessions).first?.exercise {
+                    var se = SessionExercise(exercise: ex, sets: last.doneSets.map { p in
+                        WorkoutSet(kind: p.kind, weight: p.weight, reps: p.reps, seconds: p.seconds, distanceKm: p.distanceKm)
+                    })
+                    se.restSeconds = pe.restSeconds
+                    return se
+                }
                 var se = SessionExercise(exercise: ex, sets: (0..<pe.sets).map { _ in WorkoutSet(reps: reps) })
                 se.restSeconds = pe.restSeconds
                 if ex.recordType == .time {
@@ -295,7 +311,15 @@ struct PlanDayDetailView: View {
             // 有氧/拉伸：一组，按计划时长
             return SessionExercise(exercise: ex, sets: [WorkoutSet(seconds: pe.durationMinutes * 60)])
         }
-        let s = WorkoutSession(title: day.title, exercises: exercises)
+        var list = exercises
+        if DeloadPlanner.isActive {
+            for i in list.indices where list[i].recordType == .weightReps || list[i].recordType == .reps {
+                let ex = ExerciseLibrary.named(list[i].name)
+                list[i].sets = DeloadPlanner.apply(list[i].sets,
+                                                        kgStep: ex.map { [.dumbbell, .kettlebell].contains($0.equipment) ? 1 : 2.5 } ?? 2.5)
+            }
+        }
+        let s = WorkoutSession(title: DeloadPlanner.isActive ? day.title + "（减量）" : day.title, exercises: list)
         context.insert(s)
         plan.completedDays.append(DayKey.string(from: date))
         session = s

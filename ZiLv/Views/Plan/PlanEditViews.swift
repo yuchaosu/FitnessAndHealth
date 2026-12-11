@@ -159,6 +159,13 @@ struct PlanExerciseEditView: View {
 
             if isStrength {
                 Section {
+                    Picker("训练方式", selection: $exercise.scheme) {
+                        ForEach(TrainingScheme.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                    }
+                } footer: {
+                    Text(exercise.scheme.detail + (exercise.scheme == .straight ? "" : "。开始训练时按历史成绩预测各组重量，可以再改。"))
+                }
+                Section {
                     Stepper("\(exercise.sets) 组", value: Binding(
                         get: { exercise.sets },
                         set: { exercise.sets = $0; exercise.recomputeStrengthMinutes() }), in: 1...10)

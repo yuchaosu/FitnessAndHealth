@@ -15,6 +15,9 @@ struct SessionView: View {
     @Query private var records: [WorkoutRecord]
     @State private var exercises: [SessionExercise] = []
     @State private var showPicker = false
+    @State private var replacing: UUID?
+    @State private var prMessage: String?
+    private struct ReplaceBox: Identifiable { let id: UUID }
     @State private var detailFor: Exercise?
     @State private var restEnd: Date?
     @State private var restTotal: Double = 90
@@ -32,9 +35,15 @@ struct SessionView: View {
                     if session.isActive { liveCard }
                     ForEach($exercises) { $ex in
                         ExerciseCard(exercise: $ex, sessionUID: session.uid, sessions: sessions,
-                                     onSetDone: { startRest(ex.restSeconds) },
+                                     onSetDone: { setDone(ex.id) },
                                      onDetail: { detailFor = ExerciseLibrary.named(ex.name) },
-                                     onDelete: { exercises.removeAll { $0.id == ex.id } })
+                                     onDelete: { exercises.removeAll { $0.id == ex.id } },
+                                     onMove: { delta in move(ex.id, by: delta) },
+                                     onReplace: { replacing = ex.id },
+                                     onScheme: { applyScheme(ex.id, $0) },
+                                     advice: session.isActive
+                                        ? ProgressionAdvisor.advice(for: ex.name, goal: profile.goal, sessions: sessions, excluding: session.uid)
+                                        : nil)
                     }
                     Button { showPicker = true } label: {
                         Label("添加动作", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 6)
@@ -51,6 +60,16 @@ struct SessionView: View {
             .background(Color(.systemGroupedBackground))
             .scrollDismissesKeyboard(.interactively)
             .overlay(alignment: .bottom) { if let restEnd { RestTimerBar(end: $restEnd, total: $restTotal, endDate: restEnd) } }
+            .overlay(alignment: .top) {
+                if let prMessage {
+                    Text(prMessage).font(.subheadline.bold()).foregroundStyle(.white)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(Color.orange.gradient, in: Capsule())
+                        .padding(.top, 6)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .animation(.spring, value: prMessage)
             .navigationTitle(session.isActive ? "训练中" : "编辑训练")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -66,8 +85,15 @@ struct SessionView: View {
                 NavigationStack {
                     ExerciseLibraryView(profile: profile, onPick: { e in
                         exercises.append(SessionExercise(exercise: e))
+                        prefillFromHistory()
                         showPicker = false
                     })
+                }
+            }
+            .sheet(item: Binding(get: { replacing.map { ReplaceBox(id: $0) } }, set: { if $0 == nil { replacing = nil } })) { box in
+                NavigationStack {
+                    ExerciseLibraryView(profile: profile, onPick: { e in replace(box.id, with: e); prefillFromHistory(); replacing = nil })
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { replacing = nil } } }
                 }
             }
             .sheet(item: $detailFor) { e in NavigationStack { ExerciseDetailView(exercise: e, profile: profile) } }
@@ -78,16 +104,37 @@ struct SessionView: View {
             .confirmationDialog("放弃后这次训练不会保存", isPresented: $confirmDiscard, titleVisibility: .visible) {
                 Button("放弃训练", role: .destructive) {
                     if live.isRecording(session.uid) { live.discard() }
+                    PhoneSessionBridge.shared.ended(uid: session.uid)
+                    LiveActivityManager.end()
                     context.delete(session); dismiss()
                 }
             }
             .onAppear {
-                guard !loaded else { return }
-                loaded = true
-                exercises = session.exercises
+                if !loaded {
+                    loaded = true
+                    exercises = session.exercises
+                    if session.isActive { prefillFromHistory() }
+                }
+                // 手表上对这场训练的操作直接改这里的数据
+                if session.isActive {
+                    PhoneSessionBridge.shared.handler = { c in applyRemote(c) }
+                    publishToWatch(force: true)
+                }
             }
-            .onChange(of: exercises) { _, new in session.exercises = new }
-            .onChange(of: restEnd) { _, end in RestNotifier.schedule(at: end) }
+            .onDisappear {
+                PhoneSessionBridge.shared.handler = nil
+                PhoneSessionBridge.shared.restEnd = restEnd
+                PhoneSessionBridge.shared.restTotal = restTotal
+            }
+            .onChange(of: exercises) { _, new in session.exercises = new; publishToWatch() }
+            .onChange(of: restEnd) { _, end in RestNotifier.schedule(at: end); publishToWatch(force: true) }
+            .task(id: session.isActive) {
+                // 训练进行中每 5 秒刷新一次手表（用时、心率）
+                while session.isActive, !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(5))
+                    publishToWatch(force: true)
+                }
+            }
         }
     }
 
@@ -103,7 +150,7 @@ struct SessionView: View {
                     DatePicker("", selection: $session.startedAt).labelsHidden()
                 }
                 stat("\(exercises.reduce(0) { $0 + $1.doneSets.count })", "完成组数")
-                stat("\(Int(exercises.reduce(0) { $0 + $1.volume }))", "容量 kg")
+                stat("\(Int(WeightUnit.current.fromKg(exercises.reduce(0) { $0 + $1.volume })))", "容量 \(WeightUnit.current.symbol)")
             }
         }
     }
@@ -182,6 +229,103 @@ struct SessionView: View {
         return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) : String(format: "%02d:%02d", s / 60, s % 60)
     }
 
+    /// 完成一组后：超级组接着做下一个动作（不休息），一轮做完再休息
+    private func setDone(_ id: UUID) {
+        guard let i = exercises.firstIndex(where: { $0.id == id }) else { return }
+        // 破纪录提示
+        let prev = PersonalRecords.all(sessions.filter { $0.uid != session.uid }).first { $0.name == exercises[i].name }
+        if let last = exercises[i].sets.last(where: \.done), let msg = PersonalRecords.isRecord(last, previous: prev) {
+            prMessage = "🏆 \(exercises[i].name) \(msg)"
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            Task { try? await Task.sleep(for: .seconds(4)); prMessage = nil }
+        }
+        if exercises[i].scheme == .superset, i + 1 < exercises.count, exercises[i + 1].sets.contains(where: { !$0.done }) {
+            restEnd = nil
+            return
+        }
+        startRest(exercises[i].restSeconds)
+    }
+
+    /// 改训练方式：没做的组按新方式重新生成（重量按历史预测，之后可以改）
+    private func applyScheme(_ id: UUID, _ scheme: TrainingScheme) {
+        guard let i = exercises.firstIndex(where: { $0.id == id }), let ex = ExerciseLibrary.named(exercises[i].name) else { return }
+        exercises[i].scheme = scheme
+        guard ex.recordType == .weightReps else { return }
+        let done = exercises[i].sets.filter(\.done)
+        let pending = exercises[i].sets.filter { !$0.done && $0.kind == .working }
+        let reps = pending.first?.reps ?? done.last?.reps ?? 10
+        let n = max(1, exercises[i].sets.filter { $0.kind == .working }.count)
+        let base = pending.first.map(\.weight).flatMap { $0 > 0 && scheme == .straight ? $0 : nil }
+        let generated = SchemePlanner.sets(for: ex, scheme: scheme, reps: max(reps, 1), sets: n, base: base,
+                                           sessions: sessions, excluding: session.uid)
+        let doneWorking = done.filter { $0.kind == .working }.count
+        exercises[i].sets = done + generated.dropFirst(min(doneWorking, generated.count))
+    }
+
+    /// 还没做、也没填的组：直接填入上次同一组的重量和次数（之后可以随手改）
+    private func prefillFromHistory() {
+        for e in exercises.indices {
+            for i in exercises[e].sets.indices {
+                let s = exercises[e].sets[i]
+                guard !s.done, let p = SessionStore.previousSet(exercises[e].name, index: i, sessions: sessions, excluding: session.uid) else { continue }
+                switch exercises[e].recordType {
+                case .weightReps:
+                    // 重量还没填（计划只给了次数）：重量和次数都按上次
+                    guard s.weight == 0 else { continue }
+                    exercises[e].sets[i].weight = p.weight
+                    if p.reps > 0 { exercises[e].sets[i].reps = p.reps }
+                case .reps:
+                    if s.reps == 0 && p.reps > 0 { exercises[e].sets[i].reps = p.reps }
+                case .time:
+                    if p.seconds > 0 && s.seconds == 0 { exercises[e].sets[i].seconds = p.seconds }
+                case .distanceTime:
+                    if s.distanceKm == 0 { exercises[e].sets[i].distanceKm = p.distanceKm }
+                }
+            }
+        }
+    }
+
+    private func publishToWatch(force: Bool = false) {
+        guard session.isActive else { return }
+        LiveActivityManager.update(title: session.displayTitle,
+                                   state: LiveActivityManager.strengthState(exercises, startedAt: session.startedAt, restEnd: restEnd))
+        let recording = live.isRecording(session.uid)
+        PhoneSessionBridge.shared.publish(session: session, exercises: exercises, restEnd: restEnd, restTotal: restTotal,
+                                          heartRate: recording ? (live.heartRate ?? 0) : 0,
+                                          energy: recording ? live.activeEnergy : 0, force: force)
+    }
+
+    /// 执行手表发来的操作
+    private func applyRemote(_ c: WatchLiveCommand) {
+        if case .finish = c { finish(); return }
+        var end = restEnd, total = restTotal
+        PhoneSessionBridge.apply(c, to: &exercises, restEnd: &end, restTotal: &total)
+        restTotal = total
+        restEnd = end
+        publishToWatch(force: true)
+    }
+
+    private func move(_ id: UUID, by delta: Int) {
+        guard let i = exercises.firstIndex(where: { $0.id == id }) else { return }
+        let j = i + delta
+        guard exercises.indices.contains(j) else { return }
+        exercises.swapAt(i, j)
+    }
+
+    /// 替换：没做过的组换成新动作；已做过的组保留在原动作，新动作插在后面
+    private func replace(_ id: UUID, with e: Exercise) {
+        guard let i = exercises.firstIndex(where: { $0.id == id }) else { return }
+        let old = exercises[i]
+        let remaining = max(1, old.sets.filter { !$0.done }.count)
+        let new = SessionExercise(exercise: e, sets: (0..<remaining).map { _ in WorkoutSet() })
+        if old.sets.contains(where: \.done) {
+            exercises[i].sets = old.sets.filter(\.done)
+            exercises.insert(new, at: i + 1)
+        } else {
+            exercises[i] = new
+        }
+    }
+
     private func startRest(_ seconds: Int) {
         guard session.isActive, seconds > 0 else { return }
         restTotal = Double(seconds)
@@ -195,6 +339,8 @@ struct SessionView: View {
     private func finish() {
         hideKeyboard()
         session.exercises = exercises
+        PhoneSessionBridge.shared.ended(uid: session.uid)
+        LiveActivityManager.end()
         if session.isActive {
             guard !finishing else { return }
             finishing = true
@@ -214,6 +360,8 @@ struct SessionView: View {
                 }
                 summary = SessionStore.finish(session, profile: profile, sessions: sessions,
                                               context: context, health: health, measured: measured)
+                // 手表下次训练也带出这次的成绩
+                WatchSync.shared.pushPlan(context: context)
             }
         } else {
             SessionStore.refreshRecord(for: session, records: records, profile: profile, sessions: sessions)
@@ -238,7 +386,19 @@ struct ExerciseCard: View {
     var onSetDone: () -> Void
     var onDetail: () -> Void
     var onDelete: () -> Void
+    /// 调整顺序（-1 上移，+1 下移）
+    var onMove: ((Int) -> Void)? = nil
+    /// 替换动作（器械被占用时）
+    var onReplace: (() -> Void)? = nil
+    /// 改训练方式
+    var onScheme: ((TrainingScheme) -> Void)? = nil
+    /// 力量增长建议（只是建议，可以忽略）
+    var advice: ProgressionAdvice? = nil
+    @State private var adviceDismissed = false
     @Query(sort: \BarPathSession.date) private var barPaths: [BarPathSession]
+    @State private var bulkEditing = false
+    @State private var bulkWeight: Double = 0
+    @State private var bulkReps = 0
     @State private var analyzing = false
     @State private var viewing: BarPathSession?
 
@@ -259,13 +419,39 @@ struct ExerciseCard: View {
             HStack {
                 Button(action: onDetail) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(exercise.name).font(.headline).foregroundStyle(.primary)
+                        HStack(spacing: 6) {
+                            Text(exercise.name).font(.headline).foregroundStyle(.primary)
+                            if exercise.scheme != .straight {
+                                Label(exercise.scheme.title, systemImage: exercise.scheme.symbol)
+                                    .font(.caption2.bold()).foregroundStyle(Color.brand)
+                                    .padding(.horizontal, 6).padding(.vertical, 2)
+                                    .background(Color.brand.opacity(0.12), in: Capsule())
+                            }
+                        }
                         if let best = bestText { Text(best).font(.caption).foregroundStyle(.secondary) }
                     }
                 }
                 Spacer()
                 Menu {
                     Button { onDetail() } label: { Label("动作详情与历史", systemImage: "info.circle") }
+                    if let onMove {
+                        Button { onMove(-1) } label: { Label("上移", systemImage: "arrow.up") }
+                        Button { onMove(1) } label: { Label("下移", systemImage: "arrow.down") }
+                    }
+                    if let onReplace { Button(action: onReplace) { Label("替换动作", systemImage: "arrow.triangle.swap") } }
+                    if let onScheme, exercise.recordType == .weightReps || exercise.recordType == .reps {
+                        Menu("训练方式：\(exercise.scheme.title)") {
+                            ForEach(TrainingScheme.allCases) { sc in
+                                Button { onScheme(sc) } label: { Label(sc.title, systemImage: sc.symbol) }
+                            }
+                        }
+                    }
+                    if exercise.recordType == .weightReps || exercise.recordType == .reps {
+                        Button {
+                            let ref = exercise.sets.first { !$0.done } ?? exercise.sets.last ?? WorkoutSet()
+                            bulkWeight = ref.weight; bulkReps = ref.reps; bulkEditing = true
+                        } label: { Label("一键修改未完成的组", systemImage: "square.on.square") }
+                    }
                     if supportsBarPath {
                         Button { analyzing = true } label: { Label("分析杠铃轨迹", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
                     }
@@ -280,9 +466,11 @@ struct ExerciseCard: View {
                 }
             }
 
+            if let advice, !adviceDismissed { adviceBox(advice) }
+
             HStack {
                 Text("组").frame(width: 30)
-                Text("上次").frame(maxWidth: .infinity)
+                Spacer()
                 ForEach(columns, id: \.self) { Text($0).frame(width: 64) }
                 Image(systemName: "checkmark").frame(width: 34)
             }
@@ -302,7 +490,7 @@ struct ExerciseCard: View {
                     HStack {
                         ForEach(linkedPaths) { p in
                             Button { viewing = p } label: {
-                                Label("\(p.weightKg.cleanString)kg · \(p.repCount)次" + (p.meanVelocity > 0 ? String(format: " · %.2fm/s", p.meanVelocity) : ""),
+                                Label("\(p.weightKg.weightText) · \(p.repCount)次" + (p.meanVelocity > 0 ? String(format: " · %.2fm/s", p.meanVelocity) : ""),
                                       systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                                     .font(.caption)
                             }
@@ -328,6 +516,33 @@ struct ExerciseCard: View {
             .font(.subheadline)
             .buttonStyle(.borderless)
         }
+        .sheet(isPresented: $bulkEditing) {
+            NavigationStack {
+                Form {
+                    if exercise.recordType == .weightReps {
+                        NumberField(title: "重量", value: $bulkWeight.inWeightUnit(), unit: WeightUnit.current.symbol, fractionDigits: 1,
+                                    range: WeightUnit.current.range(kg: 0...500))
+                    }
+                    NumberField("次数", value: $bulkReps, unit: "次", range: 0...200)
+                    Text("应用到「\(exercise.name)」所有未完成的组（\(exercise.sets.filter { !$0.done }.count) 组）。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .navigationTitle("一键修改").navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("取消") { bulkEditing = false } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("应用") {
+                            for i in exercise.sets.indices where !exercise.sets[i].done {
+                                if exercise.recordType == .weightReps { exercise.sets[i].weight = bulkWeight }
+                                exercise.sets[i].reps = bulkReps
+                            }
+                            bulkEditing = false
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+        }
         .sheet(isPresented: $analyzing) {
             BarPathNewView(exerciseName: exercise.name, weightKg: currentWeight, workoutSessionUID: sessionUID)
         }
@@ -339,9 +554,34 @@ struct ExerciseCard: View {
         }
     }
 
+    private func adviceBox(_ a: ProgressionAdvice) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(a.title, systemImage: a.kind == .deload ? "arrow.down.right.circle" : a.kind == .keep ? "checkmark.seal" : "chart.line.uptrend.xyaxis")
+                .font(.subheadline.bold())
+                .foregroundStyle(a.kind == .deload ? Color.orange : Color.brand)
+            Text(a.reason).font(.caption).foregroundStyle(.secondary)
+            HStack {
+                if a.canApply {
+                    Button("采用") {
+                        ProgressionAdvisor.apply(a, to: &exercise.sets)
+                        adviceDismissed = true
+                    }
+                    .buttonStyle(.borderedProminent).tint(.brand)
+                }
+                Button(a.canApply ? "忽略" : "知道了") { adviceDismissed = true }.buttonStyle(.bordered)
+                Spacer()
+                Text("只是建议").font(.caption2).foregroundStyle(.tertiary)
+            }
+            .font(.subheadline)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+    }
+
     private var columns: [String] {
         switch exercise.recordType {
-        case .weightReps: return ["kg", "次"]
+        case .weightReps: return [WeightUnit.current.symbol, "次"]
         case .reps: return ["次"]
         case .time: return ["秒"]
         case .distanceTime: return ["km", "分钟"]
@@ -358,7 +598,7 @@ struct ExerciseCard: View {
     private var bestText: String? {
         guard exercise.recordType == .weightReps else { return nil }
         let best = SessionStore.best1RM(exercise.name, sessions: sessions, excluding: sessionUID)
-        return best > 0 ? "历史最佳 1RM ≈ \(best.cleanStringOne) kg" : nil
+        return best > 0 ? "历史最佳 1RM ≈ \(best.weightText)" : nil
     }
 }
 
@@ -379,14 +619,11 @@ struct SetRow: View {
             }
             .buttonStyle(.borderless)
 
-            Text(previous.map { $0.summary(recordType) } ?? "—")
-                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .onTapGesture { if let previous { fill(from: previous) } }
+            Spacer(minLength: 0)
 
             switch recordType {
             case .weightReps:
-                field($set.weight, placeholder: previous?.weight)
+                field($set.weight.inWeightUnit(), placeholder: previous.map { WeightUnit.current.fromKg($0.weight) })
                 intField($set.reps, placeholder: previous?.reps)
             case .reps:
                 intField($set.reps, placeholder: previous?.reps)
@@ -397,6 +634,19 @@ struct SetRow: View {
                 field(Binding(get: { set.seconds / 60 }, set: { set.seconds = $0 * 60 }), placeholder: previous.map { $0.seconds / 60 })
             }
 
+            if set.done && (recordType == .weightReps || recordType == .reps) {
+                Menu {
+                    Picker("余力", selection: $set.rir) {
+                        Text("不记").tag(Int?.none)
+                        ForEach(0..<5) { n in Text(n == 4 ? "还能 4 次以上" : "还能 \(n) 次").tag(Int?.some(n)) }
+                    }
+                } label: {
+                    Text(set.rir.map { "余\($0 == 4 ? "4+" : "\($0)")" } ?? "余?").font(.caption2.monospacedDigit())
+                        .foregroundStyle(set.rir == nil ? Color.secondary : Color.brand)
+                        .frame(width: 30)
+                }
+                .accessibilityLabel("余力：这组做完还能做几次")
+            }
             Button {
                 if !set.done, let previous, isEmpty { fill(from: previous) }
                 set.done.toggle()
@@ -523,7 +773,7 @@ struct FinishSummaryView: View {
             HStack {
                 item("\(Int(summary.minutes))", "分钟")
                 item("\(summary.sets)", "组")
-                item("\(Int(summary.volume))", "容量 kg")
+                item("\(Int(WeightUnit.current.fromKg(summary.volume)))", "容量 \(WeightUnit.current.symbol)")
                 item("\(Int(summary.calories))", "千卡")
             }
             Text("消耗来源：\(summary.source)" + (summary.averageHeartRate.map { " · 平均心率 \(Int($0))" } ?? ""))
@@ -563,9 +813,9 @@ struct ExerciseHistoryView: View {
                 let maxW = items.map(\.exercise.maxWeight).max() ?? 0
                 let maxVol = items.map(\.exercise.volume).max() ?? 0
                 Section("个人纪录") {
-                    LabeledContent("最大重量", value: "\(maxW.cleanString) kg")
-                    LabeledContent("估算 1RM（Epley）", value: "\(best1RM.cleanStringOne) kg")
-                    LabeledContent("单次最大容量", value: "\(Int(maxVol)) kg")
+                    LabeledContent("最大重量", value: maxW.weightText)
+                    LabeledContent("估算 1RM（Epley）", value: best1RM.weightText)
+                    LabeledContent("单次最大容量", value: "\(Int(WeightUnit.current.fromKg(maxVol))) \(WeightUnit.current.symbol)")
                     LabeledContent("训练次数", value: "\(items.count)")
                 }
                 Section("趋势") {
@@ -578,7 +828,7 @@ struct ExerciseHistoryView: View {
                         HStack {
                             Text(h.date.formatted(.dateTime.year().month().day().locale(.zhCN)))
                             Spacer()
-                            if recordType == .weightReps { Text("容量 \(Int(h.exercise.volume)) kg").foregroundStyle(.secondary) }
+                            if recordType == .weightReps { Text("容量 \(Int(WeightUnit.current.fromKg(h.exercise.volume))) \(WeightUnit.current.symbol)").foregroundStyle(.secondary) }
                         }
                         .font(.subheadline)
                         Text(h.exercise.doneSets.map { ($0.kind == .warmup ? "热 " : "") + $0.summary(recordType) }.joined(separator: "  "))
@@ -595,11 +845,11 @@ private struct HistoryChart: View {
     var body: some View {
         Chart {
             ForEach(items) { h in
-                LineMark(x: .value("日期", h.date), y: .value("1RM", h.exercise.best1RM))
+                LineMark(x: .value("日期", h.date), y: .value("1RM", WeightUnit.current.fromKg(h.exercise.best1RM)))
                     .foregroundStyle(by: .value("指标", "估算 1RM"))
-                PointMark(x: .value("日期", h.date), y: .value("1RM", h.exercise.best1RM))
+                PointMark(x: .value("日期", h.date), y: .value("1RM", WeightUnit.current.fromKg(h.exercise.best1RM)))
                     .foregroundStyle(by: .value("指标", "估算 1RM"))
-                LineMark(x: .value("日期", h.date), y: .value("最大重量", h.exercise.maxWeight))
+                LineMark(x: .value("日期", h.date), y: .value("最大重量", WeightUnit.current.fromKg(h.exercise.maxWeight)))
                     .foregroundStyle(by: .value("指标", "最大重量"))
             }
         }

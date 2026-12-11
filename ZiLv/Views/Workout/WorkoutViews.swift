@@ -23,6 +23,15 @@ struct WorkoutListView: View {
     var body: some View {
         NavigationStack {
             List {
+                if WatchSync.shared.liveFromWatch != nil {
+                    Section { WatchLiveBanner() }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                }
+                Section { DeloadBanner(sessions: sessions, goal: profile.goal) }
+                Section {
+                    NavigationLink { BodyPartStatsView(sessions: sessions) } label: {
+                        WeeklyVolumeCard(sessions: sessions, goal: profile.goal)
+                    }
+                }
                 Section {
                     if let active = activeSession {
                         Button { openSession = active } label: {
@@ -51,6 +60,9 @@ struct WorkoutListView: View {
                     }
                     NavigationLink { ExerciseLibraryView(profile: profile) } label: {
                         Label("动作库", systemImage: "books.vertical")
+                    }
+                    NavigationLink { PersonalRecordsView() } label: {
+                        Label("个人纪录", systemImage: "trophy")
                     }
                     NavigationLink { BodyPartStatsView(sessions: sessions) } label: {
                         Label("部位训练统计", systemImage: "chart.bar.xaxis")
@@ -162,7 +174,7 @@ struct WorkoutRow: View {
         var parts = ["\(Int(record.durationMinutes.rounded())) 分钟"]
         if record.distanceKm > 0 { parts.append(String(format: "%.2f km", record.distanceKm)) }
         if record.sets > 0 {
-            parts.append("\(record.sets)×\(record.reps)" + (record.weightKg > 0 ? " @\(record.weightKg.cleanString)kg" : ""))
+            parts.append("\(record.sets)×\(record.reps)" + (record.weightKg > 0 ? " @" + WeightUnit.current.text(record.weightKg, space: false) : ""))
         }
         parts.append(record.date.formatted(date: .omitted, time: .shortened))
         return parts.joined(separator: " · ")
@@ -246,8 +258,9 @@ struct WorkoutLogView: View {
                 if exercise.isStrength {
                     Stepper("组数：\(sets)", value: $sets, in: 1...20)
                     Stepper("每组次数：\(reps)", value: $reps, in: 1...100)
-                    Stepper(value: $weight, in: 0...300, step: 2.5) {
-                        LabeledContent("重量", value: weight > 0 ? "\(weight.cleanString) kg" : "自重")
+                    Stepper(value: $weight.inWeightUnit(), in: WeightUnit.current.range(kg: 0...300),
+                            step: WeightUnit.current.coarseStep(kgStep: 2.5)) {
+                        LabeledContent("重量", value: weight > 0 ? weight.weightText : "自重")
                     }
                     Stepper("组间休息：\(restSeconds) 秒", value: $restSeconds, in: 0...300, step: 15)
                 } else {

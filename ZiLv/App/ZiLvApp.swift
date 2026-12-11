@@ -10,7 +10,15 @@ struct ZiLvApp: App {
     // （显式创建容器，以便手表同步在后台收到训练时也能写入）
     private let container: ModelContainer = {
         let schema = Schema([UserProfile.self, FoodEntry.self, WorkoutRecord.self,
-                             WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self])
+                             WeightRecord.self, WorkoutPlan.self, CustomFood.self, Recipe.self, RecipeBatch.self, CustomExercise.self, WorkoutSession.self, BarPathSession.self, PeriodDay.self, BodyMeasurement.self])
+        // 上次在「备份与导出」里选择了恢复：打开数据库之前替换
+        BackupService.applyPendingRestoreIfNeeded()
+        #if DEBUG
+        // 界面测试：`-resetData YES` 每次从空数据开始（再配合 -seedDemo），避免测试之间互相影响
+        if UserDefaults.standard.bool(forKey: "resetData") {
+            for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: BackupService.defaultStore.path + suffix) }
+        }
+        #endif
         do { return try ModelContainer(for: schema) } catch { fatalError("无法打开数据库：\(error)") }
     }()
 
@@ -22,6 +30,10 @@ struct ZiLvApp: App {
                 .environment(\.locale, Locale(identifier: "zh_CN"))
                 .task {
                     WatchSync.shared.activate(container: container)
+                    PhoneSessionBridge.shared.container = container
+                    #if DEBUG
+                    if UserDefaults.standard.bool(forKey: "watchLiveDemo") { WatchSync.shared.injectLiveDemo() }
+                    #endif
                     #if DEBUG
                     await KimiSelfTest.runIfRequested()
                     #endif
@@ -30,7 +42,15 @@ struct ZiLvApp: App {
         .modelContainer(container)
         .onChange(of: scenePhase) { _, phase in
             // 回到前台时把最新计划和上次成绩推送到手表
-            if phase == .active { WatchSync.shared.pushPlan(context: container.mainContext) }
+            if phase == .active {
+                WatchSync.shared.pushPlan(context: container.mainContext)
+                // 预测会随时间和记录变化：每次回到前台重新排定经期提醒
+                Task {
+                    await CycleReminders.reschedule(container.mainContext)
+                    await ProteinPlan.reschedule(container.mainContext)
+                    WatchSync.shared.pushToday()
+                }
+            }
         }
     }
 }
@@ -60,6 +80,9 @@ struct MainTabView: View {
     @Environment(\.modelContext) private var context
     // 调试时可用启动参数 `-startTab N` 直接打开某个标签
     @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
+    /// 手表开始训练时自动打开实时页（每场只自动打开一次）
+    @State private var showWatchLive = false
+    @State private var autoOpenedLiveUID: String?
 
     var body: some View {
         TabView(selection: $tab) {
@@ -70,6 +93,12 @@ struct MainTabView: View {
             Tab("我的", systemImage: "person.crop.circle", value: 4) { ProfileView(profile: profile) }
         }
         .watchSyncPrompt()
+        .onChange(of: WatchSync.shared.liveFromWatch?.uid) { _, uid in
+            guard let uid, uid != autoOpenedLiveUID, scenePhase == .active else { return }
+            autoOpenedLiveUID = uid
+            showWatchLive = true
+        }
+        .sheet(isPresented: $showWatchLive) { NavigationStack { WatchLiveSessionView() } }
         .task {
             #if DEBUG
             // 调试截图：`-skipHealthAuth YES` 跳过「健康」授权弹窗

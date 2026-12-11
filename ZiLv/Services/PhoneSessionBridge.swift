@@ -1,0 +1,157 @@
+import Foundation
+import SwiftData
+import Observation
+
+/// iPhone 上开始的训练同步到手表：发送完整训练状态，执行手表发来的操作
+@MainActor
+@Observable
+final class PhoneSessionBridge {
+    static let shared = PhoneSessionBridge()
+
+    /// 训练页打开时由训练页处理操作（直接改界面上的数据）；没打开时直接改数据库
+    @ObservationIgnored var handler: ((WatchLiveCommand) -> Void)?
+    @ObservationIgnored var container: ModelContainer?
+    /// 训练页的休息倒计时（训练页没打开时为 nil）
+    @ObservationIgnored var restEnd: Date?
+    @ObservationIgnored var restTotal: Double = 90
+    @ObservationIgnored private var lastSent: Date = .distantPast
+
+    // MARK: 映射
+
+    static func watchExercises(_ list: [SessionExercise]) -> [WatchFinishedExercise] {
+        list.map { e in
+            WatchFinishedExercise(id: e.id, name: e.name, recordType: WatchRecordType(rawValue: e.recordType.rawValue) ?? .weightReps,
+                                  restSeconds: e.restSeconds, sets: e.sets.map(WatchPayloadMapper.dto),
+                                  scheme: e.scheme == .straight ? nil : e.scheme)
+        }
+    }
+
+    /// 手表发来的整份训练 → iPhone 的动作列表（尽量保留原动作的 MET、肌群、备注）
+    static func sessionExercises(_ list: [WatchFinishedExercise], existing: [SessionExercise]) -> [SessionExercise] {
+        list.map { w in
+            var base: SessionExercise
+            if let old = existing.first(where: { $0.id == w.id }) ?? existing.first(where: { $0.name == w.name }) {
+                base = old
+            } else if let ex = ExerciseLibrary.named(w.name) {
+                base = SessionExercise(exercise: ex)
+            } else {
+                base = SessionExercise(exercise: Exercise(name: w.name, category: .strength, met: 5, healthType: .traditionalStrengthTraining))
+            }
+            base.id = w.id
+            base.name = w.name
+            base.restSeconds = w.restSeconds
+            base.scheme = w.scheme ?? .straight
+            base.sets = w.sets.map { d in
+                WorkoutSet(id: d.id, kind: SetKind(rawValue: d.kind.rawValue) ?? .working, weight: d.weight, reps: d.reps,
+                           seconds: d.seconds, distanceKm: d.distanceKm, done: d.done, rir: d.rir)
+            }
+            return base
+        }
+    }
+
+    /// 当前动作 / 组：第一个还没做完的组
+    static func current(_ list: [SessionExercise]) -> (Int, Int) {
+        for (i, e) in list.enumerated() {
+            if let j = e.sets.firstIndex(where: { !$0.done }) { return (i, j) }
+        }
+        return (max(0, list.count - 1), max(0, (list.last?.sets.count ?? 1) - 1))
+    }
+
+    static func state(session: WorkoutSession, exercises: [SessionExercise], restEnd: Date?, restTotal: Double,
+                      heartRate: Double, energy: Double, previous: [String: [WatchSetDTO]], now: Date = .now) -> WatchLiveState {
+        let (c, cs) = current(exercises)
+        return WatchLiveState(uid: session.uid, title: session.displayTitle, startedAt: session.startedAt,
+                              elapsed: now.timeIntervalSince(session.startedAt), sentAt: now, heartRate: heartRate,
+                              activeEnergy: energy, exercises: watchExercises(exercises), current: c, currentSet: cs,
+                              restEnd: restEnd.flatMap { $0 > now ? $0 : nil }, restTotal: restTotal, isPaused: false,
+                              origin: .phone, previousSets: previous)
+    }
+
+    // MARK: 操作
+
+    /// 执行一条操作（训练页没打开时也可用）
+    static func apply(_ c: WatchLiveCommand, to ex: inout [SessionExercise], restEnd: inout Date?, restTotal: inout Double) {
+        switch c {
+        case .syncTraining(let list, _, _):
+            ex = sessionExercises(list, existing: ex)
+        case .toggleSet(let e, let i):
+            guard ex.indices.contains(e), ex[e].sets.indices.contains(i) else { return }
+            ex[e].sets[i].done.toggle()
+            if ex[e].sets[i].done, ex[e].restSeconds > 0 { restTotal = Double(ex[e].restSeconds); restEnd = .now.addingTimeInterval(restTotal) }
+        case .addSet(let e):
+            guard ex.indices.contains(e) else { return }
+            var s = ex[e].sets.last ?? WorkoutSet(); s.id = UUID(); s.done = false
+            if s.kind == .warmup { s.kind = .working }
+            ex[e].sets.append(s)
+        case .editSet(let e, let i, let w, let r):
+            guard ex.indices.contains(e), ex[e].sets.indices.contains(i) else { return }
+            ex[e].sets[i].weight = max(0, w); ex[e].sets[i].reps = max(0, r)
+        case .editRemaining(let e, let w, let r):
+            guard ex.indices.contains(e) else { return }
+            for j in ex[e].sets.indices where !ex[e].sets[j].done { ex[e].sets[j].weight = max(0, w); ex[e].sets[j].reps = max(0, r) }
+        case .skipRest:
+            restEnd = nil
+        case .shiftRest(let s):
+            if let end = restEnd { restEnd = max(Date.now.addingTimeInterval(1), end.addingTimeInterval(s)); restTotal = max(1, restTotal + s) }
+        case .startRest(let s):
+            if s > 0 { restTotal = Double(s); restEnd = .now.addingTimeInterval(Double(s)) } else { restEnd = nil }
+        case .moveExercise(let from, let to):
+            var plan: [Int] = []
+            _ = TrainingEdits.move(&ex, plan: &plan, from: from, to: to, current: 0)
+        case .replaceExercise(let i, let pe, _):
+            guard ex.indices.contains(i), let e = ExerciseLibrary.named(pe.name) else { return }
+            let remaining = max(1, ex[i].sets.filter { !$0.done }.count)
+            let new = SessionExercise(exercise: e, sets: (0..<remaining).map { _ in WorkoutSet() })
+            if ex[i].sets.contains(where: \.done) { ex[i].sets = ex[i].sets.filter(\.done); ex.insert(new, at: i + 1) } else { ex[i] = new }
+        case .addExercise(let pe, _):
+            if let e = ExerciseLibrary.named(pe.name) { ex.append(SessionExercise(exercise: e)) }
+        case .removeExercise(let i):
+            if ex.indices.contains(i), ex.count > 1 { ex.remove(at: i) }
+        case .removeSet(let e, let i):
+            if ex.indices.contains(e), ex[e].sets.indices.contains(i), ex[e].sets.count > 1 { ex[e].sets.remove(at: i) }
+        case .setRest(let e, let s):
+            if ex.indices.contains(e) { ex[e].restSeconds = max(0, s) }
+        case .togglePause, .finish:
+            break
+        }
+    }
+
+    /// 手表发来的操作：训练页打开时交给训练页，否则直接改数据库里进行中的训练
+    func handle(_ c: WatchLiveCommand) -> WatchLiveState? {
+        if let handler {
+            handler(c)
+            return nil   // 训练页修改后会自己推送最新状态
+        }
+        guard let context = container?.mainContext,
+              let session = (try? context.fetch(FetchDescriptor<WorkoutSession>()))?.first(where: \.isActive) else { return nil }
+        if case .finish = c {
+            // 训练页没打开时不在后台结束训练（需要汇总和写入「健康」），请在 iPhone 上完成
+            return nil
+        }
+        var ex = session.exercises
+        var end = restEnd
+        var total = restTotal
+        Self.apply(c, to: &ex, restEnd: &end, restTotal: &total)
+        session.exercises = ex
+        restEnd = end; restTotal = total
+        try? context.save()
+        publish(session: session, exercises: ex, restEnd: end, restTotal: total, force: true)
+        return nil
+    }
+
+    // MARK: 推送
+
+    func publish(session: WorkoutSession, exercises: [SessionExercise], restEnd: Date?, restTotal: Double,
+                 heartRate: Double = 0, energy: Double = 0, force: Bool = false) {
+        guard session.isActive else { return }
+        // 连续修改时合并（至少间隔 0.2 秒），心率等定时刷新时不必强制
+        if !force, Date.now.timeIntervalSince(lastSent) < 0.2 { return }
+        lastSent = .now
+        let sessions = (try? container?.mainContext.fetch(FetchDescriptor<WorkoutSession>())) ?? []
+        let prev = WatchPayloadMapper.previousSets(for: Set(exercises.map(\.name)), sessions: sessions.filter { $0.uid != session.uid })
+        WatchSync.shared.sendPhoneLive(Self.state(session: session, exercises: exercises, restEnd: restEnd, restTotal: restTotal,
+                                                  heartRate: heartRate, energy: energy, previous: prev))
+    }
+
+    func ended(uid: String) { WatchSync.shared.sendPhoneLiveEnded(uid: uid) }
+}

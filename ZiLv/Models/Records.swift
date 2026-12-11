@@ -301,10 +301,18 @@ struct PlanExercise: Codable, Identifiable, Hashable {
     var durationMinutes: Double
     var restSeconds: Int
     var tip: String
+    /// 训练方式（旧数据没有 = 常规组）
+    var schemeRaw: String? = nil
 
     var category: ExerciseCategory { ExerciseCategory(rawValue: categoryRaw) ?? .strength }
+    var scheme: TrainingScheme {
+        get { schemeRaw.flatMap(TrainingScheme.init) ?? .straight }
+        set { schemeRaw = newValue == .straight ? nil : newValue.rawValue }
+    }
     var prescription: String {
-        if sets > 0 { return "\(sets) 组 × \(reps)  · 休息 \(restSeconds) 秒" }
+        if sets > 0 {
+            return (scheme == .straight ? "" : scheme.title + " · ") + "\(sets) 组 × \(reps)  · 休息 \(restSeconds) 秒"
+        }
         return "\(Int(durationMinutes)) 分钟 · \(reps)"
     }
 }

@@ -30,6 +30,8 @@
 	<string>录制训练视频时同时录音（杠铃轨迹分析只使用画面）。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>从相册选择食物、营养成分表照片或训练视频。</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>workout-processing</string>

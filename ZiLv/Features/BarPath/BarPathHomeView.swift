@@ -59,7 +59,7 @@ private struct BarPathSessionRow: View {
             HStack {
                 Text(session.exerciseName).font(.headline)
                 if session.weightKg > 0 {
-                    Text("\(session.weightKg, specifier: "%g") kg").foregroundStyle(.secondary)
+                    Text(session.weightKg.weightText).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(session.date, format: .dateTime.month().day().hour().minute())
@@ -150,9 +150,9 @@ struct BarPathNewView: View {
                     if lift == "其他" { TextField("动作名称", text: $customName) }
                     HStack {
                         Text("重量")
-                        TextField("kg", value: $weightKg, format: .number)
+                        TextField(WeightUnit.current.symbol, value: $weightKg.inWeightUnit(), format: .number)
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                        Text("kg").foregroundStyle(.secondary)
+                        Text(WeightUnit.current.symbol).foregroundStyle(.secondary)
                     }
                 }
                 videoSection

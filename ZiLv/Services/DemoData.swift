@@ -20,7 +20,9 @@ enum DemoData {
         if let p = try? context.fetch(FetchDescriptor<UserProfile>()).first {
             profile = p
         } else {
-            profile = UserProfile(name: "演示", sex: .male, heightCm: 176, weightKg: 78, targetWeightKg: 70, goal: .loseFat)
+            // 调试：`-demoFemale YES` 用女性资料（查看经期相关界面）
+            let female = UserDefaults.standard.bool(forKey: "demoFemale")
+            profile = UserProfile(name: "演示", sex: female ? .female : .male, heightCm: 176, weightKg: 78, targetWeightKg: 70, goal: .loseFat)
             context.insert(profile)
         }
 

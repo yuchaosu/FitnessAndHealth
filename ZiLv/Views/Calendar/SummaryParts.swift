@@ -22,7 +22,7 @@ struct DaySummaryView: View {
                         Text(verdict(exP, dietP)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                if engine.profile.sex == .female {
+                if CycleSettings.isEnabled(for: engine.profile) {
                     CyclePhaseBadge(date: date)
                 }
             }

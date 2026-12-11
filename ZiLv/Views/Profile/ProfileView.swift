@@ -1,9 +1,24 @@
 import SwiftUI
 import SwiftData
 import Charts
+import UserNotifications
 
 struct ProfileView: View {
     @Bindable var profile: UserProfile
+    @AppStorage(CycleSettings.enabledKey) private var cycleEnabled = true
+    @AppStorage(WeightUnit.defaultsKey) private var weightUnitRaw = WeightUnit.kg.rawValue
+    @AppStorage(WeightTrend.adaptiveKey) private var adaptiveTDEE = false
+    @AppStorage(ProteinPlan.reminderKey) private var proteinReminder = false
+    @Query(sort: \FoodEntry.date) private var allFoods: [FoodEntry]
+    @Query(sort: \WorkoutRecord.date) private var allWorkouts: [WorkoutRecord]
+
+    /// 最近 28 天实测的日常消耗（数据不够时为 nil）
+    private var measured: WeightTrend.Expenditure? {
+        let since = Date.now.addingTimeInterval(-60 * 86400)
+        return WeightTrend.expenditure(foods: allFoods.filter { $0.date > since }.map { ($0.date, $0.calories) },
+                                       workouts: allWorkouts.filter { $0.date > since }.map { ($0.date, $0.calories) },
+                                       weights: weights.map { ($0.date, $0.weightKg) })
+    }
     @Environment(\.modelContext) private var context
     @Environment(HealthKitManager.self) private var health
     @Query(sort: \WeightRecord.date) private var weights: [WeightRecord]
@@ -24,7 +39,7 @@ struct ProfileView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(profile.name).font(.title2.bold())
-                            Text("\(profile.sex.title) · \(profile.age) 岁 · \(Int(profile.heightCm)) cm · \(profile.weightKg.cleanString) kg")
+                            Text("\(profile.sex.title) · \(profile.age) 岁 · \(Int(profile.heightCm)) cm · \(profile.weightKg.weightText)")
                                 .font(.subheadline).foregroundStyle(.secondary)
                             Label(profile.goal.title, systemImage: profile.goal.symbol)
                                 .font(.caption).foregroundStyle(Color.brand)
@@ -49,21 +64,36 @@ struct ProfileView: View {
                     }
                     LabeledContent("蛋白 / 碳水 / 脂肪", value: "\(Int(targets.protein)) / \(Int(targets.carbs)) / \(Int(targets.fat)) g")
                     NumberField(title: "每日运动目标", value: $exerciseGoal, unit: "千卡", range: 50...3000)
+                    if let e = measured {
+                        LabeledContent("实测日常消耗", value: "\(Int(e.baseline)) 千卡/天")
+                        Toggle("按实测校准每日目标", isOn: $adaptiveTDEE)
+                            .onChange(of: adaptiveTDEE) { UserDefaults.standard.set(e.baseline, forKey: WeightTrend.adaptiveValueKey) }
+                        Text("根据最近 \(e.loggedDays) 天的饮食记录和体重趋势（\(String(format: "%+.1f", WeightUnit.current.fromKg(e.trendChangeKg))) \(WeightUnit.current.symbol)）推算，已扣除运动消耗。记录越完整越准。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 } header: {
                     Text("身体指标")
                 }
 
                 Section {
                     if weights.count >= 2 {
-                        Chart(weights) { w in
-                            LineMark(x: .value("日期", w.date), y: .value("体重", w.weightKg))
-                                .interpolationMethod(.catmullRom)
-                            PointMark(x: .value("日期", w.date), y: .value("体重", w.weightKg))
-                                .symbolSize(20)
+                        let trend = WeightTrend.smoothed(weights.map { ($0.date, $0.weightKg) })
+                        Chart {
+                            ForEach(weights) { w in
+                                PointMark(x: .value("日期", w.date), y: .value("体重", WeightUnit.current.fromKg(w.weightKg)))
+                                    .symbolSize(18).foregroundStyle(Color.brand.opacity(0.45))
+                            }
+                            ForEach(trend, id: \.date) { p in
+                                LineMark(x: .value("日期", p.date), y: .value("趋势", WeightUnit.current.fromKg(p.trend)))
+                                    .interpolationMethod(.catmullRom).foregroundStyle(Color.brand).lineStyle(StrokeStyle(lineWidth: 2.5))
+                            }
                         }
                         .chartYScale(domain: .automatic(includesZero: false))
-                        .foregroundStyle(Color.brand)
                         .frame(height: 180)
+                        if let last = trend.last {
+                            Text("趋势体重 \(last.trend.weightText)（平滑掉每天的水分波动，点是每次实际称重）")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         RuleMarkLegend(target: profile.targetWeightKg)
                     }
                     let fats = weights.filter { $0.bodyFatPercent > 0 }
@@ -81,7 +111,7 @@ struct ProfileView: View {
                     }
                     ForEach(weights.reversed().prefix(10)) { w in
                         LabeledContent {
-                            Text("\(w.weightKg.cleanString) kg" + (w.bodyFatPercent > 0 ? String(format: " · 体脂 %.1f%%", w.bodyFatPercent) : ""))
+                            Text(w.weightKg.weightText + (w.bodyFatPercent > 0 ? String(format: " · 体脂 %.1f%%", w.bodyFatPercent) : ""))
                         } label: {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(w.date.formatted(date: .abbreviated, time: .omitted))
@@ -94,6 +124,7 @@ struct ProfileView: View {
                         for i in idx { RecordStore.deleteWeight(recent[i], context: context, health: health) }
                     }
                     Button { showWeight = true } label: { Label("记录体重", systemImage: "plus") }
+                    NavigationLink { MeasurementsView() } label: { Label("围度与体态照片", systemImage: "ruler") }
                 } header: {
                     Text("体重")
                 }
@@ -139,6 +170,36 @@ struct ProfileView: View {
                     Text("中国：GB 28050 营养标签、中国居民膳食指南；美国：FDA 营养标签 %DV 与营养声称、美国膳食指南（DGA）。影响成品成分分析和日历中的饮食建议。")
                 }
 
+                if profile.sex == .female {
+                    Section {
+                        Toggle("经期功能", isOn: $cycleEnabled)
+                            .onChange(of: cycleEnabled) { Task { await CycleReminders.reschedule(context) } }
+                    } footer: {
+                        Text("关闭后隐藏首页经期卡片和日历中的周期标签，停止经期提醒与「健康」经期同步；已记录的数据保留，重新开启即恢复。")
+                    }
+                }
+
+                Section {
+                    Toggle("蛋白质提醒", isOn: $proteinReminder)
+                        .onChange(of: proteinReminder) { _, on in
+                            Task {
+                                if on { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
+                                await ProteinPlan.reschedule(context)
+                            }
+                        }
+                } footer: {
+                    Text("每餐建议约 \(Int(ProteinPlan.perMeal(weightKg: profile.weightKg))) g 蛋白质（0.4 g/kg，饮食页各餐显示）。开启后，当天到晚上 7:30 还差 15 g 以上时提醒。")
+                }
+
+                Section {
+                    Picker("重量单位", selection: $weightUnitRaw) {
+                        ForEach(WeightUnit.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .onChange(of: weightUnitRaw) { WatchSync.shared.pushPlan(context: context) }
+                } footer: {
+                    Text("训练重量和体重都按所选单位显示和输入，手表同步。数据内部按公斤保存，切换不影响已有记录。")
+                }
+
                 Section {
                     NavigationLink { RingPaletteView() } label: {
                         LabeledContent("日历圆环配色", value: RingPalette.current.title)
@@ -147,6 +208,7 @@ struct ProfileView: View {
 
                 Section {
                     NavigationLink("AI 设置") { AISettingsView() }
+                    NavigationLink("备份与导出") { BackupView() }
                     NavigationLink("图片来源与许可") { ImageCreditsView() }
                 } footer: {
                     Text("数据只保存在本机。")
@@ -169,7 +231,7 @@ struct ProfileView: View {
 private struct RuleMarkLegend: View {
     let target: Double
     var body: some View {
-        Text("目标体重 \(target.cleanString) kg").font(.caption).foregroundStyle(.secondary)
+        Text("目标体重 " + target.weightText).font(.caption).foregroundStyle(.secondary)
     }
 }
 
@@ -218,12 +280,12 @@ struct WeightEntryView: View {
                 DatePicker("时间", selection: $date, in: ...Date.now)
                 LabeledContent("体重") {
                     HStack(spacing: 4) {
-                        TextField("kg", value: $initial, format: .number.precision(.fractionLength(0...1)))
+                        TextField(WeightUnit.current.symbol, value: $initial.inWeightUnit(), format: .number.precision(.fractionLength(0...1)))
                             .keyboardType(.decimalPad).font(.title2.monospacedDigit())
                             .multilineTextAlignment(.trailing)
                             .focused($weightFocused)
                             .frame(maxWidth: 120)
-                        Text("kg").foregroundStyle(.secondary)
+                        Text(WeightUnit.current.symbol).foregroundStyle(.secondary)
                     }
                 }
             }

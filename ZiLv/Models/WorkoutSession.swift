@@ -33,6 +33,8 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
     var seconds: Double = 0
     var distanceKm: Double = 0
     var done = false
+    /// 余力：这组做完还能再做几次（可不填）
+    var rir: Int? = nil
 
     /// 容量（重量 × 次数），热身组不计
     var volume: Double { kind == .warmup || !done ? 0 : weight * Double(reps) }
@@ -44,7 +46,7 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
 
     func summary(_ type: RecordType) -> String {
         switch type {
-        case .weightReps: return "\(weight.cleanString)kg×\(reps)"
+        case .weightReps: return "\(WeightUnit.current.text(weight, space: false))×\(reps)"
         case .reps: return "\(reps)次"
         case .time: return "\(Int(seconds))秒"
         case .distanceTime: return "\(distanceKm.cleanString)km/\(Int(seconds / 60))分"
@@ -61,6 +63,12 @@ struct SessionExercise: Codable, Identifiable, Hashable {
     var sets: [WorkoutSet]
     var restSeconds: Int
     var note: String = ""
+    /// 训练方式（旧数据没有 = 常规组）
+    var schemeRaw: String? = nil
+    var scheme: TrainingScheme {
+        get { schemeRaw.flatMap(TrainingScheme.init) ?? .straight }
+        set { schemeRaw = newValue == .straight ? nil : newValue.rawValue }
+    }
 
     init(exercise: Exercise, sets: [WorkoutSet] = [WorkoutSet()]) {
         name = exercise.name

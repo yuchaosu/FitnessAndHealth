@@ -37,6 +37,7 @@ struct WatchSetDTO: Codable, Hashable, Identifiable, Sendable {
     var seconds: Double = 0
     var distanceKm: Double = 0
     var done = false
+    var rir: Int? = nil
 
     /// 容量（重量 × 次数），热身组和未完成的组不计
     var volume: Double { kind == .warmup || !done ? 0 : weight * Double(reps) }
@@ -44,7 +45,7 @@ struct WatchSetDTO: Codable, Hashable, Identifiable, Sendable {
     /// 简短描述，如 "60kg×8"
     func summary(_ type: WatchRecordType) -> String {
         switch type {
-        case .weightReps: return "\(weight.watchClean)kg×\(reps)"
+        case .weightReps: return "\(WeightUnit.current.text(weight, space: false))×\(reps)"
         case .reps: return "\(reps)次"
         case .time: return "\(Int(seconds))秒"
         case .distanceTime:
@@ -70,6 +71,17 @@ struct WatchPlanExercise: Codable, Hashable, Identifiable, Sendable {
     var isStrength: Bool
     /// 加减重量的步长（哑铃/壶铃 1kg，其余 2.5kg）
     var weightStep: Double = 2.5
+    /// 训练方式（旧数据没有 = 常规组）
+    var scheme: TrainingScheme? = nil
+    /// 个人纪录（手表上破纪录时提醒）
+    var recordWeight: Double? = nil
+    var record1RM: Double? = nil
+    /// 力量增长建议（iPhone 按历史计算，只是建议）
+    var adviceTitle: String? = nil
+    var adviceReason: String? = nil
+    var adviceWeight: Double? = nil
+    var adviceReps: Int? = nil
+    var adviceExtraSets: Int? = nil
     /// 对应的 HKWorkoutActivityType.rawValue
     var healthActivityRaw: UInt
     /// 计划原文，如 "3 组 × 8-10 次"
@@ -77,9 +89,22 @@ struct WatchPlanExercise: Codable, Hashable, Identifiable, Sendable {
 
     /// 开始训练时这个动作的初始组：按计划组数生成，优先带入上次同一组的成绩
     func initialSets(previous: [WatchSetDTO]) -> [WatchSetDTO] {
-        let count = max(sets, 1)
+        // 非常规训练方式：按上次成绩估算 1RM，预测目标次数下的重量再生成各组（之后可以改）
+        if let scheme, scheme != .straight, recordType == .weightReps, sets > 0 {
+            let e1 = TrainingScheme.e1RM(previous.filter { $0.kind == .working }.map { ($0.weight, $0.reps + ($0.rir ?? 0)) })
+            let unit = WeightUnit.current
+            let step = unit.coarseStep(kgStep: weightStep)
+            let round: (Double) -> Double = { kg in unit.kgFromInput((unit.fromKg(kg) / step).rounded() * step) }
+            let base = round(TrainingScheme.predictedWeight(e1RM: e1, reps: max(reps, 1)))
+            return scheme.sets(baseWeight: base, reps: max(reps, 1), sets: sets, round: round).map {
+                WatchSetDTO(kind: $0.kind, weight: $0.weight, reps: $0.reps)
+            }
+        }
+        // 每次训练按上次实际做的组数和组类型（热身、递减等）开始；没有记录时按计划
+        let count = previous.isEmpty ? max(sets, 1) : previous.count
         return (0..<count).map { i in
             var s = WatchSetDTO()
+            if i < previous.count { s.kind = previous[i].kind }
             switch recordType {
             case .weightReps, .reps: s.reps = reps
             case .time: s.seconds = Double(seconds)
@@ -138,6 +163,10 @@ struct WatchPlanPayload: Codable, Sendable {
     var days: [WatchPlanDay]
     /// 动作名 → 上次训练该动作完成的组
     var previousSets: [String: [WatchSetDTO]]
+    /// iPhone 上选择的重量单位（旧版本没有，按公斤）
+    var weightUnit: WeightUnit? = nil
+    /// 减量周进行中
+    var deload: Bool? = nil
 
     var sortedDays: [WatchPlanDay] { days.sorted { $0.weekdayIndex < $1.weekdayIndex } }
 }
@@ -149,6 +178,7 @@ struct WatchFinishedExercise: Codable, Hashable, Identifiable, Sendable {
     var recordType: WatchRecordType
     var restSeconds: Int
     var sets: [WatchSetDTO]
+    var scheme: TrainingScheme? = nil
 
     var doneSets: [WatchSetDTO] { sets.filter(\.done) }
     var volume: Double { sets.reduce(0) { $0 + $1.volume } }
@@ -216,4 +246,108 @@ enum WatchSyncRequest {
     static let key = "request"
     /// 请手表立即补发待同步的训练
     static let flushPending = "flushPending"
+}
+
+/// 手表训练进行中的实时状态（手表 → iPhone，可连接时即时发送；只用于显示，不落库）
+struct WatchLiveState: Codable, Sendable, Equatable {
+    static let key = "liveState"
+    static let endedKey = "liveEnded"
+
+    var uid: String
+    var title: String
+    var startedAt: Date
+    /// 发送时已进行的时间（不含暂停）
+    var elapsed: Double
+    var sentAt: Date
+    var heartRate: Double
+    var activeEnergy: Double
+    var exercises: [WatchFinishedExercise]
+    var current: Int
+    var currentSet: Int
+    var restEnd: Date?
+    var restTotal: Double
+    var isPaused: Bool
+    /// 在哪台设备上开始的（旧数据没有 = 手表）
+    var origin: LiveOrigin? = nil
+    /// 动作名 → 上次的成绩（iPhone 开始的训练发给手表，用于「上次」提示）
+    var previousSets: [String: [WatchSetDTO]]? = nil
+
+    var doneSetCount: Int { exercises.reduce(0) { $0 + $1.sets.filter(\.done).count } }
+    var totalSetCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
+    /// 在 now 时刻的已进行时间
+    func elapsed(at now: Date) -> Double { isPaused ? elapsed : elapsed + max(0, now.timeIntervalSince(sentAt)) }
+}
+
+enum LiveOrigin: String, Codable, Sendable { case watch, phone }
+
+/// iPhone 上进行中的训练发给手表的键
+enum PhoneLive {
+    static let stateKey = "phoneLiveState"
+    static let endedKey = "phoneLiveEnded"
+    /// 手表对 iPhone 训练的操作
+    static let commandKey = "phoneLiveCommand"
+}
+
+/// iPhone 对手表进行中训练的操作（iPhone → 手表，手表执行后回传最新状态）
+enum WatchLiveCommand: Codable, Sendable, Equatable {
+    static let key = "liveCommand"
+
+    /// 完成 / 取消完成某一组
+    case toggleSet(exercise: Int, set: Int)
+    case addSet(exercise: Int)
+    case editSet(exercise: Int, set: Int, weight: Double, reps: Int)
+    /// 一键修改：把重量和次数应用到该动作所有未完成的组
+    case editRemaining(exercise: Int, weight: Double, reps: Int)
+    case skipRest
+    case shiftRest(Double)
+    case togglePause
+    case finish
+    /// 调整训练顺序（器械被占用时先做别的）
+    case moveExercise(from: Int, to: Int)
+    /// 替换动作：没做过的组换成新动作；已做过的组保留在原动作，新动作插在后面
+    case replaceExercise(index: Int, with: WatchPlanExercise, previous: [WatchSetDTO])
+    case addExercise(WatchPlanExercise, previous: [WatchSetDTO])
+    case removeExercise(index: Int)
+    case removeSet(exercise: Int, set: Int)
+    case setRest(exercise: Int, seconds: Int)
+    /// 整份训练（手表镜像 iPhone 训练时，任何修改都发送完整状态）
+    case syncTraining(exercises: [WatchFinishedExercise], current: Int, currentSet: Int)
+    case startRest(seconds: Int)
+}
+
+/// 进行中训练的结构调整（手表、iPhone 共用，便于测试）
+enum TrainingEdits {
+    /// 移动动作，同时移动对应的计划设置；返回新的当前动作下标
+    static func move<T, P>(_ items: inout [T], plan: inout [P], from: Int, to: Int, current: Int) -> Int {
+        guard items.indices.contains(from), (0..<items.count).contains(to), from != to else { return current }
+        let x = items.remove(at: from); items.insert(x, at: to)
+        if plan.indices.contains(from), plan.count == items.count {
+            let p = plan.remove(at: from); plan.insert(p, at: to)
+        }
+        if current == from { return to }
+        if from < current && to >= current { return current - 1 }
+        if from > current && to <= current { return current + 1 }
+        return current
+    }
+
+    /// 替换：返回新动作所在下标
+    static func replace(_ exercises: inout [WatchFinishedExercise], plan: inout [WatchPlanExercise], index i: Int,
+                        with pe: WatchPlanExercise, previous: [WatchSetDTO]) -> Int {
+        guard exercises.indices.contains(i) else { return i }
+        let old = exercises[i]
+        let remaining = max(1, old.sets.filter { !$0.done }.count)
+        var newSets = pe.initialSets(previous: previous)
+        if newSets.count > remaining { newSets = Array(newSets.prefix(remaining)) }
+        while newSets.count < remaining { var s = newSets.last ?? WatchSetDTO(); s.id = UUID(); s.done = false; newSets.append(s) }
+        let new = WatchFinishedExercise(name: pe.name, recordType: pe.recordType, restSeconds: pe.restSeconds, sets: newSets)
+        if old.sets.contains(where: \.done) {
+            exercises[i].sets = old.sets.filter(\.done)
+            exercises.insert(new, at: i + 1)
+            if plan.count >= i + 1 { plan.insert(pe, at: min(i + 1, plan.count)) }
+            return i + 1
+        }
+        exercises[i] = new
+        if plan.indices.contains(i) { plan[i] = pe }
+        return i
+    }
 }

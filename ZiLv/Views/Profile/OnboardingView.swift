@@ -30,7 +30,7 @@ struct OnboardingView: View {
                             }
                             if let w = await health.latestWeightKg() {
                                 draft.weightKg = (w * 10).rounded() / 10
-                                got.append("体重 \(draft.weightKg.cleanString) kg")
+                                got.append("体重 " + draft.weightKg.weightText)
                             }
                             reading = false
                             readResult = got.isEmpty
@@ -105,6 +105,7 @@ struct ProfileDraft {
 }
 
 struct ProfileFormSections: View {
+    @AppStorage(CycleSettings.enabledKey) private var cycleEnabled = true
     @Binding var draft: ProfileDraft
 
     var body: some View {
@@ -114,10 +115,15 @@ struct ProfileFormSections: View {
                 ForEach(Sex.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            if draft.sex == .female {
+                Toggle("记录经期", isOn: $cycleEnabled)
+            }
             DatePicker("出生日期", selection: $draft.birthDate, in: ...Date.now, displayedComponents: .date)
             NumberField(title: "身高", value: $draft.heightCm, unit: "cm", range: 120...220)
-            NumberField(title: "体重", value: $draft.weightKg, unit: "kg", fractionDigits: 1, range: 30...200)
-            NumberField(title: "目标体重", value: $draft.targetWeightKg, unit: "kg", fractionDigits: 1, range: 30...200)
+            NumberField(title: "体重", value: $draft.weightKg.inWeightUnit(), unit: WeightUnit.current.symbol, fractionDigits: 1,
+                        range: WeightUnit.current.range(kg: 30...200))
+            NumberField(title: "目标体重", value: $draft.targetWeightKg.inWeightUnit(), unit: WeightUnit.current.symbol, fractionDigits: 1,
+                        range: WeightUnit.current.range(kg: 30...200))
         }
         Section("目标与习惯") {
             Picker("健身目的", selection: $draft.goal) {

@@ -47,7 +47,7 @@ enum FitnessGoal: String, Codable, CaseIterable, Identifiable {
     }
     /// 速度选项的标题
     var rateTitle: String { self == .gainMuscle ? "每周增重" : "每周减重" }
-    static func rateLabel(_ r: Double) -> String { r == 0 ? "保持体重" : "\(r.cleanString) kg" }
+    static func rateLabel(_ r: Double) -> String { r == 0 ? "保持体重" : WeightUnit.current.text(r) }
 }
 
 enum ActivityLevel: String, Codable, CaseIterable, Identifiable {

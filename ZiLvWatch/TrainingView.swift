@@ -50,7 +50,10 @@ private struct SetEntryPage: View {
     /// 一个可用表冠调整的数值
     struct Value {
         var unit: String
+        /// 表冠步长
         var step: Double
+        /// 加减按钮步长（nil = 与表冠相同）
+        var buttonStep: Double? = nil
         var range: ClosedRange<Double>
         var binding: Binding<Double>
         var format: (Double) -> String
@@ -122,6 +125,7 @@ private struct SetEntryPage: View {
         }
         .padding(.horizontal, 2)
         .navigationTitle(ex.name)
+        .heartRateToolbar(store.displayHeartRate)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if focus == nil { focus = .primary } }
         .onChange(of: t.current) { focus = .primary }
@@ -146,6 +150,13 @@ private struct SetEntryPage: View {
             .buttonStyle(.plain)
             .accessibilityLabel("加一组")
             Spacer(minLength: 0)
+            if store.applyToRemainingLabel != nil {
+                Button { store.applyCurrentToRemaining() } label: {
+                    Image(systemName: "square.on.square").font(.system(size: 14)).foregroundStyle(Color.brand)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("其余未完成的组都改成这一组的重量和次数")
+            }
         }
         .frame(height: 18)
     }
@@ -177,7 +188,7 @@ private struct SetEntryPage: View {
     private func stepButton(_ symbol: String, sign: Double, values: [Value]) -> some View {
         Button {
             let v = values[focus == .secondary && values.count > 1 ? 1 : 0]
-            let n = v.binding.wrappedValue + sign * v.step
+            let n = v.binding.wrappedValue + sign * (v.buttonStep ?? v.step)
             v.binding.wrappedValue = min(max(n, v.range.lowerBound), v.range.upperBound)
             WKInterfaceDevice.current().play(.click)
         } label: {
@@ -187,9 +198,16 @@ private struct SetEntryPage: View {
         .frame(width: 44)
     }
 
-    /// 上次成绩或计划
+    /// 上次成绩或计划（有力量增长建议时显示建议）
     private func hint(_ t: InProgressTraining) -> String {
         let ex = t.exercises[t.current]
+        if let r = store.recordMessage { return r }
+        if let a = store.currentAdvice?.adviceTitle { return "↑ " + a }
+        if let sc = ex.scheme, sc != .straight {
+            if sc == .superset, t.current + 1 < t.exercises.count { return "超级组 → 接着做 \(t.exercises[t.current + 1].name)" }
+            if let prev = t.previousSets[ex.name], !prev.isEmpty { return sc.title + " · 上次 " + prev[min(t.currentSet, prev.count - 1)].summary(ex.recordType) }
+            return sc.title
+        }
         if let prev = t.previousSets[ex.name], !prev.isEmpty {
             let p = t.currentSet < prev.count ? prev[t.currentSet] : prev[prev.count - 1]
             return "上次 " + p.summary(ex.recordType)
@@ -202,6 +220,9 @@ private struct SetEntryPage: View {
         let e = t.current, i = t.currentSet
         let type = t.exercises[e].recordType
         let weightStep = t.plan.indices.contains(e) ? t.plan[e].weightStep : 2.5
+        let unit = WeightUnit.current
+        let weight = Binding<Double>(get: { unit.fromKg(store.training?.exercises[e].sets[i].weight ?? 0) },
+                                     set: { v in store.update { $0.exercises[e].sets[i].weight = unit.kgFromInput(v) } })
         func bind(_ kp: WritableKeyPath<WatchSetDTO, Double>) -> Binding<Double> {
             Binding(get: { store.training?.exercises[e].sets[i][keyPath: kp] ?? 0 },
                     set: { v in store.update { $0.exercises[e].sets[i][keyPath: kp] = v } })
@@ -213,7 +234,8 @@ private struct SetEntryPage: View {
         let int: (Double) -> String = { String(Int($0.rounded())) }
         switch type {
         case .weightReps:
-            return [Value(unit: "kg", step: weightStep, range: 0...500, binding: bind(\.weight), format: { $0.watchClean }),
+            return [Value(unit: unit.symbol, step: unit.fineStep, buttonStep: unit.coarseStep(kgStep: weightStep),
+                          range: unit.range(kg: 0...500), binding: weight, format: { (($0 * 10).rounded() / 10).watchClean }),
                     Value(unit: "次", step: 1, range: 0...100, binding: reps, format: int)]
         case .reps:
             return [Value(unit: "次", step: 1, range: 0...200, binding: reps, format: int)]
@@ -256,12 +278,22 @@ private struct ExerciseListPage: View {
                                 }
                             }
                         }
+                        .swipeActions(edge: .trailing) {
+                            if i > 0 {
+                                Button { store.moveExercise(from: i, to: i - 1) } label: { Label("上移", systemImage: "arrow.up") }
+                                    .tint(.brand)
+                            }
+                            if i < t.exercises.count - 1 {
+                                Button { store.moveExercise(from: i, to: i + 1) } label: { Label("下移", systemImage: "arrow.down") }
+                            }
+                        }
                         .listRowBackground(RoundedRectangle(cornerRadius: 12)
                             .fill(i == t.current ? Color.brand.opacity(0.22) : Color.white.opacity(0.1)))
                     }
                 }
             }
             .navigationTitle("动作")
+            .heartRateToolbar(store.displayHeartRate)
         }
     }
 }
@@ -282,12 +314,31 @@ private struct ControlsPage: View {
                             color: .yellow) { store.workout.togglePause() }
                         .disabled(!store.workout.isRunning)
                 }
-                if !store.workout.isRunning {
+                if let a = store.currentAdvice, let title = a.adviceTitle {
+                    Button { store.applyCurrentAdvice() } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label("采用建议", systemImage: "chart.line.uptrend.xyaxis").font(.footnote.bold())
+                            Text(title).font(.caption2).lineLimit(2)
+                        }
+                    }
+                    .buttonStyle(.bordered).tint(.brand)
+                }
+                if let label = store.applyToRemainingLabel {
+                    Button { store.applyCurrentToRemaining() } label: {
+                        Label(label, systemImage: "square.on.square").font(.footnote).lineLimit(2)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                if store.mirroringPhone {
+                    Text("iPhone 上的训练：在这里的操作会立即同步到 iPhone，结束后由 iPhone 保存")
+                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                } else if !store.workout.isRunning {
                     Text("未连接\"健康\"，只记录组数")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
             }
             .navigationTitle(store.training?.title ?? "训练")
+            .heartRateToolbar(store.displayHeartRate)
         }
     }
 
@@ -320,10 +371,10 @@ private struct MetricsPage: View {
                     .font(.system(size: 38, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.yellow)
-                metric(store.workout.heartRate > 0 ? "\(Int(store.workout.heartRate))" : "--", "次/分",
+                metric(store.displayHeartRate > 0 ? "\(Int(store.displayHeartRate))" : "--", "次/分",
                        symbol: "heart.fill", color: .red)
                 metric("\(Int(store.workout.activeEnergy))", "千卡", symbol: "flame.fill", color: .orange)
-                metric("\(t?.doneSetCount ?? 0)", "组 · \(Int(t?.totalVolume ?? 0)) kg", symbol: "dumbbell.fill", color: .brand)
+                metric("\(t?.doneSetCount ?? 0)", "组 · \(Int(WeightUnit.current.fromKg(t?.totalVolume ?? 0))) \(WeightUnit.current.symbol)", symbol: "dumbbell.fill", color: .brand)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.horizontal, 6)
@@ -336,5 +387,28 @@ private struct MetricsPage: View {
             Text(value).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit()
             Text(unit).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
         }
+    }
+}
+
+// MARK: - 右上角实时心率
+
+/// 训练中右上角的实时心率
+struct HeartRateBadge: View {
+    let bpm: Double
+    var body: some View {
+        HStack(spacing: 2) {
+            Image(systemName: "heart.fill").foregroundStyle(.red)
+                .symbolEffect(.pulse, options: .repeating, isActive: bpm > 0)
+            Text(bpm > 0 ? "\(Int(bpm))" : "--").monospacedDigit()
+        }
+        .font(.caption.bold())
+        .accessibilityLabel(bpm > 0 ? "心率 \(Int(bpm))" : "心率测量中")
+    }
+}
+
+extension View {
+    /// 在导航栏右上角显示实时心率
+    func heartRateToolbar(_ bpm: Double) -> some View {
+        toolbar { ToolbarItem(placement: .topBarTrailing) { HeartRateBadge(bpm: bpm) } }
     }
 }

@@ -36,7 +36,7 @@ enum HealthAutoSync {
         // 其他设备记录的体能训练
         result.workouts = await importWorkouts(context: context, profile: profile, health: health)
         // 经期记录（自动同步每天最多一次；手动同步每次都查）
-        if profile.sex == .female {
+        if CycleSettings.isEnabled(for: profile) {
             let last = UserDefaults.standard.object(forKey: cycleKey) as? Date
             if manual || (last.map { !Calendar.current.isDateInToday($0) } ?? true) {
                 result.cycleDays = await CycleStore.importFromHealth(context)
