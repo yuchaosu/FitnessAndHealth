@@ -132,6 +132,11 @@ final class CalculationTests: XCTestCase {
     }
 
     func testBundledRestaurantMenus() throws {
+        XCTAssertEqual(Set(RestaurantMenus.all.map(\.id)), ["fiveguys", "popeyes", "canes"], "餐厅数据未全部打包")
+        for menu in RestaurantMenus.all {
+            XCTAssertEqual(Set(menu.items.map(\.name)).count, menu.items.count, "\(menu.name) 菜品重名")
+            XCTAssertFalse(menu.items.isEmpty, menu.name)
+        }
         let five = try XCTUnwrap(RestaurantMenus.all.first { $0.id == "fiveguys" }, "Five Guys 数据未打包")
         XCTAssertGreaterThan(five.items.count, 50)
         XCTAssertEqual(Set(five.items.map(\.name)).count, five.items.count, "菜品重名")

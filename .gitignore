@@ -5,3 +5,6 @@ DerivedData/
 *.xcodeproj/project.xcworkspace/xcuserdata/
 *.xcuserstate
 .claude/
+
+# 用户下载的餐厅官方 PDF（只用于提取数据，不提交）
+/*.pdf
