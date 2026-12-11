@@ -281,4 +281,49 @@ enum WatchLiveCommand: Codable, Sendable, Equatable {
     case shiftRest(Double)
     case togglePause
     case finish
+    /// 调整训练顺序（器械被占用时先做别的）
+    case moveExercise(from: Int, to: Int)
+    /// 替换动作：没做过的组换成新动作；已做过的组保留在原动作，新动作插在后面
+    case replaceExercise(index: Int, with: WatchPlanExercise, previous: [WatchSetDTO])
+    case addExercise(WatchPlanExercise, previous: [WatchSetDTO])
+    case removeExercise(index: Int)
+    case removeSet(exercise: Int, set: Int)
+    case setRest(exercise: Int, seconds: Int)
+}
+
+/// 进行中训练的结构调整（手表、iPhone 共用，便于测试）
+enum TrainingEdits {
+    /// 移动动作，同时移动对应的计划设置；返回新的当前动作下标
+    static func move<T, P>(_ items: inout [T], plan: inout [P], from: Int, to: Int, current: Int) -> Int {
+        guard items.indices.contains(from), (0..<items.count).contains(to), from != to else { return current }
+        let x = items.remove(at: from); items.insert(x, at: to)
+        if plan.indices.contains(from), plan.count == items.count {
+            let p = plan.remove(at: from); plan.insert(p, at: to)
+        }
+        if current == from { return to }
+        if from < current && to >= current { return current - 1 }
+        if from > current && to <= current { return current + 1 }
+        return current
+    }
+
+    /// 替换：返回新动作所在下标
+    static func replace(_ exercises: inout [WatchFinishedExercise], plan: inout [WatchPlanExercise], index i: Int,
+                        with pe: WatchPlanExercise, previous: [WatchSetDTO]) -> Int {
+        guard exercises.indices.contains(i) else { return i }
+        let old = exercises[i]
+        let remaining = max(1, old.sets.filter { !$0.done }.count)
+        var newSets = pe.initialSets(previous: previous)
+        if newSets.count > remaining { newSets = Array(newSets.prefix(remaining)) }
+        while newSets.count < remaining { var s = newSets.last ?? WatchSetDTO(); s.id = UUID(); s.done = false; newSets.append(s) }
+        let new = WatchFinishedExercise(name: pe.name, recordType: pe.recordType, restSeconds: pe.restSeconds, sets: newSets)
+        if old.sets.contains(where: \.done) {
+            exercises[i].sets = old.sets.filter(\.done)
+            exercises.insert(new, at: i + 1)
+            if plan.count >= i + 1 { plan.insert(pe, at: min(i + 1, plan.count)) }
+            return i + 1
+        }
+        exercises[i] = new
+        if plan.indices.contains(i) { plan[i] = pe }
+        return i
+    }
 }
