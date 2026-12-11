@@ -32,6 +32,7 @@ enum CycleStore {
         if existing == nil { context.insert(record) }
         try? context.save()
         syncHealth(around: date, edited: record, context)
+        Task { @MainActor in await CycleReminders.reschedule(context) }
     }
 
     static func delete(date: Date, _ context: ModelContext) {
@@ -39,6 +40,7 @@ enum CycleStore {
         let sampleID = record.healthSampleID
         context.delete(record)
         try? context.save()
+        Task { @MainActor in await CycleReminders.reschedule(context) }
         Task {
             if let sampleID, sampleID != externalMarker { await CycleHealthSync.shared.deleteSample(id: sampleID) }
             await resync(around: date, edited: nil, context)
