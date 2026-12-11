@@ -15,6 +15,9 @@ struct IngredientListEditor: View {
             .onDelete { ingredients.remove(atOffsets: $0) }
             .onMove { ingredients.move(fromOffsets: $0, toOffset: $1) }
             Button { showPicker = true } label: { Label("添加食材", systemImage: "plus.circle") }
+                .sheet(isPresented: $showPicker) {
+                    FoodPickerView { ingredients.append($0) }
+                }
         } header: {
             HStack {
                 Text(title)
@@ -23,9 +26,6 @@ struct IngredientListEditor: View {
             }
         } footer: {
             Text("点状态标签切换生/熟、去皮/带皮、水煮/煎/炒等；左滑删除。克数均为可食部。")
-        }
-        .sheet(isPresented: $showPicker) {
-            FoodPickerView { ingredients.append($0) }
         }
     }
 }
