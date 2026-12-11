@@ -15,6 +15,7 @@ struct FitnessAndHealthWatchApp: App {
                     await WatchStore.shared.recoverIfNeeded()
                     #if DEBUG
                     WatchStore.shared.openDebugScreen()
+                    await WatchStore.shared.sendSyncTestIfRequested()
                     #endif
                 }
         }
@@ -88,6 +89,25 @@ extension WatchStore {
         default:
             break
         }
+    }
+
+    /// 调试：启动参数 `-watchSendTest YES`。等收到 iPhone 同步来的计划后，
+    /// 用计划第一天的动作生成一条已完成训练，走正式的 PhoneConnector.send 传回 iPhone（测试双向同步）
+    func sendSyncTestIfRequested() async {
+        guard UserDefaults.standard.bool(forKey: "watchSendTest") else { return }
+        for _ in 0..<60 where plan == nil { try? await Task.sleep(for: .milliseconds(500)) }
+        guard let day = plan?.days.first(where: { !$0.isRest && !$0.exercises.isEmpty }) else { return }
+        let ex = day.exercises.prefix(2).map { e in
+            WatchFinishedExercise(name: e.name, recordType: e.recordType, restSeconds: e.restSeconds,
+                                  sets: (0..<3).map { _ in WatchSetDTO(weight: 50, reps: 8, done: true) })
+        }
+        let f = WatchFinishedSession(uid: "watch-sync-test-\(Int(Date.now.timeIntervalSince1970))", title: day.title,
+                                     planWeekdayIndex: day.weekdayIndex,
+                                     startedAt: .now.addingTimeInterval(-40 * 60), endedAt: .now,
+                                     exercises: Array(ex), healthWorkoutUUID: nil, activeEnergyKcal: 0,
+                                     averageHeartRate: nil)
+        PhoneConnector.shared.send(f)
+        summary = f
     }
 }
 #endif

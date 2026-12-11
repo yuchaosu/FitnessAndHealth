@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import WatchConnectivity
+import os
 
 // MARK: - 计划 / 训练 ⇄ 手表数据的转换（纯逻辑，便于测试）
 
@@ -83,6 +84,7 @@ enum WatchPayloadMapper {
 @MainActor
 final class WatchSync: NSObject, WCSessionDelegate {
     static let shared = WatchSync()
+    private static let log = Logger(subsystem: "com.ycsu.FitnessAndHealth", category: "WatchSync")
 
     private var container: ModelContainer?
     private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
@@ -114,9 +116,16 @@ final class WatchSync: NSObject, WCSessionDelegate {
     /// 收到手表结束的训练：生成 WorkoutSession 和运动记录（按 uid 去重，重复传输不会多出记录）
     func receive(_ f: WatchFinishedSession, context: ModelContext) {
         let sessions = (try? context.fetch(FetchDescriptor<WorkoutSession>())) ?? []
-        guard !sessions.contains(where: { $0.uid == f.uid }) else { return }
+        guard !sessions.contains(where: { $0.uid == f.uid }) else {
+            Self.log.info("手表训练 \(f.uid, privacy: .public) 已存在，跳过")
+            return
+        }
         let s = WatchPayloadMapper.workoutSession(from: f)
-        guard s.doneSetCount > 0 else { return }
+        guard s.doneSetCount > 0 else {
+            Self.log.error("手表训练 \(f.uid, privacy: .public) 没有可识别的完成组（动作 \(f.exercises.map(\.name), privacy: .public)），未保存")
+            return
+        }
+        Self.log.info("收到手表训练 \(f.uid, privacy: .public)：\(s.doneSetCount) 组")
 
         // 如果之前已从"健康"手动导入过手表的这条体能训练，先移除那条，避免重复
         if let hid = f.healthWorkoutUUID {
@@ -174,10 +183,33 @@ final class WatchSync: NSObject, WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         let data = userInfo[WatchFinishedSession.userInfoKey] as? Data
+        Self.log.info("didReceiveUserInfo：键 \(Array(userInfo.keys), privacy: .public)")
         Task { @MainActor in
-            guard let f = WatchCoding.decode(WatchFinishedSession.self, from: data),
-                  let context = self.container?.mainContext else { return }
+            guard let f = WatchCoding.decode(WatchFinishedSession.self, from: data) else {
+                Self.log.error("手表训练数据解码失败（\(data?.count ?? 0) 字节）")
+                return
+            }
+            guard let context = self.container?.mainContext else {
+                Self.log.error("收到手表训练时数据库还没准备好")
+                return
+            }
             self.receive(f, context: context)
+        }
+    }
+
+    /// 手表在 iPhone 可连接时用 sendMessage 即时发来的训练：处理后回执，手表据此确认送达
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                             replyHandler: @escaping ([String: Any]) -> Void) {
+        let data = message[WatchFinishedSession.userInfoKey] as? Data
+        Self.log.info("didReceiveMessage：\(data?.count ?? 0) 字节")
+        Task { @MainActor in
+            if let f = WatchCoding.decode(WatchFinishedSession.self, from: data), let context = self.container?.mainContext {
+                self.receive(f, context: context)
+                replyHandler(["ok": true])
+            } else {
+                Self.log.error("即时消息无法处理（解码失败或数据库未就绪）")
+                replyHandler(["ok": false])
+            }
         }
     }
 
