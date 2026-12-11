@@ -50,7 +50,10 @@ private struct SetEntryPage: View {
     /// 一个可用表冠调整的数值
     struct Value {
         var unit: String
+        /// 表冠步长
         var step: Double
+        /// 加减按钮步长（nil = 与表冠相同）
+        var buttonStep: Double? = nil
         var range: ClosedRange<Double>
         var binding: Binding<Double>
         var format: (Double) -> String
@@ -147,6 +150,13 @@ private struct SetEntryPage: View {
             .buttonStyle(.plain)
             .accessibilityLabel("加一组")
             Spacer(minLength: 0)
+            if store.applyToRemainingLabel != nil {
+                Button { store.applyCurrentToRemaining() } label: {
+                    Image(systemName: "square.on.square").font(.system(size: 14)).foregroundStyle(Color.brand)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("其余未完成的组都改成这一组的重量和次数")
+            }
         }
         .frame(height: 18)
     }
@@ -178,7 +188,7 @@ private struct SetEntryPage: View {
     private func stepButton(_ symbol: String, sign: Double, values: [Value]) -> some View {
         Button {
             let v = values[focus == .secondary && values.count > 1 ? 1 : 0]
-            let n = v.binding.wrappedValue + sign * v.step
+            let n = v.binding.wrappedValue + sign * (v.buttonStep ?? v.step)
             v.binding.wrappedValue = min(max(n, v.range.lowerBound), v.range.upperBound)
             WKInterfaceDevice.current().play(.click)
         } label: {
@@ -203,6 +213,9 @@ private struct SetEntryPage: View {
         let e = t.current, i = t.currentSet
         let type = t.exercises[e].recordType
         let weightStep = t.plan.indices.contains(e) ? t.plan[e].weightStep : 2.5
+        let unit = WeightUnit.current
+        let weight = Binding<Double>(get: { unit.fromKg(store.training?.exercises[e].sets[i].weight ?? 0) },
+                                     set: { v in store.update { $0.exercises[e].sets[i].weight = unit.kgFromInput(v) } })
         func bind(_ kp: WritableKeyPath<WatchSetDTO, Double>) -> Binding<Double> {
             Binding(get: { store.training?.exercises[e].sets[i][keyPath: kp] ?? 0 },
                     set: { v in store.update { $0.exercises[e].sets[i][keyPath: kp] = v } })
@@ -214,7 +227,8 @@ private struct SetEntryPage: View {
         let int: (Double) -> String = { String(Int($0.rounded())) }
         switch type {
         case .weightReps:
-            return [Value(unit: "kg", step: weightStep, range: 0...500, binding: bind(\.weight), format: { $0.watchClean }),
+            return [Value(unit: unit.symbol, step: unit.fineStep, buttonStep: unit.coarseStep(kgStep: weightStep),
+                          range: unit.range(kg: 0...500), binding: weight, format: { (($0 * 10).rounded() / 10).watchClean }),
                     Value(unit: "次", step: 1, range: 0...100, binding: reps, format: int)]
         case .reps:
             return [Value(unit: "次", step: 1, range: 0...200, binding: reps, format: int)]
@@ -284,6 +298,12 @@ private struct ControlsPage: View {
                             color: .yellow) { store.workout.togglePause() }
                         .disabled(!store.workout.isRunning)
                 }
+                if let label = store.applyToRemainingLabel {
+                    Button { store.applyCurrentToRemaining() } label: {
+                        Label(label, systemImage: "square.on.square").font(.footnote).lineLimit(2)
+                    }
+                    .buttonStyle(.bordered)
+                }
                 if !store.workout.isRunning {
                     Text("未连接\"健康\"，只记录组数")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -326,7 +346,7 @@ private struct MetricsPage: View {
                 metric(store.workout.heartRate > 0 ? "\(Int(store.workout.heartRate))" : "--", "次/分",
                        symbol: "heart.fill", color: .red)
                 metric("\(Int(store.workout.activeEnergy))", "千卡", symbol: "flame.fill", color: .orange)
-                metric("\(t?.doneSetCount ?? 0)", "组 · \(Int(t?.totalVolume ?? 0)) kg", symbol: "dumbbell.fill", color: .brand)
+                metric("\(t?.doneSetCount ?? 0)", "组 · \(Int(WeightUnit.current.fromKg(t?.totalVolume ?? 0))) \(WeightUnit.current.symbol)", symbol: "dumbbell.fill", color: .brand)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.horizontal, 6)

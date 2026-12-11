@@ -54,7 +54,8 @@ func liveClock(_ s: Double) -> String {
 struct WatchLiveSessionView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmFinish = false
-    @State private var editing: (exercise: Int, set: Int)?
+    /// set 为 nil 时表示一键修改该动作所有未完成的组
+    @State private var editing: (exercise: Int, set: Int?)?
     @State private var weight: Double = 0
     @State private var reps = 0
     private var sync: WatchSync { WatchSync.shared }
@@ -77,8 +78,17 @@ struct WatchLiveSessionView: View {
                                            toggle: { sync.sendLiveCommand(.toggleSet(exercise: ei, set: si)) },
                                            edit: { editing = (ei, si); weight = set.weight; reps = set.reps })
                                 }
-                                Button { sync.sendLiveCommand(.addSet(exercise: ei)) } label: { Label("加一组", systemImage: "plus") }
-                                    .font(.subheadline)
+                                HStack {
+                                    Button { sync.sendLiveCommand(.addSet(exercise: ei)) } label: { Label("加一组", systemImage: "plus") }
+                                    Spacer()
+                                    if e.recordType == .weightReps, e.sets.contains(where: { !$0.done }) {
+                                        Button {
+                                            let ref = e.sets.first { !$0.done } ?? e.sets[0]
+                                            editing = (ei, nil); weight = ref.weight; reps = ref.reps
+                                        } label: { Label("一键修改", systemImage: "square.on.square") }
+                                    }
+                                }
+                                .font(.subheadline).buttonStyle(.borderless)
                             } header: {
                                 HStack {
                                     Text(e.name)
@@ -116,15 +126,22 @@ struct WatchLiveSessionView: View {
         .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             NavigationStack {
                 Form {
-                    NumberField(title: "重量", value: $weight, unit: "kg", fractionDigits: 1, range: 0...500)
+                    NumberField(title: "重量", value: $weight.inWeightUnit(), unit: WeightUnit.current.symbol, fractionDigits: 1,
+                                range: WeightUnit.current.range(kg: 0...500))
                     NumberField("次数", value: $reps, unit: "次", range: 0...200)
                 }
-                .navigationTitle("修改这一组").navigationBarTitleDisplayMode(.inline)
+                .navigationTitle(editing?.set == nil ? "未完成的组都改为" : "修改这一组").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("取消") { editing = nil } }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("保存") {
-                            if let e = editing { sync.sendLiveCommand(.editSet(exercise: e.exercise, set: e.set, weight: weight, reps: reps)) }
+                            if let e = editing {
+                                if let i = e.set {
+                                    sync.sendLiveCommand(.editSet(exercise: e.exercise, set: i, weight: weight, reps: reps))
+                                } else {
+                                    sync.sendLiveCommand(.editRemaining(exercise: e.exercise, weight: weight, reps: reps))
+                                }
+                            }
                             editing = nil
                         }
                     }
@@ -202,7 +219,7 @@ struct WatchLiveSessionView: View {
             if set.kind != .working { Text(set.kind.title).font(.caption).foregroundStyle(.secondary) }
             Spacer()
             Button(action: edit) {
-                Text((set.weight > 0 ? "\(set.weight.watchClean) kg × " : "") + "\(set.reps) 次").monospacedDigit()
+                Text((set.weight > 0 ? set.weight.weightText + " × " : "") + "\(set.reps) 次").monospacedDigit()
             }
             .buttonStyle(.borderless)
         }

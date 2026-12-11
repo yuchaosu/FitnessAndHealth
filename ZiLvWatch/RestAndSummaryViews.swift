@@ -3,6 +3,9 @@ import SwiftUI
 /// 组间休息：大号倒计时 + 圆环，±15 秒 / 跳过
 struct RestTimerView: View {
     let store: WatchStore
+    /// 表冠累计值：每转一格 5 秒
+    @State private var crown: Double = 0
+    @State private var lastCrown: Double = 0
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -27,6 +30,7 @@ struct RestTimerView: View {
                             }
                         }
                         .frame(width: 118, height: 118)
+                        Text("转动表冠 ±5 秒").font(.system(size: 10)).foregroundStyle(.tertiary)
                         if let next = nextText {
                             Text(next).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                         }
@@ -43,6 +47,16 @@ struct RestTimerView: View {
                     .frame(maxHeight: .infinity)
                 }
             }
+        }
+        .focusable()
+        .digitalCrownRotation($crown, from: -3600, through: 3600, by: 5, sensitivity: .low,
+                              isContinuous: true, isHapticFeedbackEnabled: true)
+        .onChange(of: crown) { _, v in
+            let delta = (v - lastCrown) / 5
+            guard abs(delta) >= 1 else { return }
+            let steps = delta.rounded(.towardZero)
+            store.shiftRest(steps * 5)
+            lastCrown += steps * 5
         }
     }
 
@@ -71,7 +85,7 @@ struct WorkoutSummaryView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                     item(watchClock(summary.duration), "时长", .yellow)
                     item("\(summary.doneSetCount)", "组数", .brand)
-                    item("\(Int(summary.totalVolume))", "容量 kg", .brand)
+                    item(WeightUnit.current.number(summary.totalVolume).components(separatedBy: ".")[0], "容量 \(WeightUnit.current.symbol)", .brand)
                     item("\(Int(summary.activeEnergyKcal))", "千卡", .orange)
                     item(summary.averageHeartRate.map { "\(Int($0))" } ?? "--", "平均心率", .red)
                 }

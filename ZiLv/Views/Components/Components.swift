@@ -190,3 +190,10 @@ extension View {
         }
     }
 }
+
+extension Binding where Value == Double {
+    /// 公斤数值 ↔ 当前单位（公斤 / 磅）显示与输入
+    func inWeightUnit(_ u: WeightUnit = .current) -> Binding<Double> {
+        Binding(get: { u.fromKg(wrappedValue) }, set: { wrappedValue = u.kgFromInput($0) })
+    }
+}

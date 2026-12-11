@@ -106,6 +106,7 @@ final class WatchStore {
 
     func setPlan(_ p: WatchPlanPayload?) {
         plan = p
+        if let u = p?.weightUnit { UserDefaults.standard.set(u.rawValue, forKey: WeightUnit.defaultsKey) }
         UserDefaults.standard.set(p.flatMap { WatchCoding.encode($0) }, forKey: Self.planKey)
     }
 
@@ -245,6 +246,36 @@ final class WatchStore {
         if rest > 0 { startRest(rest) }
     }
 
+    /// 一键修改：把指定组的重量、次数（或时长、距离）应用到该动作后面所有未完成的组
+    func applyToRemaining(exercise e: Int, from i: Int) {
+        update { t in
+            guard t.exercises.indices.contains(e), t.exercises[e].sets.indices.contains(i) else { return }
+            let src = t.exercises[e].sets[i]
+            for j in t.exercises[e].sets.indices where j != i && !t.exercises[e].sets[j].done {
+                t.exercises[e].sets[j].weight = src.weight
+                t.exercises[e].sets[j].reps = src.reps
+                t.exercises[e].sets[j].seconds = src.seconds
+                t.exercises[e].sets[j].distanceKm = src.distanceKm
+            }
+        }
+        WKInterfaceDevice.current().play(.success)
+    }
+
+    func applyCurrentToRemaining() {
+        guard let t = training else { return }
+        applyToRemaining(exercise: t.current, from: t.currentSet)
+    }
+
+    /// 控制页按钮文字（没有其他未完成的组时为 nil）
+    var applyToRemainingLabel: String? {
+        guard let t = training, t.exercises.indices.contains(t.current),
+              t.exercises[t.current].sets.indices.contains(t.currentSet) else { return nil }
+        let ex = t.exercises[t.current]
+        let others = ex.sets.indices.filter { $0 != t.currentSet && !ex.sets[$0].done }.count
+        guard others > 0 else { return nil }
+        return "其余 \(others) 组都改为 " + ex.sets[t.currentSet].summary(ex.recordType)
+    }
+
     static func nextUnfinished(after e: Int, in exercises: [WatchFinishedExercise]) -> Int? {
         let n = exercises.count
         guard n > 0 else { return nil }
@@ -350,6 +381,14 @@ final class WatchStore {
                 guard t.exercises.indices.contains(e), t.exercises[e].sets.indices.contains(i) else { return }
                 t.exercises[e].sets[i].weight = max(0, w)
                 t.exercises[e].sets[i].reps = max(0, r)
+            }
+        case .editRemaining(let e, let w, let r):
+            update { t in
+                guard t.exercises.indices.contains(e) else { return }
+                for j in t.exercises[e].sets.indices where !t.exercises[e].sets[j].done {
+                    t.exercises[e].sets[j].weight = max(0, w)
+                    t.exercises[e].sets[j].reps = max(0, r)
+                }
             }
         case .skipRest:
             skipRest()

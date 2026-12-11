@@ -44,7 +44,7 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
 
     func summary(_ type: RecordType) -> String {
         switch type {
-        case .weightReps: return "\(weight.cleanString)kg×\(reps)"
+        case .weightReps: return "\(WeightUnit.current.text(weight, space: false))×\(reps)"
         case .reps: return "\(reps)次"
         case .time: return "\(Int(seconds))秒"
         case .distanceTime: return "\(distanceKm.cleanString)km/\(Int(seconds / 60))分"
