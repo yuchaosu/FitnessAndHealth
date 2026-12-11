@@ -1,0 +1,233 @@
+import SwiftUI
+import SwiftData
+
+struct PlanView: View {
+    @Bindable var profile: UserProfile
+    @Environment(\.modelContext) private var context
+    @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }, sort: \WorkoutPlan.createdAt, order: .reverse)
+    private var plans: [WorkoutPlan]
+    @State private var showSetup = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let plan = plans.first {
+                    PlanOverview(plan: plan, profile: profile)
+                } else {
+                    ContentUnavailableView {
+                        Label("还没有训练计划", systemImage: "calendar.badge.plus")
+                    } description: {
+                        Text("根据你的目标（\(profile.goal.title)）、训练经验和可用时间生成一周计划")
+                    } actions: {
+                        Button("生成计划") { showSetup = true }.buttonStyle(.borderedProminent)
+                    }
+                }
+            }
+            .navigationTitle("训练计划")
+            .toolbar {
+                if !plans.isEmpty {
+                    Button("重新生成") { showSetup = true }
+                }
+            }
+            .sheet(isPresented: $showSetup) {
+                PlanSetupView(profile: profile) { newPlan in
+                    for p in plans { p.isActive = false }
+                    context.insert(newPlan)
+                }
+            }
+        }
+    }
+}
+
+struct PlanSetupView: View {
+    @Bindable var profile: UserProfile
+    var onCreate: (WorkoutPlan) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var goal: FitnessGoal = .loseFat
+    @State private var experience: ExperienceLevel = .beginner
+    @State private var days = 3
+    @State private var minutes = 45
+    @State private var gym = true
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("目的", selection: $goal) {
+                        ForEach(FitnessGoal.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: { Text("健身目的") } footer: { Text(goalDescription) }
+                Section("条件") {
+                    Picker("训练经验", selection: $experience) {
+                        ForEach(ExperienceLevel.allCases) { Text($0.title).tag($0) }
+                    }
+                    Stepper("每周 \(days) 天", value: $days, in: 2...6)
+                    Stepper("每次 \(minutes) 分钟", value: $minutes, in: 20...120, step: 5)
+                    Toggle("可以去健身房", isOn: $gym)
+                }
+            }
+            .navigationTitle("生成计划")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("生成") {
+                        // 同步回个人资料，饮食目标会随目的一起调整
+                        profile.goal = goal
+                        profile.experience = experience
+                        profile.trainingDaysPerWeek = days
+                        profile.minutesPerSession = minutes
+                        profile.hasGymAccess = gym
+                        let plan = PlanGenerator.generate(
+                            options: PlanOptions(goal: goal, experience: experience, daysPerWeek: days,
+                                                 minutesPerSession: minutes, hasGym: gym),
+                            profile: profile)
+                        onCreate(plan)
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear {
+                goal = profile.goal; experience = profile.experience; days = profile.trainingDaysPerWeek
+                minutes = profile.minutesPerSession; gym = profile.hasGymAccess
+            }
+        }
+    }
+
+    private var goalDescription: String {
+        switch goal {
+        case .loseFat: return "力量训练保留肌肉 + 有氧/HIIT 扩大热量缺口，饮食每日约少 500 千卡。"
+        case .gainMuscle: return "分化训练、渐进超负荷，饮食热量略有盈余（+300 千卡），高蛋白。"
+        case .keepFit: return "全身力量 + 有氧 + 柔韧，均衡发展，饮食维持热量平衡。"
+        case .endurance: return "以跑步为主，80/20 强度分配，搭配跑者力量与交叉训练。"
+        }
+    }
+}
+
+struct PlanOverview: View {
+    let plan: WorkoutPlan
+    @Bindable var profile: UserProfile
+
+    var body: some View {
+        let today = Weekday.index(of: .now)
+        let weekStart = Date.now.adding(days: -today)
+        List {
+            Section {
+                Text(plan.title).font(.headline)
+                Text(plan.summary).font(.footnote).foregroundStyle(.secondary)
+            }
+            Section("本周") {
+                ForEach(plan.days.sorted { $0.weekdayIndex < $1.weekdayIndex }) { day in
+                    let date = weekStart.adding(days: day.weekdayIndex)
+                    NavigationLink {
+                        PlanDayDetailView(plan: plan, day: day, date: date, profile: profile)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text(Weekday.names[day.weekdayIndex])
+                                .font(.subheadline.bold())
+                                .foregroundStyle(day.weekdayIndex == today ? Color.white : .primary)
+                                .frame(width: 44, height: 44)
+                                .background(day.weekdayIndex == today ? Color.mint1 : Color(.tertiarySystemFill), in: Circle())
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(day.title).foregroundStyle(day.isRest ? .secondary : .primary)
+                                if !day.isRest {
+                                    Text("\(day.exercises.count) 个动作 · 约 \(Int(day.exercises.reduce(0) { $0 + $1.durationMinutes })) 分钟 · \(Int(PlanGenerator.estimatedCalories(for: day, body: profile.body))) 千卡")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                            if plan.isCompleted(date) {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.mint1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct PlanDayDetailView: View {
+    let plan: WorkoutPlan
+    let day: PlanDay
+    let date: Date
+    @Bindable var profile: UserProfile
+    @Environment(\.modelContext) private var context
+    @Environment(HealthKitManager.self) private var health
+    @Environment(\.dismiss) private var dismiss
+    @State private var done: Set<UUID> = []
+
+    var body: some View {
+        List {
+            Section {
+                Text(day.focus).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Section("动作") {
+                ForEach(day.exercises) { e in
+                    Button {
+                        if done.contains(e.id) { done.remove(e.id) } else { done.insert(e.id) }
+                    } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: done.contains(e.id) ? "checkmark.circle.fill" : "circle")
+                                .font(.title3).foregroundStyle(done.contains(e.id) ? Color.mint1 : .secondary)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(e.name).font(.headline).foregroundStyle(.primary)
+                                Text(e.prescription).font(.subheadline).foregroundStyle(.primary)
+                                if !e.tip.isEmpty { Text(e.tip).font(.caption).foregroundStyle(.secondary) }
+                            }
+                            Spacer()
+                            Text("\(Int(CalorieCalculator.exerciseCalories(met: e.met, minutes: e.durationMinutes, body: profile.body))) 千卡")
+                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            if !day.isRest {
+                Section {
+                    if plan.isCompleted(date) {
+                        Label("这天的训练已完成", systemImage: "checkmark.seal.fill").foregroundStyle(Color.mint1)
+                    } else {
+                        Button {
+                            complete()
+                        } label: {
+                            Label(done.isEmpty ? "全部完成并记录" : "记录已勾选的 \(done.count) 个动作",
+                                  systemImage: "checkmark.seal")
+                        }
+                        .disabled(date > .now)
+                    }
+                } footer: {
+                    Text("完成后会自动生成运动记录（同步到\"健康\"）并计入当天的热量预算。")
+                }
+            }
+        }
+        .navigationTitle(day.title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func complete() {
+        let chosen = done.isEmpty ? day.exercises : day.exercises.filter { done.contains($0.id) }
+        let minutes = chosen.reduce(0) { $0 + $1.durationMinutes }
+        let kcal = chosen.reduce(0) {
+            $0 + CalorieCalculator.exerciseCalories(met: $1.met, minutes: $1.durationMinutes, body: profile.body)
+        }
+        guard minutes > 0 else { return }
+        let start = Calendar.current.isDateInToday(date)
+            ? Date.now.addingTimeInterval(-minutes * 60)
+            : date.withCurrentTime()
+        // 整堂课记为一次体能训练，"健康"中的类型取用时最长的动作
+        let main = chosen.max { $0.durationMinutes < $1.durationMinutes }
+        let exercise = main.flatMap { ExerciseLibrary.named($0.name) }
+        let strength = chosen.contains { $0.sets > 0 } && exercise?.category != .cardio
+        let record = WorkoutRecord(date: start, exerciseName: day.title,
+                                   category: strength ? .strength : (exercise?.category ?? .cardio),
+                                   durationMinutes: minutes, met: kcal / max(minutes, 1) * 60 / (CalorieCalculator.bmr(profile.body) / 24),
+                                   calories: kcal,
+                                   note: chosen.map { "\($0.name)（\($0.prescription)）" }.joined(separator: "\n"))
+        let hkExercise = strength ? ExerciseLibrary.named("力量训练（综合）") : exercise
+        RecordStore.addWorkout(record, exercise: hkExercise, context: context, health: health)
+        plan.completedDays.append(DayKey.string(from: date))
+        dismiss()
+    }
+}

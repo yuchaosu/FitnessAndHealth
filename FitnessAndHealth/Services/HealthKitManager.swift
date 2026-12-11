@@ -1,0 +1,206 @@
+import Foundation
+import HealthKit
+import Observation
+
+struct HealthWorkoutSummary: Identifiable {
+    let id: UUID
+    let type: HKWorkoutActivityType
+    let start: Date
+    let durationMinutes: Double
+    let calories: Double?
+    let distanceKm: Double?
+    let sourceName: String
+}
+
+@MainActor
+@Observable
+final class HealthKitManager {
+    static let shared = HealthKitManager()
+
+    let store = HKHealthStore()
+    var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+    var hasRequestedAuthorization = false
+    var lastError: String?
+
+    // 今日数据（供首页展示）
+    var steps: Double = 0
+    var activeEnergy: Double = 0
+
+    private static let autoSyncKey = "health_auto_sync"
+    var autoSync: Bool {
+        get { access(keyPath: \.autoSync); return UserDefaults.standard.object(forKey: Self.autoSyncKey) as? Bool ?? true }
+        set { withMutation(keyPath: \.autoSync) { UserDefaults.standard.set(newValue, forKey: Self.autoSyncKey) } }
+    }
+
+    private let energy = HKQuantityType(.activeEnergyBurned)
+    private let dietaryEnergy = HKQuantityType(.dietaryEnergyConsumed)
+    private let protein = HKQuantityType(.dietaryProtein)
+    private let carbs = HKQuantityType(.dietaryCarbohydrates)
+    private let fat = HKQuantityType(.dietaryFatTotal)
+    private let bodyMass = HKQuantityType(.bodyMass)
+    private let height = HKQuantityType(.height)
+    private let stepCount = HKQuantityType(.stepCount)
+    private let distanceWalkRun = HKQuantityType(.distanceWalkingRunning)
+    private let distanceCycling = HKQuantityType(.distanceCycling)
+    private let distanceSwimming = HKQuantityType(.distanceSwimming)
+
+    private var shareTypes: Set<HKSampleType> {
+        [HKObjectType.workoutType(), energy, dietaryEnergy, protein, carbs, fat, bodyMass,
+         distanceWalkRun, distanceCycling, distanceSwimming]
+    }
+    private var readTypes: Set<HKObjectType> {
+        [HKObjectType.workoutType(), energy, dietaryEnergy, bodyMass, height, stepCount,
+         distanceWalkRun, distanceCycling, distanceSwimming]
+    }
+
+    func requestAuthorization() async {
+        guard isAvailable else { lastError = "此设备不支持\"健康\""; return }
+        do {
+            try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
+            hasRequestedAuthorization = true
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    // MARK: - 读取
+
+    func refreshToday() async {
+        guard isAvailable else { return }
+        steps = await sum(stepCount, unit: .count(), on: .now)
+        activeEnergy = await sum(energy, unit: .kilocalorie(), on: .now)
+    }
+
+    func sum(_ type: HKQuantityType, unit: HKUnit, on day: Date) async -> Double {
+        let predicate = HKQuery.predicateForSamples(withStart: day.startOfDay, end: day.endOfDay)
+        let descriptor = HKStatisticsQueryDescriptor(
+            predicate: HKSamplePredicate.quantitySample(type: type, predicate: predicate),
+            options: .cumulativeSum)
+        let result = try? await descriptor.result(for: store)
+        return result?.sumQuantity()?.doubleValue(for: unit) ?? 0
+    }
+
+    func latestQuantity(_ type: HKQuantityType, unit: HKUnit) async -> Double? {
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: type)],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+            limit: 1)
+        let samples = try? await descriptor.result(for: store)
+        return samples?.first?.quantity.doubleValue(for: unit)
+    }
+
+    func latestWeightKg() async -> Double? { await latestQuantity(bodyMass, unit: .gramUnit(with: .kilo)) }
+    func latestHeightCm() async -> Double? { await latestQuantity(height, unit: .meterUnit(with: .centi)) }
+
+    /// 读取最近的体能训练（排除本 App 写入的，避免重复）
+    func recentWorkouts(days: Int = 30) async -> [HealthWorkoutSummary] {
+        let start = Date.now.adding(days: -days)
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)],
+            limit: 200)
+        guard let workouts = try? await descriptor.result(for: store) else { return [] }
+        let myBundle = Bundle.main.bundleIdentifier ?? ""
+        return workouts
+            .filter { $0.sourceRevision.source.bundleIdentifier != myBundle }
+            .map { w in
+                let kcal = w.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie())
+                let distance = [distanceWalkRun, distanceCycling, distanceSwimming]
+                    .compactMap { w.statistics(for: $0)?.sumQuantity()?.doubleValue(for: .meterUnit(with: .kilo)) }
+                    .first
+                return HealthWorkoutSummary(id: w.uuid, type: w.workoutActivityType, start: w.startDate,
+                                            durationMinutes: w.duration / 60, calories: kcal,
+                                            distanceKm: distance, sourceName: w.sourceRevision.source.name)
+            }
+    }
+
+    // MARK: - 写入
+
+    /// 写入一次体能训练，返回"健康"中的 UUID
+    func saveWorkout(type: HKWorkoutActivityType, start: Date, minutes: Double,
+                     calories: Double, distanceKm: Double) async throws -> UUID? {
+        guard isAvailable else { return nil }
+        let end = start.addingTimeInterval(minutes * 60)
+        let config = HKWorkoutConfiguration()
+        config.activityType = type
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: config, device: .local())
+        try await builder.beginCollection(at: start)
+
+        var samples: [HKSample] = [
+            HKQuantitySample(type: energy, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: calories),
+                             start: start, end: end)
+        ]
+        if distanceKm > 0, let dType = distanceType(for: type) {
+            samples.append(HKQuantitySample(type: dType,
+                                            quantity: HKQuantity(unit: .meterUnit(with: .kilo), doubleValue: distanceKm),
+                                            start: start, end: end))
+        }
+        try await builder.addSamples(samples)
+        try await builder.endCollection(at: end)
+        let workout = try await builder.finishWorkout()
+        return workout?.uuid
+    }
+
+    private func distanceType(for type: HKWorkoutActivityType) -> HKQuantityType? {
+        switch type {
+        case .running, .walking, .hiking: return distanceWalkRun
+        case .cycling: return distanceCycling
+        case .swimming: return distanceSwimming
+        default: return nil
+        }
+    }
+
+    /// 写入一条饮食记录，返回各样本 UUID
+    func saveFood(name: String, date: Date, nutrition: Nutrition) async throws -> [UUID] {
+        guard isAvailable else { return [] }
+        let meta: [String: Any] = [HKMetadataKeyFoodType: name]
+        var samples: [HKQuantitySample] = []
+        func add(_ type: HKQuantityType, _ unit: HKUnit, _ v: Double) {
+            guard v > 0 else { return }
+            samples.append(HKQuantitySample(type: type, quantity: HKQuantity(unit: unit, doubleValue: v),
+                                            start: date, end: date, metadata: meta))
+        }
+        add(dietaryEnergy, .kilocalorie(), nutrition.calories)
+        add(protein, .gram(), nutrition.protein)
+        add(carbs, .gram(), nutrition.carbs)
+        add(fat, .gram(), nutrition.fat)
+        guard !samples.isEmpty else { return [] }
+        try await store.save(samples)
+        return samples.map(\.uuid)
+    }
+
+    func saveWeight(_ kg: Double, date: Date) async throws -> UUID? {
+        guard isAvailable else { return nil }
+        let sample = HKQuantitySample(type: bodyMass, quantity: HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: kg),
+                                      start: date, end: date)
+        try await store.save(sample)
+        return sample.uuid
+    }
+
+    /// 删除本 App 写入的体能训练及其关联的能量/距离样本
+    func deleteWorkout(id: String) async {
+        guard isAvailable, let uuid = UUID(uuidString: id) else { return }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForObjects(with: [uuid]))], sortDescriptors: [])
+        if let workout = try? await descriptor.result(for: store).first {
+            let associated = HKQuery.predicateForObjects(from: workout)
+            for type in [energy, distanceWalkRun, distanceCycling, distanceSwimming] {
+                _ = try? await store.deleteObjects(of: type, predicate: associated)
+            }
+            try? await store.delete(workout)
+        }
+    }
+
+    /// 删除本 App 之前写入的样本
+    func deleteSamples(ids: [String]) async {
+        let uuids = Set(ids.compactMap(UUID.init(uuidString:)))
+        guard isAvailable, !uuids.isEmpty else { return }
+        let predicate = HKQuery.predicateForObjects(with: uuids)
+        let types: [HKObjectType] = [HKObjectType.workoutType(), energy, dietaryEnergy, protein, carbs, fat, bodyMass,
+                                     distanceWalkRun, distanceCycling, distanceSwimming]
+        for type in types {
+            _ = try? await store.deleteObjects(of: type, predicate: predicate)
+        }
+    }
+}

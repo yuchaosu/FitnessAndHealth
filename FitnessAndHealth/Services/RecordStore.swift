@@ -1,0 +1,59 @@
+import Foundation
+import SwiftData
+
+/// 统一的保存/删除入口：先写本地 SwiftData，再（可选）同步到"健康"
+@MainActor
+enum RecordStore {
+    static func addFood(_ entry: FoodEntry, context: ModelContext, health: HealthKitManager) {
+        context.insert(entry)
+        guard health.autoSync else { return }
+        Task {
+            let n = Nutrition(calories: entry.calories, protein: entry.protein, carbs: entry.carbs, fat: entry.fat)
+            if let ids = try? await health.saveFood(name: entry.name, date: entry.date, nutrition: n) {
+                entry.healthSampleIDs = ids.map(\.uuidString)
+            }
+        }
+    }
+
+    static func deleteFood(_ entry: FoodEntry, context: ModelContext, health: HealthKitManager) {
+        let ids = entry.healthSampleIDs
+        context.delete(entry)
+        if !ids.isEmpty { Task { await health.deleteSamples(ids: ids) } }
+    }
+
+    static func addWorkout(_ record: WorkoutRecord, exercise: Exercise?, context: ModelContext, health: HealthKitManager) {
+        context.insert(record)
+        guard health.autoSync, !record.importedFromHealth else { return }
+        let type = exercise?.healthType ?? .other
+        Task {
+            if let id = try? await health.saveWorkout(type: type, start: record.date, minutes: record.durationMinutes,
+                                                     calories: record.calories, distanceKm: record.distanceKm) {
+                record.healthWorkoutID = id.uuidString
+            }
+        }
+    }
+
+    static func deleteWorkout(_ record: WorkoutRecord, context: ModelContext, health: HealthKitManager) {
+        let id = record.healthWorkoutID
+        let imported = record.importedFromHealth
+        context.delete(record)
+        // 只删除本 App 写入的；从"健康"导入的（如 Apple Watch 记录）保留原样
+        if let id, !imported { Task { await health.deleteWorkout(id: id) } }
+    }
+
+    static func addWeight(_ kg: Double, date: Date, profile: UserProfile, context: ModelContext, health: HealthKitManager) {
+        let record = WeightRecord(date: date, weightKg: kg)
+        context.insert(record)
+        if Calendar.current.isDateInToday(date) { profile.weightKg = kg }
+        guard health.autoSync else { return }
+        Task {
+            if let id = try? await health.saveWeight(kg, date: date) { record.healthSampleID = id.uuidString }
+        }
+    }
+
+    static func deleteWeight(_ record: WeightRecord, context: ModelContext, health: HealthKitManager) {
+        let id = record.healthSampleID
+        context.delete(record)
+        if let id { Task { await health.deleteSamples(ids: [id]) } }
+    }
+}

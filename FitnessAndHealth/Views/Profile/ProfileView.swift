@@ -1,0 +1,215 @@
+import SwiftUI
+import SwiftData
+import Charts
+
+struct ProfileView: View {
+    @Bindable var profile: UserProfile
+    @Environment(\.modelContext) private var context
+    @Environment(HealthKitManager.self) private var health
+    @Query(sort: \WeightRecord.date) private var weights: [WeightRecord]
+    @State private var showEdit = false
+    @State private var showWeight = false
+    @AppStorage("exercise_goal_kcal") private var exerciseGoal: Double = 300
+
+    var body: some View {
+        let body = profile.body
+        let targets = CalorieCalculator.targets(for: profile)
+        NavigationStack {
+            List {
+                Section {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(profile.name).font(.title2.bold())
+                            Text("\(profile.sex.title) · \(profile.age) 岁 · \(Int(profile.heightCm)) cm · \(profile.weightKg.cleanString) kg")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                            Label(profile.goal.title, systemImage: profile.goal.symbol)
+                                .font(.caption).foregroundStyle(Color.mint1)
+                        }
+                        Spacer()
+                        Button("编辑") { showEdit = true }
+                    }
+                }
+
+                Section {
+                    LabeledContent("BMI", value: String(format: "%.1f（%@）", body.bmi, body.bmiCategory))
+                    LabeledContent("基础代谢 BMR", value: "\(Int(CalorieCalculator.bmr(body))) 千卡/天")
+                    LabeledContent("日常消耗（不含运动）", value: "\(Int(CalorieCalculator.dailyBaseline(body, activity: profile.activity))) 千卡/天")
+                    LabeledContent("每日摄入目标", value: "\(Int(targets.calories)) 千卡")
+                    LabeledContent("蛋白 / 碳水 / 脂肪", value: "\(Int(targets.protein)) / \(Int(targets.carbs)) / \(Int(targets.fat)) g")
+                    Stepper(value: $exerciseGoal, in: 50...2000, step: 50) {
+                        LabeledContent("每日运动目标", value: "\(Int(exerciseGoal)) 千卡")
+                    }
+                } header: {
+                    Text("身体指标")
+                } footer: {
+                    Text("每日运动目标用于日历中的运动圆环。")
+                }
+
+                Section {
+                    if weights.count >= 2 {
+                        Chart(weights) { w in
+                            LineMark(x: .value("日期", w.date), y: .value("体重", w.weightKg))
+                                .interpolationMethod(.catmullRom)
+                            PointMark(x: .value("日期", w.date), y: .value("体重", w.weightKg))
+                                .symbolSize(20)
+                        }
+                        .chartYScale(domain: .automatic(includesZero: false))
+                        .foregroundStyle(Color.mint1)
+                        .frame(height: 180)
+                        RuleMarkLegend(target: profile.targetWeightKg)
+                    }
+                    ForEach(weights.reversed().prefix(10)) { w in
+                        LabeledContent(w.date.formatted(date: .abbreviated, time: .omitted), value: "\(w.weightKg.cleanString) kg")
+                    }
+                    .onDelete { idx in
+                        let recent = Array(weights.reversed().prefix(10))
+                        for i in idx { RecordStore.deleteWeight(recent[i], context: context, health: health) }
+                    }
+                    Button { showWeight = true } label: { Label("记录体重", systemImage: "plus") }
+                } header: {
+                    Text("体重")
+                }
+
+                Section {
+                    Toggle("自动同步到\"健康\"", isOn: Binding(get: { health.autoSync }, set: { health.autoSync = $0 }))
+                    Button("授权 / 检查\"健康\"权限") { Task { await health.requestAuthorization() } }
+                    Button("从\"健康\"更新身高体重") {
+                        Task {
+                            if let h = await health.latestHeightCm() { profile.heightCm = h.rounded() }
+                            if let w = await health.latestWeightKg() { profile.weightKg = (w * 10).rounded() / 10 }
+                        }
+                    }
+                } header: {
+                    Text("Apple 健康")
+                } footer: {
+                    Text("写入：体能训练、活动能量、饮食热量与三大营养素、体重。读取：步数、活动能量、身高体重、其他设备的体能训练。如需修改权限，请到「设置 → 健康 → 数据访问与设备」。")
+                }
+
+                Section {
+                    NavigationLink("AI 识别设置") { AISettingsView() }
+                } footer: {
+                    Text("所有记录只保存在本机（SwiftData），不上传云端。只有在你使用 AI 识别时，照片或菜谱文字会发送给 Anthropic 进行分析。")
+                }
+            }
+            .navigationTitle("我的")
+            .sheet(isPresented: $showEdit) { ProfileEditView(profile: profile) }
+            .sheet(isPresented: $showWeight) {
+                WeightEntryView(initial: profile.weightKg) { kg, date in
+                    RecordStore.addWeight(kg, date: date, profile: profile, context: context, health: health)
+                }
+                .presentationDetents([.medium])
+            }
+        }
+    }
+}
+
+private struct RuleMarkLegend: View {
+    let target: Double
+    var body: some View {
+        Text("目标体重 \(target.cleanString) kg").font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+struct ProfileEditView: View {
+    @Bindable var profile: UserProfile
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft = ProfileDraft()
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                ProfileFormSections(draft: $draft)
+                Section {
+                    LabeledContent("自定义每日摄入") {
+                        TextField("自动", value: $draft.customCalories, format: .number)
+                            .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                    }
+                } footer: {
+                    Text("填 0 表示按目标自动计算。")
+                }
+            }
+            .navigationTitle("编辑资料")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") { draft.apply(to: profile); dismiss() }
+                }
+            }
+            .onAppear { draft = ProfileDraft(profile) }
+        }
+    }
+}
+
+struct WeightEntryView: View {
+    @State var initial: Double
+    var onSave: (Double, Date) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var date = Date.now
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DatePicker("时间", selection: $date, in: ...Date.now)
+                Stepper(value: $initial, in: 30...200, step: 0.1) {
+                    HStack {
+                        TextField("kg", value: $initial, format: .number.precision(.fractionLength(1)))
+                            .keyboardType(.decimalPad).font(.title2.monospacedDigit()).frame(width: 90)
+                        Text("kg")
+                    }
+                }
+            }
+            .navigationTitle("记录体重")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") { onSave(initial, date); dismiss() }
+                }
+            }
+        }
+    }
+}
+
+struct AISettingsView: View {
+    @State private var apiKey = KeychainStore.get(FoodAIAnalyzer.apiKeyAccount) ?? ""
+    @AppStorage(FoodAIAnalyzer.modelDefaultsKey) private var model = AIModelOption.opus.rawValue
+    @State private var saved = false
+
+    var body: some View {
+        Form {
+            Section {
+                SecureField("sk-ant-…", text: $apiKey)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("保存到钥匙串") {
+                    KeychainStore.set(apiKey.trimmingCharacters(in: .whitespacesAndNewlines), for: FoodAIAnalyzer.apiKeyAccount)
+                    saved = true
+                }
+                if !apiKey.isEmpty {
+                    Button("删除 Key", role: .destructive) {
+                        apiKey = ""
+                        KeychainStore.set(nil, for: FoodAIAnalyzer.apiKeyAccount)
+                    }
+                }
+            } header: {
+                Text("Anthropic API Key")
+            } footer: {
+                Text("在 platform.claude.com 创建 API Key。Key 只保存在本机钥匙串（不随 iCloud 同步）。")
+            }
+            Section {
+                Picker("模型", selection: $model) {
+                    ForEach(AIModelOption.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } header: {
+                Text("识别模型")
+            } footer: {
+                Text("一次拍照识别约消耗 2-3 千个 token。Opus 识别最准；Haiku 费用约为 Opus 的 1/40。")
+            }
+        }
+        .navigationTitle("AI 识别设置")
+        .alert("已保存", isPresented: $saved) { Button("好") {} }
+    }
+}

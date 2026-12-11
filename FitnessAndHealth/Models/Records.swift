@@ -1,0 +1,258 @@
+import Foundation
+import SwiftData
+
+@Model
+final class UserProfile {
+    var name: String
+    var sexRaw: String
+    var birthDate: Date
+    var heightCm: Double
+    var weightKg: Double
+    var targetWeightKg: Double
+    var goalRaw: String
+    var activityRaw: String
+    var experienceRaw: String
+    var trainingDaysPerWeek: Int
+    var minutesPerSession: Int
+    var hasGymAccess: Bool
+    /// 用户手动覆盖的每日摄入目标（0 表示使用自动计算）
+    var customCalorieTarget: Double
+
+    init(name: String = "我",
+         sex: Sex = .male,
+         birthDate: Date = Calendar.current.date(byAdding: .year, value: -28, to: .now)!,
+         heightCm: Double = 170,
+         weightKg: Double = 65,
+         targetWeightKg: Double = 62,
+         goal: FitnessGoal = .loseFat,
+         activity: ActivityLevel = .sedentary,
+         experience: ExperienceLevel = .beginner,
+         trainingDaysPerWeek: Int = 3,
+         minutesPerSession: Int = 45,
+         hasGymAccess: Bool = true) {
+        self.name = name
+        self.sexRaw = sex.rawValue
+        self.birthDate = birthDate
+        self.heightCm = heightCm
+        self.weightKg = weightKg
+        self.targetWeightKg = targetWeightKg
+        self.goalRaw = goal.rawValue
+        self.activityRaw = activity.rawValue
+        self.experienceRaw = experience.rawValue
+        self.trainingDaysPerWeek = trainingDaysPerWeek
+        self.minutesPerSession = minutesPerSession
+        self.hasGymAccess = hasGymAccess
+        self.customCalorieTarget = 0
+    }
+
+    var sex: Sex {
+        get { Sex(rawValue: sexRaw) ?? .male }
+        set { sexRaw = newValue.rawValue }
+    }
+    var goal: FitnessGoal {
+        get { FitnessGoal(rawValue: goalRaw) ?? .keepFit }
+        set { goalRaw = newValue.rawValue }
+    }
+    var activity: ActivityLevel {
+        get { ActivityLevel(rawValue: activityRaw) ?? .sedentary }
+        set { activityRaw = newValue.rawValue }
+    }
+    var experience: ExperienceLevel {
+        get { ExperienceLevel(rawValue: experienceRaw) ?? .beginner }
+        set { experienceRaw = newValue.rawValue }
+    }
+    var age: Int {
+        Calendar.current.dateComponents([.year], from: birthDate, to: .now).year ?? 30
+    }
+    var body: BodyMetrics {
+        BodyMetrics(sex: sex, age: age, heightCm: heightCm, weightKg: weightKg)
+    }
+}
+
+@Model
+final class FoodEntry {
+    var date: Date
+    var mealRaw: String
+    var name: String
+    var grams: Double
+    var calories: Double
+    var protein: Double
+    var carbs: Double
+    var fat: Double
+    var sourceRaw: String
+    var note: String
+    /// 写入"健康"后对应样本的 UUID，删除时一并从"健康"移除
+    var healthSampleIDs: [String]
+
+    init(date: Date = .now, meal: MealType, name: String, grams: Double,
+         calories: Double, protein: Double, carbs: Double, fat: Double,
+         source: FoodSource, note: String = "") {
+        self.date = date
+        self.mealRaw = meal.rawValue
+        self.name = name
+        self.grams = grams
+        self.calories = calories
+        self.protein = protein
+        self.carbs = carbs
+        self.fat = fat
+        self.sourceRaw = source.rawValue
+        self.note = note
+        self.healthSampleIDs = []
+    }
+
+    var meal: MealType {
+        get { MealType(rawValue: mealRaw) ?? .snack }
+        set { mealRaw = newValue.rawValue }
+    }
+    var source: FoodSource { FoodSource(rawValue: sourceRaw) ?? .manual }
+}
+
+@Model
+final class WorkoutRecord {
+    var date: Date
+    var exerciseName: String
+    var categoryRaw: String
+    var durationMinutes: Double
+    var met: Double
+    var calories: Double
+    var sets: Int
+    var reps: Int
+    var weightKg: Double
+    var distanceKm: Double
+    var note: String
+    /// 从"健康"导入的体能训练 UUID，或本 App 写入"健康"后的 UUID
+    var healthWorkoutID: String?
+    var importedFromHealth: Bool
+
+    init(date: Date = .now, exerciseName: String, category: ExerciseCategory,
+         durationMinutes: Double, met: Double, calories: Double,
+         sets: Int = 0, reps: Int = 0, weightKg: Double = 0, distanceKm: Double = 0,
+         note: String = "", healthWorkoutID: String? = nil, importedFromHealth: Bool = false) {
+        self.date = date
+        self.exerciseName = exerciseName
+        self.categoryRaw = category.rawValue
+        self.durationMinutes = durationMinutes
+        self.met = met
+        self.calories = calories
+        self.sets = sets
+        self.reps = reps
+        self.weightKg = weightKg
+        self.distanceKm = distanceKm
+        self.note = note
+        self.healthWorkoutID = healthWorkoutID
+        self.importedFromHealth = importedFromHealth
+    }
+
+    var category: ExerciseCategory { ExerciseCategory(rawValue: categoryRaw) ?? .cardio }
+}
+
+@Model
+final class WeightRecord {
+    var date: Date
+    var weightKg: Double
+    var healthSampleID: String?
+
+    init(date: Date = .now, weightKg: Double) {
+        self.date = date
+        self.weightKg = weightKg
+    }
+}
+
+@Model
+final class WorkoutPlan {
+    var createdAt: Date
+    var goalRaw: String
+    var title: String
+    var summary: String
+    var daysData: Data
+    /// 已完成训练的日期（yyyy-MM-dd）
+    var completedDays: [String]
+    var isActive: Bool
+
+    init(goal: FitnessGoal, title: String, summary: String, days: [PlanDay]) {
+        self.createdAt = .now
+        self.goalRaw = goal.rawValue
+        self.title = title
+        self.summary = summary
+        self.daysData = (try? JSONEncoder().encode(days)) ?? Data()
+        self.completedDays = []
+        self.isActive = true
+    }
+
+    var goal: FitnessGoal { FitnessGoal(rawValue: goalRaw) ?? .keepFit }
+
+    var days: [PlanDay] {
+        get { (try? JSONDecoder().decode([PlanDay].self, from: daysData)) ?? [] }
+        set { daysData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
+
+    func day(for date: Date) -> PlanDay? {
+        let idx = Weekday.index(of: date)
+        return days.first { $0.weekdayIndex == idx }
+    }
+
+    func isCompleted(_ date: Date) -> Bool {
+        completedDays.contains(DayKey.string(from: date))
+    }
+}
+
+struct PlanDay: Codable, Identifiable, Hashable {
+    var id = UUID()
+    /// 0 = 周一 … 6 = 周日
+    var weekdayIndex: Int
+    var title: String
+    var focus: String
+    var isRest: Bool
+    var exercises: [PlanExercise]
+}
+
+struct PlanExercise: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var name: String
+    var categoryRaw: String
+    var met: Double
+    var sets: Int
+    var reps: String
+    var durationMinutes: Double
+    var restSeconds: Int
+    var tip: String
+
+    var category: ExerciseCategory { ExerciseCategory(rawValue: categoryRaw) ?? .strength }
+    var prescription: String {
+        if sets > 0 { return "\(sets) 组 × \(reps)  · 休息 \(restSeconds) 秒" }
+        return "\(Int(durationMinutes)) 分钟 · \(reps)"
+    }
+}
+
+enum Weekday {
+    static let names = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+    /// 0 = 周一 … 6 = 周日
+    static func index(of date: Date) -> Int {
+        let wd = Calendar.current.component(.weekday, from: date) // 1 = 周日
+        return (wd + 5) % 7
+    }
+}
+
+enum DayKey {
+    private static let formatter: DateFormatter = {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+    static func string(from date: Date) -> String { formatter.string(from: date) }
+}
+
+extension Date {
+    var startOfDay: Date { Calendar.current.startOfDay(for: self) }
+    var endOfDay: Date { Calendar.current.date(byAdding: .day, value: 1, to: startOfDay)! }
+    func adding(days: Int) -> Date { Calendar.current.date(byAdding: .day, value: days, to: self)! }
+    /// 把 `self` 的年月日与当前时刻的时分合并，用于给过去的某天补记录
+    func withCurrentTime() -> Date {
+        let cal = Calendar.current
+        if cal.isDateInToday(self) { return .now }
+        let t = cal.dateComponents([.hour, .minute], from: .now)
+        return cal.date(bySettingHour: t.hour ?? 12, minute: t.minute ?? 0, second: 0, of: self) ?? self
+    }
+}

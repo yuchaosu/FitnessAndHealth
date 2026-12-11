@@ -1,0 +1,94 @@
+import SwiftUI
+
+extension Color {
+    static let mint1 = Color(red: 0.18, green: 0.78, blue: 0.60)
+    static let proteinColor = Color(red: 0.95, green: 0.55, blue: 0.25)
+    static let carbsColor = Color(red: 0.30, green: 0.60, blue: 0.95)
+    static let fatColor = Color(red: 0.95, green: 0.75, blue: 0.20)
+}
+
+struct Card<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) { content }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+struct RingView: View {
+    var progress: Double
+    var lineWidth: CGFloat = 14
+    var color: Color = .mint1
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(color.opacity(0.15), lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: min(1, max(0, progress)))
+                .stroke(progress > 1 ? Color.orange : color,
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.easeOut, value: progress)
+        }
+    }
+}
+
+struct MacroBar: View {
+    var title: String
+    var value: Double
+    var target: Double
+    var color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            ProgressView(value: min(value, target), total: max(target, 1)).tint(color)
+            Text("\(Int(value)) / \(Int(target)) g").font(.caption2.monospacedDigit())
+        }
+    }
+}
+
+struct DaySwitcher: View {
+    @Binding var date: Date
+
+    var body: some View {
+        HStack {
+            Button { date = date.adding(days: -1) } label: { Image(systemName: "chevron.left") }
+            Spacer()
+            DatePicker("", selection: $date, in: ...Date.now, displayedComponents: .date)
+                .labelsHidden()
+            if !Calendar.current.isDateInToday(date) {
+                Button("今天") { date = .now }.font(.footnote)
+            }
+            Spacer()
+            Button { date = date.adding(days: 1) } label: { Image(systemName: "chevron.right") }
+                .disabled(Calendar.current.isDateInToday(date))
+        }
+        .padding(.horizontal)
+    }
+}
+
+struct NutritionLine: View {
+    var n: Nutrition
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("蛋白 \(n.protein, specifier: "%.0f")g").foregroundStyle(Color.proteinColor)
+            Text("碳水 \(n.carbs, specifier: "%.0f")g").foregroundStyle(Color.carbsColor)
+            Text("脂肪 \(n.fat, specifier: "%.0f")g").foregroundStyle(Color.fatColor)
+        }
+        .font(.caption)
+    }
+}
+
+extension View {
+    func errorAlert(_ message: Binding<String?>) -> some View {
+        alert("出错了", isPresented: Binding(get: { message.wrappedValue != nil },
+                                          set: { if !$0 { message.wrappedValue = nil } })) {
+            Button("好") { message.wrappedValue = nil }
+        } message: {
+            Text(message.wrappedValue ?? "")
+        }
+    }
+}
