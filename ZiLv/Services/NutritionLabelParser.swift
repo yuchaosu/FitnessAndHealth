@@ -220,18 +220,19 @@ enum TextRecognizer {
         guard let cg = image.cgImage else { return [] }
         let orientation = CGImagePropertyOrientation(image.imageOrientation)
         return try await withCheckedThrowingContinuation { cont in
-            let request = VNRecognizeTextRequest { req, err in
-                if let err { cont.resume(throwing: err); return }
-                let obs = (req.results as? [VNRecognizedTextObservation]) ?? []
-                // Vision 坐标按显示方向归一化；横竖方向对调时宽高也对调
-                let sideways = [.left, .right, .leftMirrored, .rightMirrored].contains(orientation)
-                let w = CGFloat(sideways ? cg.height : cg.width), h = CGFloat(sideways ? cg.width : cg.height)
-                cont.resume(returning: groupIntoLines(obs, aspect: h > 0 ? w / h : 1))
-            }
-            request.recognitionLevel = .accurate
-            request.recognitionLanguages = ["zh-Hans", "en-US"]
-            request.usesLanguageCorrection = true
+            // 请求在后台线程内创建、配置和执行，不跨线程传递（VNRecognizeTextRequest 不是 Sendable）
             DispatchQueue.global(qos: .userInitiated).async {
+                let request = VNRecognizeTextRequest { req, err in
+                    if let err { cont.resume(throwing: err); return }
+                    let obs = (req.results as? [VNRecognizedTextObservation]) ?? []
+                    // Vision 坐标按显示方向归一化；横竖方向对调时宽高也对调
+                    let sideways = [.left, .right, .leftMirrored, .rightMirrored].contains(orientation)
+                    let w = CGFloat(sideways ? cg.height : cg.width), h = CGFloat(sideways ? cg.width : cg.height)
+                    cont.resume(returning: groupIntoLines(obs, aspect: h > 0 ? w / h : 1))
+                }
+                request.recognitionLevel = .accurate
+                request.recognitionLanguages = ["zh-Hans", "en-US"]
+                request.usesLanguageCorrection = true
                 do { try VNImageRequestHandler(cgImage: cg, orientation: orientation).perform([request]) }
                 catch { cont.resume(throwing: error) }
             }
