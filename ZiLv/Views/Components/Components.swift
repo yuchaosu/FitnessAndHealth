@@ -139,3 +139,54 @@ extension View {
         }
     }
 }
+
+/// 数字输入行：直接填写（数字键盘），右侧显示单位；编辑结束时把超出范围的值修正到范围内
+struct NumberField: View {
+    let title: String
+    @Binding var value: Double
+    var unit: String
+    var fractionDigits: Int = 0
+    var range: ClosedRange<Double>
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        LabeledContent(title) {
+            HStack(spacing: 4) {
+                TextField(title, value: $value, format: .number.precision(.fractionLength(0...fractionDigits)).grouping(.never))
+                    .keyboardType(fractionDigits > 0 ? .decimalPad : .numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .focused($focused)
+                    .frame(maxWidth: 110)
+                Text(unit).foregroundStyle(.secondary)
+            }
+        }
+        .onChange(of: focused) { _, isFocused in
+            if !isFocused { value = min(max(value, range.lowerBound), range.upperBound) }
+        }
+    }
+}
+
+extension NumberField {
+    /// 整数版本（如分钟数）
+    init(_ title: String, value: Binding<Int>, unit: String, range: ClosedRange<Int>) {
+        self.init(title: title,
+                  value: Binding(get: { Double(value.wrappedValue) }, set: { value.wrappedValue = Int($0.rounded()) }),
+                  unit: unit, fractionDigits: 0,
+                  range: Double(range.lowerBound)...Double(range.upperBound))
+    }
+}
+
+extension View {
+    /// 数字键盘没有回车键：在键盘上方加「完成」收起键盘（放在表单容器上，只加一次）
+    func keyboardDoneButton() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("完成") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+            }
+        }
+    }
+}

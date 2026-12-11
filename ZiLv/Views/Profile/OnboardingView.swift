@@ -5,6 +5,9 @@ struct OnboardingView: View {
     @Environment(\.modelContext) private var context
     @Environment(HealthKitManager.self) private var health
     @State private var draft = ProfileDraft()
+    @State private var reading = false
+    @State private var readResult: String?
+    @State private var readOK = false
 
     var body: some View {
         NavigationStack {
@@ -18,16 +21,39 @@ struct OnboardingView: View {
                     .padding(.vertical, 4)
                     Button {
                         Task {
+                            reading = true
                             await health.requestAuthorization()
-                            if let h = await health.latestHeightCm() { draft.heightCm = h.rounded() }
-                            if let w = await health.latestWeightKg() { draft.weightKg = (w * 10).rounded() / 10 }
+                            var got: [String] = []
+                            if let h = await health.latestHeightCm() {
+                                draft.heightCm = h.rounded()
+                                got.append("身高 \(Int(draft.heightCm)) cm")
+                            }
+                            if let w = await health.latestWeightKg() {
+                                draft.weightKg = (w * 10).rounded() / 10
+                                got.append("体重 \(draft.weightKg.cleanString) kg")
+                            }
+                            reading = false
+                            readResult = got.isEmpty
+                                ? "没有读到身高体重：「健康」里还没有这些数据，或者没有允许本 App 读取（设置 → 健康 → 数据访问与设备 → 紫律）。"
+                                : "已从\"健康\"读取：" + got.joined(separator: "、")
+                            readOK = !got.isEmpty
                         }
                     } label: {
-                        Label("从\"健康\"读取身高体重", systemImage: "heart.text.square")
+                        HStack {
+                            Label("从\"健康\"读取身高体重", systemImage: "heart.text.square")
+                            if reading { Spacer(); ProgressView() }
+                        }
+                    }
+                    .disabled(reading)
+                    if let readResult {
+                        Label(readResult, systemImage: readOK ? "checkmark.circle.fill" : "exclamationmark.circle")
+                            .font(.footnote)
+                            .foregroundStyle(readOK ? Color.brand : .secondary)
                     }
                 }
                 ProfileFormSections(draft: $draft)
             }
+            .keyboardDoneButton()
             .navigationTitle("开始")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -86,15 +112,9 @@ struct ProfileFormSections: View {
             }
             .pickerStyle(.segmented)
             DatePicker("出生日期", selection: $draft.birthDate, in: ...Date.now, displayedComponents: .date)
-            Stepper(value: $draft.heightCm, in: 120...220, step: 1) {
-                LabeledContent("身高", value: "\(Int(draft.heightCm)) cm")
-            }
-            Stepper(value: $draft.weightKg, in: 30...200, step: 0.5) {
-                LabeledContent("体重", value: "\(draft.weightKg.cleanString) kg")
-            }
-            Stepper(value: $draft.targetWeightKg, in: 30...200, step: 0.5) {
-                LabeledContent("目标体重", value: "\(draft.targetWeightKg.cleanString) kg")
-            }
+            NumberField(title: "身高", value: $draft.heightCm, unit: "cm", range: 120...220)
+            NumberField(title: "体重", value: $draft.weightKg, unit: "kg", fractionDigits: 1, range: 30...200)
+            NumberField(title: "目标体重", value: $draft.targetWeightKg, unit: "kg", fractionDigits: 1, range: 30...200)
         }
         Section("目标与习惯") {
             Picker("健身目的", selection: $draft.goal) {
@@ -106,8 +126,11 @@ struct ProfileFormSections: View {
             Picker("训练经验", selection: $draft.experience) {
                 ForEach(ExperienceLevel.allCases) { Text($0.title).tag($0) }
             }
-            Stepper("每周训练 \(draft.trainingDays) 天", value: $draft.trainingDays, in: 2...6)
-            Stepper("每次 \(draft.minutes) 分钟", value: $draft.minutes, in: 20...120, step: 5)
+            Picker("每周训练天数", selection: $draft.trainingDays) {
+                ForEach(2...6, id: \.self) { Text("\($0) 天").tag($0) }
+            }
+            .pickerStyle(.segmented)
+            NumberField("每次训练", value: $draft.minutes, unit: "分钟", range: 15...180)
             Toggle("可以去健身房", isOn: $draft.hasGym)
         }
     }

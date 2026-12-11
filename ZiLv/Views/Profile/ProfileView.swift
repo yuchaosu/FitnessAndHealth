@@ -44,9 +44,7 @@ struct ProfileView: View {
                     LabeledContent("日常消耗（不含运动）", value: "\(Int(CalorieCalculator.dailyBaseline(body, activity: profile.activity))) 千卡/天")
                     LabeledContent("每日摄入目标", value: "\(Int(targets.calories)) 千卡")
                     LabeledContent("蛋白 / 碳水 / 脂肪", value: "\(Int(targets.protein)) / \(Int(targets.carbs)) / \(Int(targets.fat)) g")
-                    Stepper(value: $exerciseGoal, in: 50...2000, step: 50) {
-                        LabeledContent("每日运动目标", value: "\(Int(exerciseGoal)) 千卡")
-                    }
+                    NumberField(title: "每日运动目标", value: $exerciseGoal, unit: "千卡", range: 50...3000)
                 } header: {
                     Text("身体指标")
                 }
@@ -151,6 +149,7 @@ struct ProfileView: View {
                 }
             }
             .navigationTitle("我的")
+            .keyboardDoneButton()
             .sheet(isPresented: $showEdit) { ProfileEditView(profile: profile) }
             .sheet(isPresented: $showWeight) {
                 WeightEntryView(initial: profile.weightKg) { kg, date in
@@ -187,6 +186,7 @@ struct ProfileEditView: View {
                     Text("填 0 表示按目标自动计算。")
                 }
             }
+            .keyboardDoneButton()
             .navigationTitle("编辑资料")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -205,25 +205,31 @@ struct WeightEntryView: View {
     var onSave: (Double, Date) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var date = Date.now
+    @FocusState private var weightFocused: Bool
 
     var body: some View {
         NavigationStack {
             Form {
                 DatePicker("时间", selection: $date, in: ...Date.now)
-                Stepper(value: $initial, in: 30...200, step: 0.1) {
-                    HStack {
-                        TextField("kg", value: $initial, format: .number.precision(.fractionLength(1)))
-                            .keyboardType(.decimalPad).font(.title2.monospacedDigit()).frame(width: 90)
-                        Text("kg")
+                LabeledContent("体重") {
+                    HStack(spacing: 4) {
+                        TextField("kg", value: $initial, format: .number.precision(.fractionLength(0...1)))
+                            .keyboardType(.decimalPad).font(.title2.monospacedDigit())
+                            .multilineTextAlignment(.trailing)
+                            .focused($weightFocused)
+                            .frame(maxWidth: 120)
+                        Text("kg").foregroundStyle(.secondary)
                     }
                 }
             }
+            .keyboardDoneButton()
+            .onAppear { weightFocused = true }
             .navigationTitle("记录体重")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") { onSave(initial, date); dismiss() }
+                    Button("保存") { onSave(min(max(initial, 30), 200), date); dismiss() }
                 }
             }
         }
