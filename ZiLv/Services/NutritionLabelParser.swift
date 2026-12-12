@@ -58,16 +58,31 @@ struct LabelReading: Equatable {
 /// 营养标签规则解析（不依赖 LLM）：自动区分中国 GB 28050 营养成分表与美国 FDA Nutrition Facts
 enum NutritionLabelParser {
     /// 识别出的一行文字（同一行的多个文本块已按 x 顺序拼接）
-    static func parse(lines: [String]) -> LabelReading {
+    /// 两种阅读顺序各解析一次（按行 / 按块从上到下），取更完整、能量与三大营养素更吻合的一个
+    static func parse(lines: [String], blocks: [String]) -> LabelReading {
+        var best = parse(lines: lines)
+        guard !blocks.isEmpty else { return best }
+        for c in [parse(lines: blocks), parse(lines: blocks, sequential: true)] where score(c) > score(best) { best = c }
+        return best
+    }
+
+    static func score(_ r: LabelReading) -> Int {
+        var s = r.found.count * 3
+        s += [r.sugar, r.sodiumMg, r.saturatedFat, r.transFat, r.cholesterolMg, r.fiber, r.addedSugar].compactMap { $0 }.count
+        if r.warnings.contains(where: { $0.contains("相差较大") }) { s -= 4 }
+        return s
+    }
+
+    static func parse(lines: [String], sequential: Bool = false) -> LabelReading {
         let joined = lines.joined(separator: " ").lowercased()
         let isUS = joined.contains("nutrition facts") || joined.contains("serving size")
             || (joined.contains("calories") && joined.contains("total fat"))
-        let hasChinese = lines.contains { $0.contains("能量") || $0.contains("蛋白质") }
-        return isUS && !hasChinese ? parseUS(lines: lines) : parseChina(lines: lines)
+        let hasChinese = lines.contains { $0.contains("能量") || $0.contains("蛋白质") || $0.contains("熱量") || $0.contains("蛋白質") || $0.contains("营养成分") || $0.contains("營養標示") }
+        return isUS && !hasChinese ? parseUS(lines: lines, sequential: sequential) : parseChina(lines: lines, sequential: sequential)
     }
 
     /// 美国 FDA Nutrition Facts：数值按每份（Serving size）标注
-    static func parseUS(lines: [String]) -> LabelReading {
+    static func parseUS(lines: [String], sequential: Bool = false) -> LabelReading {
         var r = LabelReading()
         r.format = "美国 Nutrition Facts"
         let all = lines.map(normalize)
@@ -82,7 +97,7 @@ enum NutritionLabelParser {
             r.basis = "每份"
         }
 
-        apply(NutrientKeywordExtractor.extract(lines: all), to: &r)
+        apply(NutrientKeywordExtractor.extract(lines: all, sequential: sequential), to: &r)
 
         if let s = r.servingGrams { r.scale(perServing: s) }
         else { r.warnings.append("没识别到每份克数（Serving size 括号里的 g），请手动填写份量后核对数值。") }
@@ -91,14 +106,14 @@ enum NutritionLabelParser {
     }
 
     /// 中国预包装食品营养标签（GB 28050）
-    static func parseChina(lines: [String]) -> LabelReading {
+    static func parseChina(lines: [String], sequential: Bool = false) -> LabelReading {
         var r = LabelReading()
         let all = lines.map(normalize)
         let joined = all.joined(separator: " ")
 
         // 1. 判断基准：每 100 g / 100 mL / 每份（xx 克）
         var perServing: Double?
-        if let m = firstMatch(#"每\s*份[^0-9]{0,6}([0-9]+(?:\.[0-9]+)?)\s*(克|g|毫升|ml)"#, in: joined) {
+        if let m = firstMatch(#"每\s*(?:一\s*)?份(?:量)?[^0-9]{0,6}([0-9]+(?:\.[0-9]+)?)\s*(公克|克|g|毫升|ml)"#, in: joined) {
             perServing = Double(m[1])
             r.basis = "每份 \(m[1])\(m[2])"
         } else if joined.range(of: #"每\s*份"#, options: .regularExpression) != nil,
@@ -110,7 +125,7 @@ enum NutritionLabelParser {
         }
 
         // 2. 按关键词取值（表格式、文字式都适用）
-        apply(NutrientKeywordExtractor.extract(lines: all), to: &r)
+        apply(NutrientKeywordExtractor.extract(lines: all, sequential: sequential), to: &r)
 
         // 3. 每份 → 每 100 g
         if let s = perServing { r.scale(perServing: s) }
@@ -184,8 +199,18 @@ enum NutritionLabelParser {
 
 /// 设备端文字识别（Apple Vision，支持简体中文，离线）
 enum TextRecognizer {
+    /// 识别结果：按行归并的文字，以及不归并、按从上到下排列的各文本块
+    struct Recognized {
+        var lines: [String]
+        var blocks: [String]
+    }
+
     static func lines(in image: UIImage) async throws -> [String] {
-        guard let cg = image.cgImage else { return [] }
+        try await recognize(in: image).lines
+    }
+
+    static func recognize(in image: UIImage) async throws -> Recognized {
+        guard let cg = image.cgImage else { return Recognized(lines: [], blocks: []) }
         let orientation = CGImagePropertyOrientation(image.imageOrientation)
         return try await withCheckedThrowingContinuation { cont in
             // 请求在后台线程内创建、配置和执行，不跨线程传递（VNRecognizeTextRequest 不是 Sendable）
@@ -196,10 +221,16 @@ enum TextRecognizer {
                     // Vision 坐标按显示方向归一化；横竖方向对调时宽高也对调
                     let sideways = [.left, .right, .leftMirrored, .rightMirrored].contains(orientation)
                     let w = CGFloat(sideways ? cg.height : cg.width), h = CGFloat(sideways ? cg.width : cg.height)
-                    cont.resume(returning: groupIntoLines(obs, aspect: h > 0 ? w / h : 1))
+                    let aspect = h > 0 ? w / h : 1
+                    let blocks = obs.compactMap { o -> TextBlock? in
+                        guard let t = o.topCandidates(1).first?.string else { return nil }
+                        return TextBlock(text: t, box: o.boundingBox, bottomLeft: o.bottomLeft, bottomRight: o.bottomRight)
+                    }
+                    cont.resume(returning: Recognized(lines: groupIntoLines(blocks, aspect: aspect),
+                                                      blocks: orderedBlocks(blocks, aspect: aspect)))
                 }
                 request.recognitionLevel = .accurate
-                request.recognitionLanguages = ["zh-Hans", "en-US"]
+                request.recognitionLanguages = ["zh-Hans", "zh-Hant", "en-US"]
                 request.usesLanguageCorrection = true
                 do { try VNImageRequestHandler(cgImage: cg, orientation: orientation).perform([request]) }
                 catch { cont.resume(throwing: error) }
@@ -249,6 +280,14 @@ enum TextRecognizer {
         // 合并相邻两格的票，取平均
         let near = (best.key - 1...best.key + 1).flatMap { votes[$0] ?? [] }
         return near.reduce(0, +) / CGFloat(near.count)
+    }
+
+    /// 不归并成行，按（拉平倾斜后的）高度从上到下排列各文本块。
+    /// 罐子等曲面上数值常比名称低半行，归行会张冠李戴；逐块排列时每个数值紧跟在它的名称后面
+    static func orderedBlocks(_ blocks: [TextBlock], aspect: CGFloat = 1) -> [String] {
+        let slope = estimateSlope(blocks, aspect: aspect)
+        func level(_ b: TextBlock) -> CGFloat { b.box.midY - slope * b.box.midX * aspect }
+        return blocks.sorted { level($0) != level($1) ? level($0) > level($1) : $0.box.minX < $1.box.minX }.map(\.text)
     }
 
     static func groupIntoLines(_ blocks: [TextBlock], aspect: CGFloat = 1) -> [String] {
