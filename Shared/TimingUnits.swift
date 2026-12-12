@@ -47,9 +47,18 @@ enum DurationUnit: String, Codable, CaseIterable, Identifiable, Sendable {
         let v = value(fromSeconds: seconds)
         switch self {
         case .second: return "\(Int(v.rounded()))\(short)"
-        case .minute: return v == v.rounded() ? "\(Int(v))\(short)" : String(format: "%.1f\(short)", v)
-        case .hour: return String(format: "%.2g\(short)", v)
+        case .minute, .hour: return v.trimmedNumber + short
         }
+    }
+}
+
+extension Double {
+    /// 最多两位小数并去掉末尾的 0：0.75 → "0.75"，12.5 → "12.5"，20 → "20"
+    var trimmedNumber: String {
+        var s = String(format: "%.2f", self)
+        while s.hasSuffix("0") { s.removeLast() }
+        if s.hasSuffix(".") { s.removeLast() }
+        return s
     }
 }
 

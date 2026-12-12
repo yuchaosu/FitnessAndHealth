@@ -222,9 +222,11 @@ struct CustomFoodFormView: View {
     private var gramsBinding: Binding<Double> {
         Binding(get: { unitGrams }, set: { new in
             unitGrams = new
-            guard new > 0 else { return }
-            if byServing, lastGrams > 0, new != lastGrams {
-                let k = lastGrams / new
+            // 换算系数与显示用同一个下限（factor 里的 max(unitGrams, 1)），清空再填回不会错位
+            let old = max(lastGrams, 1), cur = max(new, 1)
+            // 只在核对识别结果时保持"标签上的数"不变；编辑已有 / 手动建的食物时改份量不动营养数据
+            if byServing, prefill != nil, existing == nil, cur != old {
+                let k = old / cur
                 func r(_ v: inout Double) { if v >= 0 { v *= k } }
                 r(&kcal); r(&protein); r(&carbs); r(&fat); r(&sugar); r(&sodium)
                 r(&extras.saturatedFat); r(&extras.transFat); r(&extras.cholesterolMg); r(&extras.fiber); r(&extras.addedSugar)
@@ -337,7 +339,7 @@ struct CustomFoodFormView: View {
         if let e = existing {
             food = e
             e.name = name; e.brand = brand; e.variant = variant; e.kcal = kcal; e.protein = protein
-            e.carbs = carbs; e.fat = fat; e.sodiumMg = sodium; e.sugar = sugar; e.unit = unit; e.unitGrams = unitGrams
+            e.carbs = carbs; e.fat = fat; e.sodiumMg = sodium; e.sugar = sugar; e.unit = unit; e.unitGrams = max(unitGrams, 1)
             e.saturatedFat = extras.saturatedFat; e.transFat = extras.transFat; e.cholesterolMg = extras.cholesterolMg
             e.fiber = extras.fiber; e.addedSugar = extras.addedSugar
         } else {

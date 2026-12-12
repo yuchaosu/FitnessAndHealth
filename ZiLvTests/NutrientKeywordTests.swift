@@ -72,4 +72,50 @@ final class NutrientKeywordTests: XCTestCase {
         XCTAssertEqual(r.printed(r.addedSugar ?? 0), 8, accuracy: 0.01)
         XCTAssertEqual(r.printed(r.per100.protein), 9, accuracy: 0.01)
     }
+
+    /// 配料表、净含量在成分表上方：柠檬酸钠、白砂糖不能当成钠、糖，250ml 不能当成数值
+    func testIngredientsAndNetContentIgnored() {
+        let r = NutritionLabelParser.parse(lines: ["配料：水、白砂糖、柠檬酸钠、大豆分离蛋白", "净含量：250ml", "营养成分表",
+                                                   "项目 每100毫升 NRV%", "能量 180kJ 2%", "蛋白质 0.5g 1%", "脂肪 0g 0%",
+                                                   "碳水化合物 10.0g 3%", "糖 4.8g", "钠 60mg 3%"])
+        XCTAssertEqual(r.sugar, 4.8)
+        XCTAssertEqual(r.sodiumMg, 60)
+        XCTAssertEqual(r.per100.protein, 0.5)
+    }
+
+    /// 双栏：每100克在前、每份在后，取第一栏，不能再按每份放大
+    func testDualColumnPer100First() {
+        let r = NutritionLabelParser.parse(lines: ["营养成分表", "项目 每100克 每份(25克) NRV%", "能量 1500千焦 375千焦 18%",
+                                                   "蛋白质 8.0克 2.0克 13%", "脂肪 20.0克 5.0克 33%", "碳水化合物 60.0克 15.0克 20%",
+                                                   "钠 400毫克 100毫克 20%"])
+        XCTAssertFalse(r.isPerServing)
+        XCTAssertEqual(r.servingGrams, 25)
+        XCTAssertEqual(r.per100.protein, 8, accuracy: 0.001)
+        XCTAssertEqual(r.sodiumMg ?? -1, 400, accuracy: 0.001)
+    }
+
+    /// "每份 每100公克" 表头缺少每份克数：不能当成"每份 100 克"
+    func testServingHeaderWithoutGrams() {
+        let r = NutritionLabelParser.parse(lines: ["營養標示", "每份 每100公克", "熱量 150 大卡 500 大卡", "蛋白質 3.0 公克 10.0 公克",
+                                                   "脂肪 6.0 公克 20.0 公克", "碳水化合物 21.0 公克 70.0 公克"])
+        XCTAssertNotEqual(r.basis, "每份 100公克")
+        XCTAssertNil(r.servingGrams)
+    }
+
+    /// 千位分隔符：1,200mg 是一千二百，不是 1.2
+    func testThousandsSeparator() {
+        let r = NutritionLabelParser.parse(lines: ["Nutrition Facts", "Serving size 1 cup (240g)", "Calories 1,010",
+                                                   "Total Fat 40g", "Sodium 1,200mg 52%", "Total Carbohydrate 130g", "Protein 30g"])
+        XCTAssertEqual(r.printed(r.per100.kcal), 1010, accuracy: 0.01)
+        XCTAssertEqual(r.printed(r.sodiumMg ?? -1), 1200, accuracy: 0.01)
+        // 小数逗号仍然支持
+        XCTAssertEqual(NutritionLabelParser.normalize("脂肪 6,5g"), "脂肪 6.5g")
+    }
+
+    /// 不合理的数值被丢弃并提示
+    func testImplausibleValuesDropped() {
+        let r = NutritionLabelParser.parse(lines: ["营养成分表 每100克", "能量 1500kJ", "蛋白质 10g", "脂肪 5g", "碳水化合物 20g", "糖 60g"])
+        XCTAssertNil(r.sugar)
+        XCTAssertTrue(r.warnings.contains { $0.contains("糖") && $0.contains("不合理") })
+    }
 }

@@ -9,6 +9,9 @@ final class TimingUnitTests: XCTestCase {
         XCTAssertEqual(DurationUnit.minute.text(1800), "30分")
         XCTAssertEqual(DurationUnit.minute.text(1830), "30.5分")
         XCTAssertEqual(DurationUnit.hour.text(5400), "1.5时")
+        XCTAssertEqual(DurationUnit.minute.text(45), "0.75分")
+        XCTAssertEqual(DurationUnit.hour.text(45000), "12.5时")
+        XCTAssertEqual(DurationUnit.hour.text(900), "0.25时")
     }
 
     func testDistanceConversions() {

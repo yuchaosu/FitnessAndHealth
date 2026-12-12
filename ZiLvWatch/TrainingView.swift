@@ -268,7 +268,7 @@ private struct SetEntryPage: View {
         let distance = Binding<Double>(get: { dist.value(fromKm: store.training?.exercises[e].sets[i].distanceKm ?? 0) },
                                        set: { v in store.update { $0.exercises[e].sets[i].distanceKm = dist.toKm(v) } })
         let int: (Double) -> String = { String(Int($0.rounded())) }
-        let durFormat: (Double) -> String = dur == .second ? int : { $0 == $0.rounded() ? String(Int($0)) : String(format: "%.1f", $0) }
+        let durFormat: (Double) -> String = dur == .second ? int : { $0.trimmedNumber }
         let name = t.exercises[e].name
         let cycleDur = {
             let all = DurationUnit.allCases
