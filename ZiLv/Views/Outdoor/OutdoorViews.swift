@@ -159,6 +159,8 @@ struct RoutePlannerView: View {
     @State private var addingWaypoint = false
     /// 用搜索 / 坐标加的点可能在当前视野外：路线算好后把地图缩放到整条路线
     @State private var refitAfterRebuild = false
+    /// 路线名称是按搜索到的地标自动起的（用户没改过），新加地标时可以跟着更新
+    @State private var autoName: String?
 
     var body: some View {
         let expanded = GeoMath.expand(path, mode: mode)
@@ -189,7 +191,11 @@ struct RoutePlannerView: View {
                         Button("撤销上一个点") { if !waypoints.isEmpty { waypoints.removeLast(); rebuild() } }
                             .disabled(waypoints.isEmpty)
                         Spacer()
-                        Button("清空", role: .destructive) { waypoints = []; path = []; elevationReady = false }
+                        Button("清空", role: .destructive) {
+                            task?.cancel(); computing = false; refitAfterRebuild = false
+                            waypoints = []; path = []; elevationReady = false
+                            if name == autoName { name = ""; autoName = nil }
+                        }
                             .disabled(waypoints.isEmpty)
                     }
                     .buttonStyle(.borderless)
@@ -214,9 +220,11 @@ struct RoutePlannerView: View {
         .sheet(isPresented: $addingWaypoint) {
             WaypointAddView(near: waypoints.last) { p, placeName in
                 waypoints.append(p)
-                if name.isEmpty, let placeName, waypoints.count >= 2 { name = "到" + placeName }
-                refitAfterRebuild = true
-                if waypoints.count < 2 { fitKey = UUID().uuidString }
+                if let placeName, waypoints.count >= 2, name.isEmpty || name == autoName {
+                    name = "到" + placeName
+                    autoName = name
+                }
+                if waypoints.count >= 2 { refitAfterRebuild = true } else { fitKey = UUID().uuidString }
                 rebuild()
             }
         }
@@ -231,7 +239,7 @@ struct RoutePlannerView: View {
     private func rebuild() {
         task?.cancel()
         elevationReady = false
-        guard waypoints.count >= 2 else { path = waypoints; return }
+        guard waypoints.count >= 2 else { path = waypoints; computing = false; refitAfterRebuild = false; return }
         let wps = waypoints, trails = followTrails
         computing = true
         task = Task {

@@ -41,6 +41,7 @@ private struct PlaceSearchList: View {
     @State private var results: [MKMapItem] = []
     @State private var searching = false
     @State private var message: String?
+    @State private var searchID = 0
 
     var body: some View {
         List {
@@ -88,19 +89,24 @@ private struct PlaceSearchList: View {
     private func search() async {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
+        searchID += 1
+        let id = searchID
         searching = true
-        defer { searching = false }
+        defer { if id == searchID { searching = false } }
         let req = MKLocalSearch.Request()
         req.naturalLanguageQuery = q
-        req.resultTypes = [.pointOfInterest, .address]
+        req.resultTypes = [.pointOfInterest, .physicalFeature, .address]
         let center = near ?? CLLocationManager().location.map { GeoPoint(lat: $0.coordinate.latitude, lon: $0.coordinate.longitude) }
         if let center {
             req.region = MKCoordinateRegion(center: center.coordinate, latitudinalMeters: 100_000, longitudinalMeters: 100_000)
         }
         do {
-            results = try await MKLocalSearch(request: req).start().mapItems
+            let items = try await MKLocalSearch(request: req).start().mapItems
+            guard id == searchID else { return }   // 已经有更新的搜索
+            results = items
             message = results.isEmpty ? "没有找到「\(q)」，换个关键词试试。" : nil
         } catch {
+            guard id == searchID else { return }
             results = []
             message = "搜索失败：没有找到结果或网络不可用。"
         }
@@ -122,6 +128,8 @@ private struct CoordinateEntryForm: View {
         if swapManually {
             guard abs(p.lon) <= 90 else { return nil }
             (p.lat, p.lon) = (p.lon, p.lat)
+            p.swapped.toggle()
+            p.ambiguous = false
         }
         return p
     }
@@ -157,11 +165,13 @@ private struct CoordinateEntryForm: View {
                         if datum != .wgs84 {
                             LabeledContent("换算为 GPS 坐标", value: String(format: "%.6f, %.6f", r.lat, r.lon))
                         }
-                        if p.swapped { Text("看起来经度写在了前面，已自动交换。").font(.caption).foregroundStyle(.orange) }
-                        Toggle("交换纬度和经度", isOn: $swapManually)
+                        if p.swapped && !swapManually { Text("看起来经度写在了前面，已自动交换。").font(.caption).foregroundStyle(.orange) }
+                        if p.ambiguous { Text("无法判断哪个是纬度，已按「纬度在前」理解；不对请打开下面的交换。").font(.caption).foregroundStyle(.orange) }
                     } else {
-                        Text("无法识别这个坐标，请检查格式或数值范围（纬度 ±90°，经度 ±180°）。").foregroundStyle(.orange)
+                        Text("无法识别这个坐标。请只输入两个坐标数（可带 N/S/E/W 或度分秒符号），不要带海拔、编号等其他数字；纬度 ±90°，经度 ±180°。").foregroundStyle(.orange)
                     }
+                    // 放在外面：交换后变得无效时也能关掉
+                    if CoordinateInput.parse(text) != nil { Toggle("交换纬度和经度", isOn: $swapManually) }
                 }
                 Section {
                     Button("添加为途经点") { if let r = result { onAdd(r) } }

@@ -49,6 +49,34 @@ final class CoordinateInputTests: XCTestCase {
     }
 
     /// 天安门：WGS-84 (39.90874, 116.39748) ↔ GCJ-02 约 (39.91014, 116.40372)
+    /// 多余的数字（编号、海拔、时间）必须拒绝，不能并进度分秒
+    func testExtraNumbersRejected() {
+        for s in ["2. N39.9042 E116.4074", "第3点 39.9042N 116.4074E", "N39.9042 E116.4074 海拔 50",
+                  "39.9042, 116.4074 (海拔 50)", "N30.5 E120.2 15:30", "39.5 30 116 24", "39.9 116.4 50"] {
+            XCTAssertNil(CoordinateInput.parse(s), s)
+        }
+    }
+
+    /// 负号和 S/W 同时出现：拒绝，不能两次取反变成正值
+    func testSignWithHemisphere() {
+        XCTAssertNil(CoordinateInput.parse("-33.86S 151.2E"))
+        XCTAssertNil(CoordinateInput.parse("40.7N -74W"))
+        check("-0 30 0 -78 30 0", -0.5, -78.5)
+        check("-0.5, -78.5", -0.5, -78.5)
+    }
+
+    /// 逗号当小数点：拒绝，不能当成度分
+    func testDecimalCommaRejected() {
+        XCTAssertNil(CoordinateInput.parse("39,9 116,4"))
+        XCTAssertNil(CoordinateInput.parse("45,5 9,19"))
+    }
+
+    func testAmbiguousFlag() {
+        XCTAssertEqual(CoordinateInput.parse("2.35, 48.85")?.ambiguous, true)
+        XCTAssertEqual(CoordinateInput.parse("39.9042, 116.4074")?.ambiguous, false)
+        XCTAssertEqual(CoordinateInput.parse("N2.35 E48.85")?.ambiguous, false)
+    }
+
     func testDatumConversion() {
         let g = CoordinateInput.wgsToGCJ(39.90874, 116.39748)
         XCTAssertEqual(g.lat - 39.90874, 0.0014, accuracy: 0.0003)
