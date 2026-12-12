@@ -44,6 +44,10 @@ struct ZiLvApp: App {
         .onChange(of: scenePhase) { _, phase in
             // 回到前台时把最新计划和上次成绩推送到手表
             if phase == .active {
+                // 上次训练结束时 App 被关掉等情况留下的锁屏实时活动
+                let training = ((try? container.mainContext.fetchCount(
+                    FetchDescriptor<WorkoutSession>(predicate: #Predicate { $0.endedAt == nil }))) ?? 0) > 0
+                LiveActivityManager.endOrphans(trainingInProgress: training)
                 WatchSync.shared.pushPlan(context: container.mainContext)
                 // 预测会随时间和记录变化：每次回到前台重新排定经期提醒
                 Task {
