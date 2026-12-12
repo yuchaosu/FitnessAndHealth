@@ -47,10 +47,21 @@ struct WatchSetDTO: Codable, Hashable, Identifiable, Sendable {
         switch type {
         case .weightReps: return "\(WeightUnit.current.text(weight, space: false))×\(reps)"
         case .reps: return "\(reps)次"
-        case .time: return "\(Int(seconds))秒"
+        case .time: return (seconds >= 120 ? DurationUnit.minute : .second).text(seconds)
         case .distanceTime:
             let min = "\(Int((seconds / 60).rounded()))分"
             return distanceKm > 0 ? "\(distanceKm.watchClean)km/" + min : min
+        }
+    }
+
+    /// 按指定单位的简短描述
+    func summary(_ type: WatchRecordType, duration: DurationUnit, distance: DistanceUnit) -> String {
+        switch type {
+        case .time: return duration.text(seconds)
+        case .distanceTime:
+            let t = duration.text(seconds)
+            return distanceKm > 0 ? distance.text(distanceKm) + "/" + t : t
+        default: return summary(type)
         }
     }
 }
@@ -69,6 +80,9 @@ struct WatchPlanExercise: Codable, Hashable, Identifiable, Sendable {
     var restSeconds: Int
     var met: Double
     var isStrength: Bool
+    /// 计时 / 距离的显示单位（iPhone 上为这个动作选的；旧数据为空 = 按默认）
+    var durationUnit: DurationUnit? = nil
+    var distanceUnit: DistanceUnit? = nil
     /// 加减重量的步长（哑铃/壶铃 1kg，其余 2.5kg）
     var weightStep: Double = 2.5
     /// 训练方式（旧数据没有 = 常规组）
@@ -179,6 +193,8 @@ struct WatchFinishedExercise: Codable, Hashable, Identifiable, Sendable {
     var restSeconds: Int
     var sets: [WatchSetDTO]
     var scheme: TrainingScheme? = nil
+    var durationUnit: DurationUnit? = nil
+    var distanceUnit: DistanceUnit? = nil
 
     var doneSets: [WatchSetDTO] { sets.filter(\.done) }
     var volume: Double { sets.reduce(0) { $0 + $1.volume } }
@@ -267,6 +283,8 @@ struct WatchLiveState: Codable, Sendable, Equatable {
     var restEnd: Date?
     var restTotal: Double
     var isPaused: Bool
+    /// 户外运动时的实时数据（力量训练时为 nil）
+    var outdoor: OutdoorLive? = nil
     /// 在哪台设备上开始的（旧数据没有 = 手表）
     var origin: LiveOrigin? = nil
     /// 动作名 → 上次的成绩（iPhone 开始的训练发给手表，用于「上次」提示）
@@ -276,6 +294,25 @@ struct WatchLiveState: Codable, Sendable, Equatable {
     var totalSetCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
     /// 在 now 时刻的已进行时间
     func elapsed(at now: Date) -> Double { isPaused ? elapsed : elapsed + max(0, now.timeIntervalSince(sentAt)) }
+}
+
+/// 户外运动的实时数据
+struct OutdoorLive: Codable, Sendable, Equatable {
+    var activityName: String
+    var routeID: String?
+    var routeName: String?
+    var distanceM: Double
+    var ascentM: Double
+    var descentM: Double
+    var altitude: Double?
+    var speed: Double
+    /// 按路线时的进度（0–1）和剩余距离
+    var fraction: Double?
+    var remainingM: Double?
+    var isOffRoute: Bool
+    var lastEvent: String?
+    /// 轨迹（抽稀到 300 点以内）
+    var track: [GeoPoint]
 }
 
 enum LiveOrigin: String, Codable, Sendable { case watch, phone }
@@ -339,7 +376,8 @@ enum TrainingEdits {
         var newSets = pe.initialSets(previous: previous)
         if newSets.count > remaining { newSets = Array(newSets.prefix(remaining)) }
         while newSets.count < remaining { var s = newSets.last ?? WatchSetDTO(); s.id = UUID(); s.done = false; newSets.append(s) }
-        let new = WatchFinishedExercise(name: pe.name, recordType: pe.recordType, restSeconds: pe.restSeconds, sets: newSets)
+        let new = WatchFinishedExercise(name: pe.name, recordType: pe.recordType, restSeconds: pe.restSeconds, sets: newSets,
+                                        durationUnit: pe.durationUnit, distanceUnit: pe.distanceUnit)
         if old.sets.contains(where: \.done) {
             exercises[i].sets = old.sets.filter(\.done)
             exercises.insert(new, at: i + 1)

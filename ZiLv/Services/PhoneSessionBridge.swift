@@ -10,6 +10,8 @@ final class PhoneSessionBridge {
 
     /// 训练页打开时由训练页处理操作（直接改界面上的数据）；没打开时直接改数据库
     @ObservationIgnored var handler: ((WatchLiveCommand) -> Void)?
+    /// iPhone 户外记录页打开时处理手表的暂停 / 结束
+    @ObservationIgnored var outdoorHandler: ((WatchLiveCommand) -> Void)?
     @ObservationIgnored var container: ModelContainer?
     /// 训练页的休息倒计时（训练页没打开时为 nil）
     @ObservationIgnored var restEnd: Date?
@@ -22,13 +24,15 @@ final class PhoneSessionBridge {
         list.map { e in
             WatchFinishedExercise(id: e.id, name: e.name, recordType: WatchRecordType(rawValue: e.recordType.rawValue) ?? .weightReps,
                                   restSeconds: e.restSeconds, sets: e.sets.map(WatchPayloadMapper.dto),
-                                  scheme: e.scheme == .straight ? nil : e.scheme)
+                                  scheme: e.scheme == .straight ? nil : e.scheme,
+                                  durationUnit: e.durationUnit, distanceUnit: e.distanceUnit)
         }
     }
 
     /// 手表发来的整份训练 → iPhone 的动作列表（尽量保留原动作的 MET、肌群、备注）
     static func sessionExercises(_ list: [WatchFinishedExercise], existing: [SessionExercise]) -> [SessionExercise] {
         list.map { w in
+            w.rememberUnits()
             var base: SessionExercise
             if let old = existing.first(where: { $0.id == w.id }) ?? existing.first(where: { $0.name == w.name }) {
                 base = old
@@ -41,6 +45,8 @@ final class PhoneSessionBridge {
             base.name = w.name
             base.restSeconds = w.restSeconds
             base.scheme = w.scheme ?? .straight
+            if let u = w.durationUnit { base.durationUnitRaw = u.rawValue }
+            if let u = w.distanceUnit { base.distanceUnitRaw = u.rawValue }
             base.sets = w.sets.map { d in
                 WorkoutSet(id: d.id, kind: SetKind(rawValue: d.kind.rawValue) ?? .working, weight: d.weight, reps: d.reps,
                            seconds: d.seconds, distanceKm: d.distanceKm, done: d.done, rir: d.rir)
@@ -118,6 +124,10 @@ final class PhoneSessionBridge {
 
     /// 手表发来的操作：训练页打开时交给训练页，否则直接改数据库里进行中的训练
     func handle(_ c: WatchLiveCommand) -> WatchLiveState? {
+        if let outdoorHandler {
+            outdoorHandler(c)
+            return nil
+        }
         if let handler {
             handler(c)
             return nil   // 训练页修改后会自己推送最新状态
