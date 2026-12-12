@@ -141,7 +141,7 @@ McDonald's、Popeyes、Five Guys、Raising Cane's 共 515 个菜品，按份量�
 <td valign="top">
 
 **🏔️ 户外模式：地图、路线、海拔、天气**<br>
-默认等高线地形图，另有标准、卫星、3D 地形；提前规划路线，单程 / 往返 / 环线，显示完成进度、剩余距离、预计到达、海拔剖面和体感温度；偏离路线和折返时提醒，显示卫星定位信号。
+默认等高线地形图，另有标准、卫星、3D 地形；提前规划路线（地图点选、搜索地标或输入 GPS 坐标，自动换算高德 / 百度坐标），单程 / 往返 / 环线，显示完成进度、剩余距离、预计到达、海拔剖面和体感温度；偏离路线和折返时提醒，显示卫星定位信号。
 
 </td>
 <td valign="top">
@@ -227,6 +227,7 @@ McDonald's、Popeyes、Five Guys、Raising Cane's 共 515 个菜品，按份量�
 | 户外地形图 | 地图图块请求（图块编号对应你在看的区域） | OpenTopoMap；标准 / 卫星地图由 Apple 地图提供 |
 | 户外天气 | 约 1 公里精度的坐标（保留两位小数） | Open-Meteo |
 | 路线海拔补全 | 路线上抽样点的坐标（路线文件没有海拔时） | Open-Meteo |
+| 规划路线搜索地标 | 搜索关键词和大致区域 | Apple 地图 |
 | 规划路线沿步道连线 | 相邻两个途经点的坐标 | Apple 地图 |
 | 快餐店菜单 | 普通的图片请求 | 各餐厅官网图片服务器 |
 
@@ -295,7 +296,7 @@ xcodebuild test -project ZiLv.xcodeproj -scheme ZiLv \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
 
-共 201 个单元测试和 9 个界面测试，覆盖：
+共 207 个单元测试和 9 个界面测试，覆盖：
 
 - 热量计算、食材状态与单位换算、快餐数据完整性、食物配图与许可信息；
 - 营养成分表解析（中、美、台湾繁体；表格式、文字式、按列读出、罐身错行），用 Apple Vision 识别渲染出的标签图片（含倾斜、噪点和 10 个随机种子的鲁棒性测试），以及真实标签照片识别出的文字；
@@ -323,7 +324,7 @@ xcodebuild test -project ZiLv.xcodeproj -scheme ZiLv \
 | `-seedDemo YES` | 数据库为空时生成约 14 个月的演示数据（不写入「健康」） |
 | `-startTab N` | 启动后打开第 N 个标签（0 首页、1 日历、2 饮食、3 训练、4 我的）；`-training_segment 0\|1` 训练页显示记录或计划 |
 | `-calendarKind day\|week\|month\|year`、`-calendarScrollTo exercise\|diet` | 日历默认视图与滚动位置 |
-| `-debugScreen …` | 直接打开某个界面：`session` `library` `recipe` `food` `label` `cycle` `restaurant` `credits` `palette` `planday` `profile` `aisettings` `exerciseedit` `outdoor` `route` `planner` `outdoorsession` `cache` `watchlive` |
+| `-debugScreen …` | 直接打开某个界面（户外另有 `waypoint`，可配合 `-waypoint_add_tab 1 -debugCoordinate "…"`）：`session` `library` `recipe` `food` `label` `cycle` `restaurant` `credits` `palette` `planday` `profile` `aisettings` `exerciseedit` `outdoor` `route` `planner` `outdoorsession` `cache` `watchlive` |
 | `-outdoorAutoStart YES` | 配合 `-debugScreen outdoorsession`，打开即开始户外记录 |
 | `-resetData YES` | 启动时清空本地数据库（界面测试用） |
 | `-watchLiveDemo YES` | 模拟一场手表正在进行的训练，查看 iPhone 上的实时同步界面 |

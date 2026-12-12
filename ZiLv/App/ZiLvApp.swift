@@ -225,6 +225,8 @@ private struct DebugScreen: ViewModifier {
                 if let r = outdoorRoutes.first { NavigationStack { RouteDetailView(route: r, profile: profile) } }
             case "outdoorsession":
                 if let r = outdoorRoutes.first { OutdoorSessionView(route: r, activity: r.activityName, profile: profile) }
+            case "waypoint":
+                WaypointAddView(near: GeoPoint(lat: 39.9087, lon: 116.3975)) { _, _ in }
             case "planner":
                 NavigationStack { RoutePlannerView() }
             case "watchlive":

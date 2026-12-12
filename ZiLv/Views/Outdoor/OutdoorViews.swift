@@ -156,6 +156,9 @@ struct RoutePlannerView: View {
     @State private var elevationReady = false
     @State private var fitKey = "start"
     @State private var task: Task<Void, Never>?
+    @State private var addingWaypoint = false
+    /// 用搜索 / 坐标加的点可能在当前视野外：路线算好后把地图缩放到整条路线
+    @State private var refitAfterRebuild = false
 
     var body: some View {
         let expanded = GeoMath.expand(path, mode: mode)
@@ -168,7 +171,7 @@ struct RoutePlannerView: View {
                             onTap: { p in waypoints.append(p); rebuild() })
                 .overlay(alignment: .top) {
                     if waypoints.isEmpty {
-                        Text("在地图上依次点选途经点").font(.footnote).padding(8)
+                        Text("在地图上依次点选途经点，或搜索地标、输入坐标").font(.footnote).padding(8)
                             .background(.regularMaterial, in: Capsule()).padding(.top, 10)
                     }
                 }
@@ -179,6 +182,9 @@ struct RoutePlannerView: View {
                     }
                     .pickerStyle(.segmented)
                     Toggle("沿步道 / 道路连线", isOn: $followTrails).onChange(of: followTrails) { rebuild() }
+                    Button { addingWaypoint = true } label: {
+                        Label("搜索地标 / 输入 GPS 坐标", systemImage: "mappin.and.ellipse")
+                    }
                     HStack {
                         Button("撤销上一个点") { if !waypoints.isEmpty { waypoints.removeLast(); rebuild() } }
                             .disabled(waypoints.isEmpty)
@@ -205,6 +211,15 @@ struct RoutePlannerView: View {
         }
         .navigationTitle("规划路线")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $addingWaypoint) {
+            WaypointAddView(near: waypoints.last) { p, placeName in
+                waypoints.append(p)
+                if name.isEmpty, let placeName, waypoints.count >= 2 { name = "到" + placeName }
+                refitAfterRebuild = true
+                if waypoints.count < 2 { fitKey = UUID().uuidString }
+                rebuild()
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
@@ -223,6 +238,7 @@ struct RoutePlannerView: View {
             var p = trails ? await RouteDirections.walkingPath(through: wps) : wps
             if Task.isCancelled { return }
             path = p
+            if refitAfterRebuild { refitAfterRebuild = false; fitKey = UUID().uuidString }
             if let filled = try? await ElevationService.fill(p), !Task.isCancelled {
                 p = filled
                 path = p
