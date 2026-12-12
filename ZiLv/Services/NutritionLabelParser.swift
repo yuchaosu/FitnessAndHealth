@@ -82,36 +82,7 @@ enum NutritionLabelParser {
             r.basis = "每份"
         }
 
-        for line in all {
-            let l = line.lowercased()
-            func g() -> Double? { value(in: line, units: ["g"]) }
-            if l.contains("calories"), !l.contains("from fat"), r.per100.kcal == 0 {
-                if let m = firstMatch(#"calories\D{0,12}([0-9]+(?:\.[0-9]+)?)"#, in: line) {
-                    r.per100.kcal = Double(m[1]) ?? 0
-                    r.found.insert("energy")
-                }
-            } else if l.contains("saturated") {
-                r.saturatedFat = g()
-            } else if l.contains("trans") {
-                r.transFat = g()
-            } else if l.contains("total fat") || (l.hasPrefix("fat") && r.found.contains("fat") == false) {
-                if let v = g() { r.per100.fat = v; r.found.insert("fat") }
-            } else if l.contains("cholesterol") {
-                r.cholesterolMg = value(in: line, units: ["mg"])
-            } else if l.contains("sodium") {
-                r.sodiumMg = value(in: line, units: ["mg"]) ?? value(in: line, units: ["g"]).map { $0 * 1000 }
-            } else if l.contains("fiber") {
-                r.fiber = g()
-            } else if l.contains("added sugar") {
-                if let m = firstMatch(#"([0-9]+(?:\.[0-9]+)?)\s*g"#, in: line) { r.addedSugar = Double(m[1]) }
-            } else if l.contains("sugar") {
-                r.sugar = g()
-            } else if l.contains("carbohydrate") || l.contains("total carb") {
-                if let v = g() { r.per100.carbs = v; r.found.insert("carbs") }
-            } else if l.contains("protein") {
-                if let v = g() { r.per100.protein = v; r.found.insert("protein") }
-            }
-        }
+        apply(NutrientKeywordExtractor.extract(lines: all), to: &r)
 
         if let s = r.servingGrams { r.scale(perServing: s) }
         else { r.warnings.append("没识别到每份克数（Serving size 括号里的 g），请手动填写份量后核对数值。") }
@@ -138,43 +109,31 @@ enum NutritionLabelParser {
             r.basis = "每100毫升"
         }
 
-        // 2. 逐行取值
-        var energyKJ: Double?, energyKcal: Double?
-        for line in all {
-            if line.contains("能量") || line.contains("热量") {
-                if let v = value(in: line, units: ["千卡", "kcal", "大卡"]) { energyKcal = v }
-                if let v = value(in: line, units: ["千焦", "kj"]) { energyKJ = v; r.energyKJ = v }
-                continue
-            }
-            if line.contains("蛋白质") {
-                if let v = value(in: line, units: ["克", "g"]) { r.per100.protein = v; r.found.insert("protein") }
-            } else if line.contains("饱和脂肪") && !line.contains("不饱和") {
-                r.saturatedFat = value(in: line, units: ["克", "g"])
-            } else if line.contains("反式脂肪") {
-                r.transFat = value(in: line, units: ["克", "g"])
-            } else if line.contains("胆固醇") {
-                r.cholesterolMg = value(in: line, units: ["毫克", "mg"])
-            } else if line.contains("脂肪"), !line.contains("饱和"), !line.contains("反式") {
-                if r.found.contains("fat") { continue }
-                if let v = value(in: line, units: ["克", "g"]) { r.per100.fat = v; r.found.insert("fat") }
-            } else if line.contains("碳水") {
-                if let v = value(in: line, units: ["克", "g"]) { r.per100.carbs = v; r.found.insert("carbs") }
-            } else if line.contains("膳食纤维") {
-                r.fiber = value(in: line, units: ["克", "g"])
-            } else if line.range(of: #"^[\-—–一\s]*(糖|乳糖)"#, options: .regularExpression) != nil {
-                if let v = value(in: line, units: ["克", "g"]) { r.sugar = v }
-            } else if line.contains("钠") {
-                if let v = value(in: line, units: ["毫克", "mg"]) { r.sodiumMg = v }
-                else if let v = value(in: line, units: ["克", "g"]) { r.sodiumMg = v * 1000 }
-            }
-        }
-        if let k = energyKcal { r.per100.kcal = k; r.found.insert("energy") }
-        else if let kj = energyKJ { r.per100.kcal = kj / 4.184; r.found.insert("energy") }
+        // 2. 按关键词取值（表格式、文字式都适用）
+        apply(NutrientKeywordExtractor.extract(lines: all), to: &r)
 
         // 3. 每份 → 每 100 g
         if let s = perServing { r.scale(perServing: s) }
         validate(&r)
         return r
+    }
+
+    /// 关键词提取结果写入读取结果（仍是标签上的原值，每份标注的稍后再换算）
+    static func apply(_ x: NutrientKeywordExtractor.Result, to r: inout LabelReading) {
+        if let k = x.kcal { r.per100.kcal = k; r.found.insert("energy") }
+        else if let kj = x.kJ { r.per100.kcal = kj / 4.184; r.found.insert("energy") }
+        r.energyKJ = x.kJ
+        let v = x.values
+        if let n = v[.protein] { r.per100.protein = n; r.found.insert("protein") }
+        if let n = v[.fat] { r.per100.fat = n; r.found.insert("fat") }
+        if let n = v[.carbs] { r.per100.carbs = n; r.found.insert("carbs") }
+        r.sugar = v[.sugar]
+        r.addedSugar = v[.addedSugar]
+        r.saturatedFat = v[.saturatedFat]
+        r.transFat = v[.transFat]
+        r.cholesterolMg = v[.cholesterol]
+        r.fiber = v[.fiber]
+        r.sodiumMg = v[.sodium]
     }
 
     static func validate(_ r: inout LabelReading) {
