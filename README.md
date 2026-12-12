@@ -296,7 +296,7 @@ xcodebuild test -project ZiLv.xcodeproj -scheme ZiLv \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
 
-共 207 个单元测试和 9 个界面测试，覆盖：
+共 216 个单元测试和 9 个界面测试，覆盖：
 
 - 热量计算、食材状态与单位换算、快餐数据完整性、食物配图与许可信息；
 - 营养成分表解析（中、美、台湾繁体；表格式、文字式、按列读出、罐身错行），用 Apple Vision 识别渲染出的标签图片（含倾斜、噪点和 10 个随机种子的鲁棒性测试），以及真实标签照片识别出的文字；
