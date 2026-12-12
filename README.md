@@ -29,13 +29,13 @@
 <td width="50%" valign="top">
 
 **🥗 食材粒度的饮食记录**<br>
-鸡蛋·水煮 3 颗、鸡腿·去皮·熟 1 个、米饭·生米 100 g——生熟、带皮去皮、煎炒煮分开计算；约 180 种常见食物和家常菜。
+鸡蛋·水煮 3 颗、鸡腿·去皮·熟 1 个、米饭·生米 100 g——生熟、带皮去皮、煎炒煮分开计算；约 180 种常见食物和家常菜。记录后可以只改份量和时间，食材点进菜里改。
 
 </td>
 <td width="50%" valign="top">
 
 **🍳 自制菜谱按「一锅」记**<br>
-新做一锅自动带出上次的食材，只改克数；一锅可以分几顿吃，之前每一锅都保留。
+选菜即带出上次每种食材的克重，按这次实际称的改；一锅可以分几顿吃，之前每一锅都保留。
 
 </td>
 </tr>
@@ -43,7 +43,7 @@
 <td valign="top">
 
 **🏷️ 成分表与条码，中美两套标准**<br>
-拍营养成分表在本机识别（中国 GB 28050 / 美国 FDA Nutrition Facts），歪着拍也能读；扫条码查 Open Food Facts。
+拍营养成分表在本机识别（中国 GB 28050 / 美国 FDA / 台湾繁体），按关键词提取，表格式、文字式、罐身曲面错行都能读；结果按标签原样（每份）显示，方便核对。扫条码查 Open Food Facts。
 
 </td>
 <td valign="top">
@@ -57,7 +57,7 @@ McDonald's、Popeyes、Five Guys、Raising Cane's 共 515 个菜品，按份量�
 <td valign="top">
 
 **🏋️ 训练模式 + 约 140 个动作**<br>
-自动带出上次的重量、次数和组数；递增组、递减组、力竭递减、休息暂停、超级组按历史预测每组重量；一键改剩余组；公斤 / 磅可切换。
+自动带出上次的重量、次数和组数；递增组、递减组、力竭递减、休息暂停、超级组按历史预测每组重量；一键改剩余组；公斤 / 磅可切换。有氧时长、距离单位可选，每组可正计时或倒计时。
 
 </td>
 <td valign="top">
@@ -137,6 +137,20 @@ McDonald's、Popeyes、Five Guys、Raising Cane's 共 515 个菜品，按份量�
 
 </td>
 </tr>
+<tr>
+<td valign="top">
+
+**🧪 营养素与血糖负荷**<br>
+膳食纤维、钠、钾、钙、铁、维生素等 16 项对照每日参考值（中国 DRIs 2023 / 美国 DRI）；主食水果标 GI，计算每份和全天血糖负荷。数据以《中国食物成分表》为主、USDA 补充。
+
+</td>
+<td valign="top">
+
+**🚶 活动能量分来源**<br>
+「健康」活动能量里，本 App 和其他设备记录的训练不重复计算；步行等日常活动超出你设定活动量的部分，计入当天可吃的预算。
+
+</td>
+</tr>
 </table>
 
 ## 截图
@@ -148,22 +162,24 @@ McDonald's、Popeyes、Five Guys、Raising Cane's 共 515 个菜品，按份量�
 | 首页 | 日历 · 周 | 日历 · 月 | 日历 · 年 |
 |:-:|:-:|:-:|:-:|
 | <img src="docs/screenshots/01-home.png" width="200"> | <img src="docs/screenshots/02-calendar-week.png" width="200"> | <img src="docs/screenshots/03-calendar-month.png" width="200"> | <img src="docs/screenshots/04-calendar-year.png" width="200"> |
-| **饮食分析** | **日视图** | **圆环配色** | |
-| <img src="docs/screenshots/05-calendar-diet.png" width="200"> | <img src="docs/screenshots/06-calendar-day.png" width="200"> | <img src="docs/screenshots/20-palette.png" width="200"> | |
+| **饮食分析** | **日视图** | **圆环配色** | **活动能量分来源** |
+| <img src="docs/screenshots/05-calendar-diet.png" width="200"> | <img src="docs/screenshots/06-calendar-day.png" width="200"> | <img src="docs/screenshots/20-palette.png" width="200"> | <img src="docs/screenshots/29-home-activity.png" width="200"> |
 
 ### 饮食
 
 | 饮食记录 | 新做一锅 | 选择状态 | 成分表分析 | 快餐店 |
 |:-:|:-:|:-:|:-:|:-:|
 | <img src="docs/screenshots/07-diet.png" width="160"> | <img src="docs/screenshots/08-recipe.png" width="160"> | <img src="docs/screenshots/09-food-variant.png" width="160"> | <img src="docs/screenshots/10-label.png" width="160"> | <img src="docs/screenshots/16-restaurant.png" width="160"> |
+| **营养素** | **按标签每份录入** | | | |
+| <img src="docs/screenshots/30-diet-nutrients.png" width="160"> | <img src="docs/screenshots/32-label-serving.png" width="160"> | | | |
 
 ### 训练
 
 | 运动 | 训练模式 | 动作详情 | 训练计划 |
 |:-:|:-:|:-:|:-:|
 | <img src="docs/screenshots/11-workout.png" width="200"> | <img src="docs/screenshots/12-session.png" width="200"> | <img src="docs/screenshots/13-exercise-detail.png" width="200"> | <img src="docs/screenshots/14-plan.png" width="200"> |
-| **训练分析** | | | |
-| <img src="docs/screenshots/26-training-insights.png" width="200"> | | | |
+| **训练分析** | **有氧单位与计时** | | |
+| <img src="docs/screenshots/26-training-insights.png" width="200"> | <img src="docs/screenshots/31-cardio-timer.png" width="200"> | | |
 
 ### Apple Watch 与经期
 
@@ -206,6 +222,9 @@ McDonald's、Popeyes、Five Guys、Raising Cane's 共 515 个菜品，按份量�
 | 体重趋势 | 指数加权移动平均（α = 0.1），减少每天喝水、饮食造成的波动 |
 | 实测消耗校准 | 日均摄入 − 趋势体重变化 × 7700 ÷ 天数 − 运动消耗；开启后替代公式估算的日常消耗 |
 | 每餐蛋白质 | 0.4 g/kg 体重 |
+| 日常活动加成 | 「健康」活动能量按来源拆分：与训练记录时间重叠的、本 App 写入的不重复计；加成 = max(0, 日常活动 − (活动系数 − 1) × BMR)；开启实测校准时不加成 |
+| 营养素参考值 | 中国居民膳食营养素参考摄入量（2023）或美国 DRI，按性别、年龄、热量目标；钠、糖、饱和脂肪、胆固醇为上限 |
+| 血糖负荷 | GL = GI × 可利用碳水（碳水 − 膳食纤维）÷ 100；单份 ≤10 低、≥20 高；全天 <80 低、>120 高 |
 
 </details>
 
@@ -244,10 +263,11 @@ xcodebuild test -project ZiLv.xcodeproj -scheme ZiLv \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
 
-共 138 个单元测试和 9 个界面测试，覆盖：
+共 173 个单元测试和 9 个界面测试，覆盖：
 
 - 热量计算、食材状态与单位换算、快餐数据完整性、食物配图与许可信息；
-- 营养成分表解析（中、美），以及用 Apple Vision 识别渲染出的标签图片（含倾斜、噪点和 10 个随机种子的鲁棒性测试）；
+- 营养成分表解析（中、美、台湾繁体；表格式、文字式、按列读出、罐身错行），用 Apple Vision 识别渲染出的标签图片（含倾斜、噪点和 10 个随机种子的鲁棒性测试），以及真实标签照片识别出的文字；
+- 营养素表与 GI（每个食物状态都有数据、GI 对应库内食物、GL 计算）、活动能量按来源拆分与加成、计时单位换算与正 / 倒计时、锁屏实时活动结束；
 - 条码数据解析（联网查询测试默认跳过，`TEST_RUNNER_OFF_LIVE=1` 时运行）；
 - 大模型请求构造与响应解析（Kimi 及其他服务商）、思考强度参数、建议优化发送的数据、拍照识别结果映射（含不重复计油）；
 - 训练容量与 1RM、训练计划生成与编辑、手表同步载荷与去重；
@@ -275,6 +295,7 @@ xcodebuild test -project ZiLv.xcodeproj -scheme ZiLv \
 | `-watchLiveDemo YES` | 模拟一场手表正在进行的训练，查看 iPhone 上的实时同步界面 |
 | `-debugRestaurant mcdonalds\|popeyes\|fiveguys\|canes` | 配合 `-debugScreen restaurant` 选择餐厅 |
 | `-skipHealthAuth YES` | 跳过「健康」授权弹窗（iPhone 和手表） |
+| `-sampleCardioFirst YES` | 配合 `-debugScreen session`：示例训练把椭圆机、划船机放在最前面 |
 | `-screenshotMode YES`、`-noRemoteImages YES` | 截图用：隐藏调试关闭按钮；不加载快餐官网图片 |
 | `-kimiSelfTest YES`（`-kimiSelfTestQuick YES`） | 用钥匙串中的 Key 真实调用 Kimi，结果和 token 用量写入系统日志 |
 | `-autoWatchSync YES` | 出现「手表有未同步训练」提示时自动点「立即同步」 |
@@ -292,7 +313,7 @@ README 截图与展示图由 `tools/readme_images.py` 生成，App 图标由 `to
 ZiLv/
 ├── App/            入口、标签页、调试界面直达
 ├── Models/         SwiftData 模型：个人资料、饮食、运动、训练、菜谱、自建食物和动作
-├── Data/           内置数据：食物库、动作库、动作指导、快餐官方数据、食物配图
+├── Data/           内置数据：食物库、营养素表、GI、动作库、动作指导、快餐官方数据、食物配图
 ├── Services/       热量与统计、训练计划、成分表解析、条码、HealthKit、手表同步、大模型、训练建议与分析、备份
 ├── Views/          首页 / 日历 / 饮食 / 运动 / 计划 / 我的
 └── Features/
@@ -305,7 +326,7 @@ Shared/             iPhone 与手表共用的同步数据结构、单位、训�
 ZiLvTests/          单元测试与渲染测试
 ZiLvUITests/        界面测试
 docs/               使用说明书、截图、展示图
-tools/              App 图标与 README 图片生成脚本
+tools/              App 图标与 README 图片生成脚本；nutrition/ 营养素表生成脚本与数据核对报告
 project.yml         XcodeGen 工程配置（权限说明、HealthKit 能力等）
 ```
 
@@ -313,4 +334,4 @@ project.yml         XcodeGen 工程配置（权限说明、HealthKit 能力等�
 
 ## 许可证
 
-版权所有，保留所有权利（见 [LICENSE](LICENSE)）：代码仅供查看，未经书面许可不得复制、修改、分发或商用。内置食物配图来自 Wikimedia Commons（CC0 / 公有领域 / CC BY / CC BY-SA，作者与许可见 App 内「数据与图片来源」）；快餐营养数据来自各餐厅官网，版权归各餐厅所有。
+版权所有，保留所有权利（见 [LICENSE](LICENSE)）：代码仅供查看，未经书面许可不得复制、修改、分发或商用。营养素数据来自《中国食物成分表》标准版第 6 版（经 [Sanotsu/china-food-composition-data](https://github.com/Sanotsu/china-food-composition-data) 整理）与 USDA FoodData Central（公有领域）；内置食物配图来自 Wikimedia Commons（CC0 / 公有领域 / CC BY / CC BY-SA，作者与许可见 App 内「数据与图片来源」）；快餐营养数据来自各餐厅官网，版权归各餐厅所有。

@@ -33,7 +33,7 @@ struct NutritionLabelScanView: View {
                             .buttonStyle(.bordered)
                     }
                 } footer: {
-                    Text("在本机识别文字，不联网、不使用 AI。支持中国「营养成分表」和美国「Nutrition Facts」。正对标签拍摄，避免反光和弯折。")
+                    Text("在本机识别文字，不联网、不使用 AI。支持中国「营养成分表」、美国「Nutrition Facts」和台湾「營養標示」，表格式、文字式都可以。正对标签拍摄，避免反光和弯折。")
                 }
 
                 if working { Section { ProgressView("识别中…") } }
@@ -98,9 +98,10 @@ struct NutritionLabelScanView: View {
         working = true
         defer { working = false }
         do {
-            rawLines = try await TextRecognizer.lines(in: img)
+            let rec = try await TextRecognizer.recognize(in: img)
+            rawLines = rec.lines
             if rawLines.isEmpty { error = "没有识别到文字，请重新拍摄。"; return }
-            reading = NutritionLabelParser.parse(lines: rawLines)
+            reading = NutritionLabelParser.parse(lines: rec.lines, blocks: rec.blocks)
         } catch {
             self.error = error.localizedDescription
         }

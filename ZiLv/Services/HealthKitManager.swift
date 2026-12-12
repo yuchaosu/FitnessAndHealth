@@ -57,6 +57,10 @@ final class HealthKitManager {
     }
 
     func requestAuthorization() async {
+        #if DEBUG
+        // 截图 / 界面测试：`-skipHealthAuth YES` 时任何路径都不弹「健康」授权
+        if UserDefaults.standard.bool(forKey: "skipHealthAuth") { return }
+        #endif
         guard isAvailable else { lastError = "此设备不支持\"健康\""; return }
         do {
             try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
