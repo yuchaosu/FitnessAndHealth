@@ -29,6 +29,8 @@ struct ZiLvApp: App {
                 // 日期、星期等统一按简体中文格式显示
                 .environment(\.locale, Locale(identifier: "zh_CN"))
                 .task {
+                    // 自制菜谱旧数据按份 → 按克（只执行一次）
+                    RecipeBatch.migrateToGrams(container.mainContext)
                     WatchSync.shared.activate(container: container)
                     PhoneSessionBridge.shared.container = container
                     #if DEBUG
@@ -195,6 +197,10 @@ private struct DebugScreen: ViewModifier {
             case "recipe":
                 if let r = recipes.first {
                     NavigationStack { BatchEditorView(mode: .newBatch(r), meal: .dinner, date: .now) {} }
+                }
+            case "eatbatch":
+                if let b = recipes.first?.sortedBatches.first {
+                    EatFromBatchView(batch: b, meal: .dinner, date: .now) {}
                 }
             case "cycle":
                 NavigationStack { CycleHomeView() }

@@ -151,10 +151,8 @@ struct FoodEntryEditView: View {
             }
             Section {
                 if let b = entry.batch {
-                    Stepper(value: Binding(get: { entry.portion }, set: { setPortion($0, batch: b) }),
-                            in: 0.5...max(b.servings, entry.portion, 0.5), step: 0.5) {
-                        LabeledContent("吃了", value: "\(entry.portion.cleanString) / \(b.servings.cleanString) 份")
-                    }
+                    GramsInput(title: "吃了", grams: Binding(get: { entry.portion }, set: { setPortion(max($0, 1), batch: b) }),
+                               whole: b.weight)
                 } else {
                     Stepper(value: Binding(get: { entry.grams }, set: { scale(to: $0) }), in: 1...5000, step: 10) {
                         LabeledContent("份量", value: "\(Int(entry.grams)) g")
@@ -210,13 +208,11 @@ struct FoodEntryEditView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// 从一锅里吃的份数：按这一锅的食材重新换算
-    private func setPortion(_ p: Double, batch b: RecipeBatch) {
-        let k = p / max(b.servings, 0.5)
-        entry.portion = p
-        entry.ingredients = b.ingredients.map { $0.scaled(k) }
-        if b.cookedWeight > 0 { entry.grams = b.cookedWeight * k }
-        entry.note = "\(p.cleanString) / \(b.servings.cleanString) 份"
+    /// 从一锅里吃的克数：按这一锅的食材重新换算
+    private func setPortion(_ g: Double, batch b: RecipeBatch) {
+        entry.portion = g
+        entry.grams = g
+        entry.ingredients = b.ingredients.map { $0.scaled(g / b.weight) }
     }
 
     private func scale(to grams: Double) {

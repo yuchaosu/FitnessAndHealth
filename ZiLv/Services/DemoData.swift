@@ -152,7 +152,7 @@ enum DemoData {
         context.insert(r)
         for (k, d) in [(0.9, -9), (1.0, -2)] {
             let b = RecipeBatch(ingredients: items.map { var x = $0; x.amount = (x.amount * k).rounded(); return x },
-                                servings: 3, cookedAt: .now.adding(days: d))
+                                cookedWeight: (1150 * k).rounded(), cookedAt: .now.adding(days: d))
             context.insert(b)
             b.recipe = r
         }
