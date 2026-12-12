@@ -35,7 +35,7 @@
 <td width="50%" valign="top">
 
 **🍳 自制菜谱按「一锅」记**<br>
-选菜即带出上次每种食材的克重，按这次实际称的改；一锅可以分几顿吃，之前每一锅都保留。
+选菜即带出上次每种食材的克重，按这次实际称的改；整锅按熟重计，不分「份」，每顿记吃了多少克，剩多少克一目了然；之前每一锅都保留。
 
 </td>
 </tr>
@@ -184,8 +184,8 @@ McDonald's、Popeyes、Five Guys、Raising Cane's 共 515 个菜品，按份量�
 | 饮食记录 | 新做一锅 | 选择状态 | 成分表分析 | 快餐店 |
 |:-:|:-:|:-:|:-:|:-:|
 | <img src="docs/screenshots/07-diet.png" width="160"> | <img src="docs/screenshots/08-recipe.png" width="160"> | <img src="docs/screenshots/09-food-variant.png" width="160"> | <img src="docs/screenshots/10-label.png" width="160"> | <img src="docs/screenshots/16-restaurant.png" width="160"> |
-| **营养素** | **按标签每份录入** | | | |
-| <img src="docs/screenshots/30-diet-nutrients.png" width="160"> | <img src="docs/screenshots/32-label-serving.png" width="160"> | | | |
+| **营养素** | **按标签每份录入** | **整锅熟重** | **吃这一锅（按克）** | |
+| <img src="docs/screenshots/30-diet-nutrients.png" width="160"> | <img src="docs/screenshots/32-label-serving.png" width="160"> | <img src="docs/screenshots/34-recipe-weight.png" width="160"> | <img src="docs/screenshots/35-eat-batch.png" width="160"> | |
 
 ### 训练
 
@@ -253,6 +253,7 @@ McDonald's、Popeyes、Five Guys、Raising Cane's 共 515 个菜品，按份量�
 | 体重趋势 | 指数加权移动平均（α = 0.1），减少每天喝水、饮食造成的波动 |
 | 实测消耗校准 | 日均摄入 − 趋势体重变化 × 7700 ÷ 天数 − 运动消耗；开启后替代公式估算的日常消耗 |
 | 每餐蛋白质 | 0.4 g/kg 体重 |
+| 自制菜谱 | 一顿 = 整锅营养 × 吃的克数 ÷ 整锅熟重；没称熟重时整锅按生食材合计 |
 | 户外预计用时 | 默认：距离 ÷ 4.5 km/h + 爬升每 600 米加 1 小时 + 下降每 1000 米加 0.5 小时；有 3 次以上户外记录后，用最小二乘拟合你自己的平路速度和爬升速度 |
 | 路线进度 | 把当前位置投影到路线上（优先向前匹配，往返路线的折返段不会混淆），按路线距离计算完成比例 |
 | 日常活动加成 | 「健康」活动能量按来源拆分：与训练记录时间重叠的、本 App 写入的不重复计；加成 = max(0, 日常活动 − (活动系数 − 1) × BMR)；开启实测校准时不加成 |
@@ -296,7 +297,7 @@ xcodebuild test -project ZiLv.xcodeproj -scheme ZiLv \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
 
-共 216 个单元测试和 9 个界面测试，覆盖：
+共 218 个单元测试和 9 个界面测试，覆盖：
 
 - 热量计算、食材状态与单位换算、快餐数据完整性、食物配图与许可信息；
 - 营养成分表解析（中、美、台湾繁体；表格式、文字式、按列读出、罐身错行），用 Apple Vision 识别渲染出的标签图片（含倾斜、噪点和 10 个随机种子的鲁棒性测试），以及真实标签照片识别出的文字；
@@ -324,7 +325,7 @@ xcodebuild test -project ZiLv.xcodeproj -scheme ZiLv \
 | `-seedDemo YES` | 数据库为空时生成约 14 个月的演示数据（不写入「健康」） |
 | `-startTab N` | 启动后打开第 N 个标签（0 首页、1 日历、2 饮食、3 训练、4 我的）；`-training_segment 0\|1` 训练页显示记录或计划 |
 | `-calendarKind day\|week\|month\|year`、`-calendarScrollTo exercise\|diet` | 日历默认视图与滚动位置 |
-| `-debugScreen …` | 直接打开某个界面（户外另有 `waypoint`，可配合 `-waypoint_add_tab 1 -debugCoordinate "…"`）：`session` `library` `recipe` `food` `label` `cycle` `restaurant` `credits` `palette` `planday` `profile` `aisettings` `exerciseedit` `outdoor` `route` `planner` `outdoorsession` `cache` `watchlive` |
+| `-debugScreen …` | 直接打开某个界面（`-debugScrollTo weight`、`-debugEatGrams N` 用于菜谱截图）（户外另有 `waypoint`，可配合 `-waypoint_add_tab 1 -debugCoordinate "…"`）：`session` `library` `recipe` `food` `label` `cycle` `restaurant` `credits` `palette` `planday` `profile` `aisettings` `exerciseedit` `outdoor` `route` `planner` `outdoorsession` `cache` `watchlive` |
 | `-outdoorAutoStart YES` | 配合 `-debugScreen outdoorsession`，打开即开始户外记录 |
 | `-resetData YES` | 启动时清空本地数据库（界面测试用） |
 | `-watchLiveDemo YES` | 模拟一场手表正在进行的训练，查看 iPhone 上的实时同步界面 |
