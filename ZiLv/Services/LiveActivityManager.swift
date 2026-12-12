@@ -10,8 +10,13 @@ enum LiveActivityManager {
 
     static var enabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
-    static func update(title: String, state: WorkoutActivityAttributes.ContentState) {
+    /// 已结束的训练：结束过程是异步的（要等健康数据、保存记录），期间界面还会刷新，
+    /// 不能让这些迟到的刷新重新弹出一个锁屏实时活动
+    private static var finishedIDs: Set<String> = []
+
+    static func update(id: String? = nil, title: String, state: WorkoutActivityAttributes.ContentState) {
         guard enabled, state != lastState else { return }
+        if let id, finishedIDs.contains(id) { return }
         lastState = state
         let content = ActivityContent(state: state, staleDate: nil)
         if let a = current, a.activityState == .active {
@@ -21,11 +26,29 @@ enum LiveActivityManager {
         }
     }
 
-    static func end() {
-        guard let a = current else { return }
+    /// 结束锁屏 / 灵动岛实时活动。把本 App 所有的实时活动都结束掉，
+    /// 包括 App 被关闭重开后内存里已经找不到的那个
+    static func end(id: String? = nil) {
+        if let id { finishedIDs.insert(id) }
         current = nil
         lastState = nil
-        Task { await a.end(nil, dismissalPolicy: .immediate) }
+        let all = Activity<WorkoutActivityAttributes>.activities
+        Task { for a in all { await a.end(nil, dismissalPolicy: .immediate) } }
+    }
+
+    /// 回到前台 / 启动时调用：清掉残留的实时活动。
+    /// 还有训练在进行时保留一个（App 重开后接着用它，不会再多弹一个），其余都结束
+    static func endOrphans(trainingInProgress: Bool) {
+        var all = Activity<WorkoutActivityAttributes>.activities
+        if trainingInProgress {
+            if current == nil, let first = all.first(where: { $0.activityState == .active }) { current = first }
+            all.removeAll { $0.id == current?.id }
+        } else {
+            current = nil
+            lastState = nil
+        }
+        guard !all.isEmpty else { return }
+        Task { for a in all { await a.end(nil, dismissalPolicy: .immediate) } }
     }
 
     /// iPhone 力量训练的状态

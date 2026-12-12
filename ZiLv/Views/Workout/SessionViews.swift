@@ -105,7 +105,8 @@ struct SessionView: View {
                 Button("放弃训练", role: .destructive) {
                     if live.isRecording(session.uid) { live.discard() }
                     PhoneSessionBridge.shared.ended(uid: session.uid)
-                    LiveActivityManager.end()
+                    LiveActivityManager.end(id: session.uid)
+                    RestNotifier.schedule(at: nil)
                     context.delete(session); dismiss()
                 }
             }
@@ -287,7 +288,7 @@ struct SessionView: View {
 
     private func publishToWatch(force: Bool = false) {
         guard session.isActive else { return }
-        LiveActivityManager.update(title: session.displayTitle,
+        LiveActivityManager.update(id: session.uid, title: session.displayTitle,
                                    state: LiveActivityManager.strengthState(exercises, startedAt: session.startedAt, restEnd: restEnd))
         let recording = live.isRecording(session.uid)
         PhoneSessionBridge.shared.publish(session: session, exercises: exercises, restEnd: restEnd, restTotal: restTotal,
@@ -340,8 +341,10 @@ struct SessionView: View {
         hideKeyboard()
         session.exercises = exercises
         PhoneSessionBridge.shared.ended(uid: session.uid)
-        LiveActivityManager.end()
         if session.isActive {
+            // 训练结束：锁屏实时活动和还没响的休息提醒一起收掉
+            LiveActivityManager.end(id: session.uid)
+            RestNotifier.schedule(at: nil)
             guard !finishing else { return }
             finishing = true
             Task {
