@@ -23,6 +23,15 @@ struct LabelReading: Equatable {
     var found: Set<String> = []
     /// 识别到的标签格式
     var format = "中国营养成分表"
+    /// 标签上印的千焦（原样，未换算）
+    var energyKJ: Double?
+
+    /// 标签是按"每份 xx 克"标注的（per100 已换算，显示时要换回标签上的数）
+    var isPerServing: Bool { basis.hasPrefix("每份") && (servingGrams ?? 0) > 0 }
+    /// 每 100 g 的数值 → 标签上印的数值
+    func printed(_ per100Value: Double) -> Double {
+        isPerServing ? per100Value * (servingGrams ?? 100) / 100 : per100Value
+    }
 
     var extras: NutrientExtras {
         NutrientExtras(sugar: sugar ?? -1, sodiumMg: sodiumMg ?? -1, saturatedFat: saturatedFat ?? -1,
@@ -134,7 +143,7 @@ enum NutritionLabelParser {
         for line in all {
             if line.contains("能量") || line.contains("热量") {
                 if let v = value(in: line, units: ["千卡", "kcal", "大卡"]) { energyKcal = v }
-                if let v = value(in: line, units: ["千焦", "kj"]) { energyKJ = v }
+                if let v = value(in: line, units: ["千焦", "kj"]) { energyKJ = v; r.energyKJ = v }
                 continue
             }
             if line.contains("蛋白质") {
