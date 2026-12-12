@@ -11,6 +11,7 @@ struct WatchSetTimerView: View {
     @State private var timer: SetTimerState
     @State private var targetValue: Double
     @State private var fired = false
+    @FocusState private var crownFocused: Bool
 
     init(title: String, target: Double, unit: DurationUnit, onFinish: @escaping (Double) -> Void) {
         self.title = title
@@ -25,24 +26,34 @@ struct WatchSetTimerView: View {
     private var started: Bool { timer.isRunning || timer.accumulated > 0 }
 
     var body: some View {
+        ScrollView {
         VStack(spacing: 6) {
             if !started {
-                Picker("计时方式", selection: $modeRaw) {
-                    ForEach(SetTimerMode.allCases) { Text($0.title).tag($0.rawValue) }
+                // 两个紧凑按钮代替导航式选择器，49mm 以下屏幕也放得下
+                HStack(spacing: 4) {
+                    ForEach(SetTimerMode.allCases) { m in
+                        Button { modeRaw = m.rawValue } label: {
+                            Text(m.title).font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(mode == m ? .brand : .gray)
+                        .controlSize(.mini)
+                    }
                 }
-                .pickerStyle(.navigationLink)
-                .frame(height: 40)
                 if mode == .countDown {
-                    Text("\(targetValue.cleanStringWatch) \(unit.symbol)")
-                        .font(.system(size: 16, weight: .semibold)).monospacedDigit()
+                    Text("目标 \(targetValue.trimmedNumber) \(unit.symbol)")
+                        .font(.system(size: 14, weight: .semibold)).monospacedDigit()
                         .focusable()
+                        .focused($crownFocused)
                         .digitalCrownRotation($targetValue, from: unit.step, through: unit.maxValue, by: unit.step,
                                               sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
-                    Text("转表冠调整目标").font(.system(size: 10)).foregroundStyle(.secondary)
                 }
             }
             TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
-                let shown = mode == .countDown ? timer.remaining(at: ctx.date) : timer.elapsed(at: ctx.date)
+                // 开始前倒计时显示表冠调好的目标，开始后显示剩余
+                let shown = mode == .countDown
+                    ? (started ? timer.remaining(at: ctx.date) : unit.toSeconds(targetValue))
+                    : timer.elapsed(at: ctx.date)
                 Text(SetTimerState.clock(shown))
                     .font(.system(size: started ? 40 : 30, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(timer.isRunning ? Color.brand : .primary)
@@ -69,7 +80,10 @@ struct WatchSetTimerView: View {
                     .disabled(!started)
             }
         }
+        }
         .navigationTitle(title)
+        .onAppear { if mode == .countDown { crownFocused = true } }
+        .onChange(of: modeRaw) { if mode == .countDown { crownFocused = true } }
     }
 
     private func complete() {
@@ -78,8 +92,4 @@ struct WatchSetTimerView: View {
         if s > 0 { onFinish(s) }
         dismiss()
     }
-}
-
-private extension Double {
-    var cleanStringWatch: String { self == rounded() ? String(Int(self)) : String(format: "%.2g", self) }
 }

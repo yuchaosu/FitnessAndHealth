@@ -48,6 +48,8 @@ enum NutrientKeywordExtractor {
         ("[钙鈣]", .other), ("[铁鐵]", .other), ("[锌鋅]", .other), ("[钾鉀]", .other), ("磷", .other), ("[镁鎂]", .other), ("硒", .other),
         ("[维維]生素\\s*[a-z0-9]*", .other), ("[每日参參考值]{4,}", .header), ("vitamin\\s*[a-z0-9]*", .other),
         ("calcium", .other), ("iron", .other), ("potassium", .other),
+        ("净含量", .other), ("规格", .other), ("配料表?", .other), ("原料", .other), ("保质期", .other), ("贮存", .other),
+        ("net\\s*(?:wt|weight|contents?)", .other), ("ingredients?", .other),
         ("营养素参考值", .header), ("nrv", .header), ("daily\\s*value", .header),
     ]
 
@@ -62,7 +64,7 @@ enum NutrientKeywordExtractor {
     static func stripBasis(_ text: String) -> String {
         var t = text
         let patterns = [
-            #"每\s*(?:一\s*)?份(?:量)?\s*\(?\s*[0-9]+(?:\.[0-9]+)?\s*(?:公克|克|g|毫升|ml)\s*\)?"#,
+            #"每\s*(?:一\s*)?份(?:量)?[^0-9每|]{0,6}[0-9]+(?:\.[0-9]+)?\s*(?:公克|克|g|毫升|ml)\s*\)?"#,
             #"(?:每|per)\s*100\s*(?:公克|克|g|毫升|ml)"#,
             #"(?<![0-9.])100\s*(?:公克|克|g|毫升|ml)(?=\s*(?:\||营养素|nrv|$))"#,
             #"本包[装裝][含合]\s*[0-9.]+\s*份"#,
@@ -95,7 +97,14 @@ enum NutrientKeywordExtractor {
         var hits: [(key: Key, start: Int, end: Int)] = []
         for m in keywordRegex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
             guard let g = (1..<m.numberOfRanges).first(where: { m.range(at: $0).location != NSNotFound }) else { continue }
-            hits.append((keywords[g - 1].1, m.range.location, m.range.location + m.range.length))
+            var key = keywords[g - 1].1
+            // 中文关键词前紧挨着别的汉字（白砂糖、柠檬酸钠、大豆分离蛋白）：是配料名，不是营养素
+            if key != .other, key != .header, m.range.location > 0 {
+                let prev = ns.substring(with: NSRange(location: m.range.location - 1, length: 1))
+                let isHan = prev.unicodeScalars.allSatisfy { (0x4E00...0x9FFF).contains($0.value) }
+                if isHan, !"一其中含为為".contains(prev) { key = .other }
+            }
+            hits.append((key, m.range.location, m.range.location + m.range.length))
         }
         guard !hits.isEmpty else { return result }
 

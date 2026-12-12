@@ -67,7 +67,7 @@ enum NutritionLabelParser {
     }
 
     static func score(_ r: LabelReading) -> Int {
-        var s = r.found.count * 3
+        var s = r.found.count * 3 - r.warnings.filter { $0.contains("不合理") }.count * 2
         s += [r.sugar, r.sodiumMg, r.saturatedFat, r.transFat, r.cholesterolMg, r.fiber, r.addedSugar].compactMap { $0 }.count
         if r.warnings.contains(where: { $0.contains("相差较大") }) { s -= 4 }
         return s
@@ -113,7 +113,7 @@ enum NutritionLabelParser {
 
         // 1. 判断基准：每 100 g / 100 mL / 每份（xx 克）
         var perServing: Double?
-        if let m = firstMatch(#"每\s*(?:一\s*)?份(?:量)?[^0-9]{0,6}([0-9]+(?:\.[0-9]+)?)\s*(公克|克|g|毫升|ml)"#, in: joined) {
+        if let m = firstMatch(#"每\s*(?:一\s*)?份(?:量)?[^0-9每]{0,6}([0-9]+(?:\.[0-9]+)?)\s*(公克|克|g|毫升|ml)"#, in: joined) {
             perServing = Double(m[1])
             r.basis = "每份 \(m[1])\(m[2])"
         } else if joined.range(of: #"每\s*份"#, options: .regularExpression) != nil,
@@ -122,6 +122,17 @@ enum NutritionLabelParser {
             r.warnings.append("成分表按\"每份\"标注但没识别到每份克数，请手动填写份量后核对数值。")
         } else if joined.range(of: #"100\s*(毫升|ml)"#, options: [.regularExpression, .caseInsensitive]) != nil {
             r.basis = "每100毫升"
+        }
+
+        // 双栏（每100克 | 每份）：每个营养素取的是第一栏，第一栏是每 100 克时不用换算
+        if let s = perServing,
+           let p100 = joined.range(of: #"每\s*100\s*(公克|克|g|毫升|ml)"#, options: [.regularExpression, .caseInsensitive]) {
+            let pServ = joined.range(of: #"每\s*份(?!量)"#, options: .regularExpression)
+            if pServ == nil || p100.lowerBound < pServ!.lowerBound {
+                perServing = nil
+                r.servingGrams = s
+                r.basis = joined[p100].contains("毫升") || joined[p100].lowercased().contains("ml") ? "每100毫升" : "每100克"
+            }
         }
 
         // 2. 按关键词取值（表格式、文字式都适用）
@@ -151,11 +162,30 @@ enum NutritionLabelParser {
         r.sodiumMg = v[.sodium]
     }
 
+    /// 不合理的数值（每 100 g 里超过 100 g、钠超过 40 g、糖超过碳水…）多半是把配料、净含量之类的数当成了营养素：去掉并提示
+    static func sanitize(_ r: inout LabelReading) {
+        var bad: [String] = []
+        for (kp, label) in [(\LabelReading.sugar, "糖"), (\.saturatedFat, "饱和脂肪"), (\.transFat, "反式脂肪"),
+                            (\.fiber, "膳食纤维"), (\.addedSugar, "添加糖")] as [(WritableKeyPath<LabelReading, Double?>, String)] {
+            if let v = r[keyPath: kp], v > 100 { r[keyPath: kp] = nil; bad.append(label) }
+        }
+        if let v = r.sodiumMg, v > 40_000 { r.sodiumMg = nil; bad.append("钠") }
+        if let v = r.cholesterolMg, v > 3_000 { r.cholesterolMg = nil; bad.append("胆固醇") }
+        if let s = r.sugar, r.found.contains("carbs"), s > r.per100.carbs + 0.5 { r.sugar = nil; bad.append("糖") }
+        if let a = r.addedSugar, let s = r.sugar, a > s + 0.5 { r.addedSugar = nil; bad.append("添加糖") }
+        if let v = r.saturatedFat, r.found.contains("fat"), v > r.per100.fat + 0.5 { r.saturatedFat = nil; bad.append("饱和脂肪") }
+        if r.found.contains("protein"), r.per100.protein > 100 { r.found.remove("protein"); r.per100.protein = 0; bad.append("蛋白质") }
+        if r.found.contains("fat"), r.per100.fat > 100 { r.found.remove("fat"); r.per100.fat = 0; bad.append("脂肪") }
+        if r.found.contains("carbs"), r.per100.carbs > 100 { r.found.remove("carbs"); r.per100.carbs = 0; bad.append("碳水化合物") }
+        for label in bad { r.warnings.append("\(label)的数值不合理，已忽略，请对照包装手动填写。") }
+    }
+
     static func validate(_ r: inout LabelReading) {
         for (key, label) in [("energy", "能量"), ("protein", "蛋白质"), ("fat", "脂肪"), ("carbs", "碳水化合物")]
         where !r.found.contains(key) {
             r.warnings.append("没识别到\(label)，请手动补充。")
         }
+        sanitize(&r)
         if r.found.contains("energy") {
             let p = r.per100
             let computed = p.protein * 4 + p.carbs * 4 + p.fat * 9
@@ -180,7 +210,9 @@ enum NutritionLabelParser {
             .replacingOccurrences(of: "（", with: "(")
             .replacingOccurrences(of: "）", with: ")")
         // 小数逗号：6,5g → 6.5g
-        t = t.replacingOccurrences(of: #"(\d),(\d)"#, with: "$1.$2", options: .regularExpression)
+        // 千位分隔：1,200mg → 1200mg（逗号后正好 3 位）；其余是小数逗号：6,5g → 6.5g
+        t = t.replacingOccurrences(of: #"(\d),(\d{3})(?!\d)"#, with: "$1$2", options: .regularExpression)
+        t = t.replacingOccurrences(of: #"(\d),(\d{1,2})(?!\d)"#, with: "$1.$2", options: .regularExpression)
         // OCR 常把 0 识别成 O/o
         t = t.replacingOccurrences(of: #"(?<=\d)[Oo]|[Oo](?=\.\d)"#, with: "0", options: .regularExpression)
         // 美国标签上的 "Og" / "Omg"（0 被识别成字母 O）
