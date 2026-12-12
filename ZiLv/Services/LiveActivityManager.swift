@@ -37,16 +37,13 @@ enum LiveActivityManager {
     }
 
     /// 回到前台 / 启动时调用：清掉残留的实时活动。
-    /// 还有训练在进行时保留一个（App 重开后接着用它，不会再多弹一个），其余都结束
+    /// 本进程里正在用的（current）一定保留；App 被关掉重开、训练还在进行时接管一个接着用，其余都结束
     static func endOrphans(trainingInProgress: Bool) {
         var all = Activity<WorkoutActivityAttributes>.activities
-        if trainingInProgress {
-            if current == nil, let first = all.first(where: { $0.activityState == .active }) { current = first }
-            all.removeAll { $0.id == current?.id }
-        } else {
-            current = nil
-            lastState = nil
+        if current == nil, trainingInProgress, let first = all.first(where: { $0.activityState == .active }) {
+            current = first
         }
+        all.removeAll { $0.id == current?.id }
         guard !all.isEmpty else { return }
         Task { for a in all { await a.end(nil, dismissalPolicy: .immediate) } }
     }
