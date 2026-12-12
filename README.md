@@ -201,9 +201,9 @@ McDonald's、Popeyes、Five Guys、Raising Cane's 共 515 个菜品，按份量�
 |:-:|:-:|:-:|:-:|:-:|
 | <img src="docs/screenshots/21-outdoor.png" width="160"> | <img src="docs/screenshots/22-outdoor-route.png" width="160"> | <img src="docs/screenshots/23-outdoor-planner.png" width="160"> | <img src="docs/screenshots/24-outdoor-session.png" width="160"> | <img src="docs/screenshots/25-cache.png" width="160"> |
 
-| 手表户外记录 | 手表同步 iPhone 的户外记录 |
-|:-:|:-:|
-| <img src="docs/screenshots/27-watch-outdoor.png" width="200"> | <img src="docs/screenshots/28-watch-outdoor-mirror.png" width="200"> |
+| 输入坐标 | 手表户外记录 | 手表同步 iPhone 的户外记录 |
+|:-:|:-:|:-:|
+| <img src="docs/screenshots/33-waypoint-coordinate.png" width="200"> | <img src="docs/screenshots/27-watch-outdoor.png" width="200"> | <img src="docs/screenshots/28-watch-outdoor-mirror.png" width="200"> |
 
 地图图块来自 [OpenTopoMap](https://opentopomap.org)（CC-BY-SA），数据 © OpenStreetMap 贡献者。「记录中」截图使用模拟定位，配速不代表真实行走。
 
